@@ -99,11 +99,11 @@ export const api = {
   remove: (keys: Keys) => post('/auth/remove', { authKey: keys.authKey }),
 };
 
-// --- Session (this tab): lets the vault follow sync changes after unlock ----
+// --- Session (this device, until locked): lets the vault follow sync changes ----
 
 export function rememberSession(keys: Keys): void {
   try {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ authKey: keys.authKey, vaultRaw: keys.vaultRaw }));
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ authKey: keys.authKey, vaultRaw: keys.vaultRaw }));
   } catch {
     /* ignore */
   }
@@ -111,7 +111,7 @@ export function rememberSession(keys: Keys): void {
 
 export function forgetSession(): void {
   try {
-    sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SESSION_KEY);
   } catch {
     /* ignore */
   }
@@ -119,7 +119,7 @@ export function forgetSession(): void {
 
 export async function sessionKeys(): Promise<Keys | null> {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
+    const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const { authKey, vaultRaw } = JSON.parse(raw) as { authKey: string; vaultRaw: string };
     return { authKey, vaultRaw, vaultKey: await importVaultKey(unb64(vaultRaw)) };

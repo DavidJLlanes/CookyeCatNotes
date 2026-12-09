@@ -38,9 +38,18 @@ export const useSettings = create<SettingsState & SettingsActions>()(
       name: '',
       tilt: true,
       onboarded: false,
-      lockAfterMin: 5,
+      // -1 = never: like any signed-in app, this device stays unlocked until you lock it.
+      lockAfterMin: -1,
       set: (key, value) => set({ [key]: value } as Partial<SettingsState>),
     }),
-    { name: 'ccn.settings', version: 1 },
+    {
+      name: 'ccn.settings',
+      version: 2,
+      // v2: remember the unlock on this device by default (David's choice).
+      migrate: (old, from) => {
+        const state = old as Partial<SettingsState>;
+        return (from < 2 ? { ...state, lockAfterMin: -1 } : state) as SettingsState;
+      },
+    },
   ),
 );

@@ -34,7 +34,10 @@ function markActive(): void {
 function recentlyActive(): boolean {
   try {
     const at = Number(localStorage.getItem(ACTIVE_KEY) ?? 0);
-    return relockMs() > 0 && Date.now() - at < relockMs();
+    if (!at) return false; // never unlocked here, or locked by hand
+    const min = useSettings.getState().lockAfterMin;
+    if (min < 0) return true; // "Nunca": stays unlocked on this device
+    return min > 0 && Date.now() - at < relockMs();
   } catch {
     return false;
   }

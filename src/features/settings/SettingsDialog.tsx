@@ -146,7 +146,7 @@ export function SettingsDialog() {
               label={t.lock.lockAfter}
               value={String(s.lockAfterMin) as keyof typeof t.lock.lockAfterOptions}
               onChange={(v) => s.set('lockAfterMin', Number(v))}
-              options={(['0', '1', '5', '15', '60'] as const).map((v) => ({ value: v, label: t.lock.lockAfterOptions[v] }))}
+              options={(['-1', '1440', '60', '5', '0'] as const).map((v) => ({ value: v, label: t.lock.lockAfterOptions[v] }))}
             />
           </Row>
         )}

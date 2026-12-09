@@ -253,7 +253,7 @@ export const es = {
     conflict: 'Ya hay una contraseña creada: introdúcela',
     checking: 'Un momento…',
     lockAfter: 'Pedirla tras salir',
-    lockAfterOptions: { '0': 'Siempre', '1': '1 min', '5': '5 min', '15': '15 min', '60': '1 h' },
+    lockAfterOptions: { '-1': 'Nunca', '1440': '1 día', '60': '1 h', '5': '5 min', '0': 'Al salir' },
     removed: 'Contraseña desactivada',
   },
   theme: { toLight: 'Cambiar a modo claro', toDark: 'Cambiar a modo oscuro' },
