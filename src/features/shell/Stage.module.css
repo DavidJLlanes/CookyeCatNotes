@@ -1,0 +1,4 @@
+.stage { min-height: 100dvh; }
+
+/* The receding page must never widen the layout viewport on phones. */
+:global(html), :global(body) { overflow-x: clip; }

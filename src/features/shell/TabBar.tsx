@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { motion, useTransform } from 'motion/react';
 import { useRef } from 'react';
 import { createAndOpen } from '@/features/notes/Composer';
 import { sectionKey, type Section } from '@/features/notes/selectors';
@@ -8,6 +8,7 @@ import { Icon } from '@/ui/icons/Icon';
 import type { GlyphName } from '@/ui/icons/glyphs';
 import { spring } from '@/ui/motion';
 import { useIsMobile } from '@/ui/useMediaQuery';
+import { drawerProgress } from './Sidebar';
 import { useUi } from './uiStore';
 import styles from './TabBar.module.css';
 
@@ -57,12 +58,16 @@ function Tab({ section, icon, label }: (typeof TABS)[number]) {
 export function TabBar() {
   const mobile = useIsMobile();
   const createRef = useRef<HTMLButtonElement>(null);
+  // Recedes with the page while the side menu is open.
+  const scale = useTransform(drawerProgress, [0, 1], [1, 0.9]);
+  const opacity = useTransform(drawerProgress, [0, 1], [1, 0.35]);
   if (!mobile) return null;
   const [a, b, c, d] = TABS;
   return (
     <motion.nav
       className={styles.bar}
       aria-label={t.nav.menu}
+      style={{ scale, opacity }}
       initial={{ y: 120 }}
       animate={{ y: 0 }}
       transition={{ ...spring.smooth, delay: 0.9 }}

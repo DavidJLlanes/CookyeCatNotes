@@ -17,8 +17,8 @@
   inset: 0;
   /* The whole app takes on a wash of the open note's colour. */
   background: color-mix(in oklab, var(--note-bg) 55%, var(--scrim));
-  backdrop-filter: blur(6px) saturate(1.1);
   -webkit-backdrop-filter: blur(6px) saturate(1.1);
+  backdrop-filter: blur(6px) saturate(1.1);
 }
 
 .panel {
@@ -372,8 +372,8 @@
 .prose { transition: font-size 0.5s var(--ease-out), line-height 0.5s var(--ease-out); }
 
 .root[data-focus] .scrim {
-  backdrop-filter: blur(18px) saturate(1.2);
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
 }
 .root[data-focus] .header,
 .root[data-focus] .meta,

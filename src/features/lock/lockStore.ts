@@ -17,21 +17,23 @@ export type LockMode = 'checking' | 'locked' | 'setup' | 'change' | 'remove' | '
 export const lockEnabled = (): boolean => isServerConfigured() === true || passwordState() === 'on';
 
 /**
- * Last moment the app was unlocked and in use, per tab (sessionStorage), so a
- * reload or a quick trip to another app doesn't ask for the password again.
+ * Last moment the app was unlocked and in use. Kept in localStorage (not
+ * sessionStorage) because Safari and iOS home-screen apps discard the tab's
+ * session whenever they evict the page in the background: with it, coming
+ * back within the chosen time never asks for the password again.
  */
 const ACTIVE_KEY = 'ccn.activeAt';
 const relockMs = (): number => useSettings.getState().lockAfterMin * 60_000;
 function markActive(): void {
   try {
-    sessionStorage.setItem(ACTIVE_KEY, String(Date.now()));
+    localStorage.setItem(ACTIVE_KEY, String(Date.now()));
   } catch {
     /* storage blocked */
   }
 }
 function recentlyActive(): boolean {
   try {
-    const at = Number(sessionStorage.getItem(ACTIVE_KEY) ?? 0);
+    const at = Number(localStorage.getItem(ACTIVE_KEY) ?? 0);
     return relockMs() > 0 && Date.now() - at < relockMs();
   } catch {
     return false;
@@ -54,7 +56,11 @@ export const useLock = create<LockState>()((set) => ({
   go: (mode, cancellable = false) => {
     if (mode === 'open') markActive();
     else if (mode === 'locked') {
-      sessionStorage.removeItem(ACTIVE_KEY);
+      try {
+        localStorage.removeItem(ACTIVE_KEY);
+      } catch {
+        /* storage blocked */
+      }
       forgetSession();
     }
     set({ mode, cancellable });
@@ -79,4 +85,10 @@ if (typeof document !== 'undefined') {
     }
   });
   window.addEventListener('pagehide', onLeave);
+  // iOS may kill a backgrounded page without any event: keep the mark fresh
+  // while the app is open and visible, and on every touch.
+  setInterval(() => {
+    if (document.visibilityState === 'visible') onLeave();
+  }, 15_000);
+  window.addEventListener('pointerdown', onLeave, { passive: true });
 }

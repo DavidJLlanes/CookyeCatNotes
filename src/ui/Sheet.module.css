@@ -16,8 +16,8 @@
   position: absolute;
   inset: 0;
   background: var(--scrim);
-  backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
 }
 
 .panel {

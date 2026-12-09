@@ -26,8 +26,8 @@
   background:
     radial-gradient(130% 90% at calc(var(--sun-x, -1) * 50% + 50% + var(--tilt-x, 0) * 35%) var(--glow-y), var(--card-glow), transparent 62%),
     linear-gradient(170deg, color-mix(in oklab, var(--note-bg) 92%, transparent), color-mix(in oklab, var(--note-bg) 80%, transparent));
-  backdrop-filter: saturate(1.3);
   -webkit-backdrop-filter: saturate(1.3);
+  backdrop-filter: saturate(1.3);
 }
 
 /* Paper grain. */
@@ -141,8 +141,8 @@
   padding: 2px;
   border-radius: var(--radius-pill);
   background: color-mix(in oklab, var(--note-bg) 86%, transparent);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--text) 6%, transparent);
   opacity: 0;
   transform: translateY(4px);

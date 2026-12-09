@@ -9,6 +9,7 @@ import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { useSettings } from '@/features/settings/settingsStore';
 import { Ambient } from '@/features/shell/Ambient';
 import { Sidebar } from '@/features/shell/Sidebar';
+import { Stage } from '@/features/shell/Stage';
 import { Splash } from '@/features/shell/Splash';
 import { TabBar } from '@/features/shell/TabBar';
 import { TopBar } from '@/features/shell/TopBar';
@@ -29,13 +30,15 @@ export function App() {
       <Ambient />
       {open && (
         <>
-          <TopBar />
-          <div className={styles.body}>
-            <Sidebar />
-            <main className={styles.main}>
-              <NotesView />
-            </main>
-          </div>
+          <Stage>
+            <TopBar />
+            <div className={styles.body}>
+              <Sidebar />
+              <main className={styles.main}>
+                <NotesView />
+              </main>
+            </div>
+          </Stage>
           <TabBar />
           <NoteEditorHost />
           <SettingsDialog />
