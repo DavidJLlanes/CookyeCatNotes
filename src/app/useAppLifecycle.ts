@@ -7,7 +7,8 @@ import { useNotes } from '@/features/notes/notesStore';
 import { startPushSync } from '@/features/reminders/pushSync';
 import { startReminderScheduler } from '@/features/reminders/scheduler';
 import { useUi } from '@/features/shell/uiStore';
-import { unlockAudio } from '@/features/sound/soundEngine';
+import { useSettings } from '@/features/settings/settingsStore';
+import { armAudioUnlock, setPlayInSilentMode } from '@/features/sound/soundEngine';
 
 const SNOOZE_MS = 10 * 60 * 1000;
 
@@ -58,11 +59,11 @@ export function useAppLifecycle(): void {
     };
     navigator.serviceWorker?.addEventListener('message', onMessage);
 
-    const unlock = (): void => {
-      unlockAudio();
-      window.removeEventListener('pointerdown', unlock);
-    };
-    window.addEventListener('pointerdown', unlock);
+    setPlayInSilentMode(useSettings.getState().silentSounds);
+    const offSilent = useSettings.subscribe((s, prev) => {
+      if (s.silentSounds !== prev.silentSounds) setPlayInSilentMode(s.silentSounds);
+    });
+    const disarmAudio = armAudioUnlock();
 
     // Global shortcut: "c" creates a note (desktop), "/" focuses search.
     const onKey = (e: KeyboardEvent): void => {
@@ -87,7 +88,8 @@ export function useAppLifecycle(): void {
       stopTilt();
       unsubHydrate();
       navigator.serviceWorker?.removeEventListener('message', onMessage);
-      window.removeEventListener('pointerdown', unlock);
+      offSilent();
+      disarmAudio();
       window.removeEventListener('keydown', onKey);
     };
   }, []);

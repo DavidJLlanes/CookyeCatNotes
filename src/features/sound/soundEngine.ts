@@ -8,20 +8,69 @@ export type SoundName = 'tap' | 'soft' | 'pop' | 'toggle' | 'whoosh' | 'drop' | 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 
+type SessionType = 'auto' | 'playback' | 'ambient' | 'play-and-record';
+type AudioSessionNav = Navigator & { audioSession?: { type: SessionType } };
+
+/** Safari 16.4+ (iPhone, also Chrome on iPhone) exposes navigator.audioSession. */
+export const audioSessionSupported = typeof navigator !== 'undefined' && !!(navigator as AudioSessionNav).audioSession;
+
+let wantedSession: SessionType = 'auto';
+
+function applySession(type: SessionType): void {
+  const session = (navigator as AudioSessionNav).audioSession;
+  if (!session || session.type === type) return;
+  try {
+    session.type = type;
+  } catch {
+    /* older engines reject unknown values: keep the default */
+  }
+}
+
+/**
+ * iPhone's silent switch mutes Web Audio by default ("ambient" session).
+ * `playback` makes taps audible even when silenced, at the price of pausing
+ * music from other apps, so it is opt-in. The context is rebuilt so the new
+ * session applies to the very next sound.
+ */
+export function setPlayInSilentMode(on: boolean): void {
+  wantedSession = on ? 'playback' : 'auto';
+  applySession(wantedSession);
+  if (ctx) {
+    void ctx.close().catch(() => undefined);
+    ctx = null;
+    master = null;
+  }
+}
+
+/** Voice recording needs the microphone session; give it back afterwards. */
+export function setRecordingSession(on: boolean): void {
+  applySession(on ? 'play-and-record' : wantedSession);
+}
+
 function audio(): { ctx: AudioContext; out: GainNode } | null {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
-  if (!ctx) {
+  if (!ctx || ctx.state === 'closed') {
+    applySession(wantedSession);
     ctx = new AudioContext({ latencyHint: 'interactive' });
     master = ctx.createGain();
-    master.gain.value = 0.55;
+    master.gain.value = 0.7;
     const comp = ctx.createDynamicsCompressor();
     master.connect(comp).connect(ctx.destination);
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  // iOS also reports "interrupted" (after a call, Siri or the screen locking).
+  if (ctx.state !== 'running') void ctx.resume().catch(() => undefined);
   return { ctx, out: master! };
 }
 
-/** iOS only lets audio start from a user gesture: call once on first pointerdown. */
+export type AudioState = 'unsupported' | 'idle' | 'locked' | 'running';
+
+export function audioState(): AudioState {
+  if (typeof window === 'undefined' || !('AudioContext' in window)) return 'unsupported';
+  if (!ctx) return 'idle';
+  return ctx.state === 'running' ? 'running' : 'locked';
+}
+
+/** iOS only lets audio start from a user gesture: call from a tap/click/key handler. */
 export function unlockAudio(): void {
   const a = audio();
   if (!a) return;
@@ -30,6 +79,46 @@ export function unlockAudio(): void {
   src.buffer = buffer;
   src.connect(a.out);
   src.start(0);
+}
+
+/**
+ * Keeps trying to unlock on every kind of gesture until the context really
+ * runs. On iPhone a touch's pointerdown is NOT a user activation (touchend and
+ * click are), so a one-shot pointerdown unlock left the sounds mute forever.
+ * Coming back to the app (which suspends/interrupts the context) re-arms it.
+ */
+export function armAudioUnlock(): () => void {
+  const events = ['pointerdown', 'touchend', 'click', 'keydown'] as const;
+  let armed = false;
+  const onGesture = (): void => {
+    unlockAudio();
+    if (ctx?.state === 'running') disarm();
+    else ctx?.addEventListener('statechange', onState);
+  };
+  const onState = (): void => {
+    if (ctx?.state === 'running') disarm();
+  };
+  const arm = (): void => {
+    if (armed) return;
+    armed = true;
+    events.forEach((e) => window.addEventListener(e, onGesture, { capture: true, passive: true }));
+  };
+  const disarm = (): void => {
+    if (!armed) return;
+    armed = false;
+    events.forEach((e) => window.removeEventListener(e, onGesture, { capture: true }));
+  };
+  const onVisible = (): void => {
+    if (document.visibilityState === 'visible' && ctx?.state !== 'running') arm();
+  };
+  arm();
+  document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('pageshow', onVisible);
+  return () => {
+    disarm();
+    document.removeEventListener('visibilitychange', onVisible);
+    window.removeEventListener('pageshow', onVisible);
+  };
 }
 
 interface ToneOpts {

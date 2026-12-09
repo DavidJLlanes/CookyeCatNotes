@@ -4,6 +4,7 @@ import { Sheet } from '@/ui/Sheet';
 import { newId } from '@/core/id';
 import { useNotes } from '@/features/notes/notesStore';
 import { rectOf, useUi } from '@/features/shell/uiStore';
+import { setRecordingSession } from '@/features/sound/soundEngine';
 import { clock, prepareAudio, preparePhoto } from './assets';
 import styles from './Media.module.css';
 
@@ -50,6 +51,7 @@ export function Capture({
     recorder.current = null;
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
+    setRecordingSession(false);
   }
   useEffect(() => {
     mounted.current = true;
@@ -92,6 +94,7 @@ export function Capture({
     setError('');
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new Error();
+      setRecordingSession(true);
       const input = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (!mounted.current || request.current !== token) {
         input.getTracks().forEach((t) => t.stop());
@@ -108,6 +111,7 @@ export function Capture({
       };
       rec.onstop = () => {
         input.getTracks().forEach((t) => t.stop());
+        setRecordingSession(false);
         stream.current = null;
         recorder.current = null;
         if (!mounted.current || request.current !== token) return;

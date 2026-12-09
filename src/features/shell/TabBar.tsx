@@ -1,3 +1,4 @@
+import { HapticLayer, vibrate } from '@/features/sound/haptics';
 import { AnimatePresence, motion, useTransform } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { Capture, type CaptureRequest } from '@/features/media/Capture';
@@ -51,6 +52,7 @@ function Tab({ section, icon, label }: (typeof TABS)[number]) {
       >
         <Icon name={icon} size={23} strokeWidth={active ? 2.2 : 1.9} />
       </motion.span>
+      <HapticLayer />
     </motion.button>
   );
 }
@@ -153,6 +155,7 @@ export function TabBar() {
                     <Icon name={q.icon} size={22} />
                   </span>
                   <span className={styles.quickLabel}>{q.label}</span>
+                  <HapticLayer />
                 </motion.button>
               ))}
           </AnimatePresence>
@@ -173,7 +176,7 @@ export function TabBar() {
               hold.current = window.setTimeout(() => {
                 held.current = true;
                 feedback('pop');
-                navigator.vibrate?.(12);
+                vibrate(12);
                 setMenu(true);
               }, HOLD_MS);
             }}
@@ -197,6 +200,7 @@ export function TabBar() {
             <motion.span style={{ display: 'grid' }} animate={{ rotate: menu ? 135 : 0 }} transition={spring.jelly}>
               <Icon name="plus" size={28} strokeWidth={2.6} />
             </motion.span>
+            <HapticLayer />
           </motion.button>
           <Capture bare labelId={sectionLabel} ask={capture} />
         </div>

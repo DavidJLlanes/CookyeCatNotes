@@ -1,6 +1,7 @@
 import { motion, type HTMLMotionProps } from 'motion/react';
 import { forwardRef } from 'react';
 import { feedback } from '@/features/sound/feedback';
+import { HapticLayer } from '@/features/sound/haptics';
 import type { SoundName } from '@/features/sound/soundEngine';
 import { Icon } from './icons/Icon';
 import type { GlyphName } from './icons/glyphs';
@@ -44,6 +45,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       {...rest}
     >
       <Icon name={icon} size={iconSize ?? ICON_SIZE[size]} />
+      <HapticLayer />
     </motion.button>
   );
 });
