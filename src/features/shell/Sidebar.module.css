@@ -91,6 +91,24 @@
     0 30px 70px -20px rgb(40 20 5 / 0.45);
   will-change: transform;
   touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Ajustes stays pinned at the bottom of the panel, below a hairline. */
+.drawerFooter {
+  margin-top: auto;
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.drawerFooter::before {
+  content: '';
+  display: block;
+  height: 1px;
+  margin: 0 12px 8px;
+  background: var(--line);
 }
 
 :root[data-theme='dark'] .drawer {
