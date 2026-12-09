@@ -1,7 +1,7 @@
 {
   "name": "cookyecatnotes",
   "private": true,
-  "version": "1.6.6",
+  "version": "1.7.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,8 @@
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/fraunces": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@huggingface/transformers": "^3.8.1",
     "@tiptap/extension-highlight": "^3.35.2",
     "@tiptap/extension-list": "^3.35.2",

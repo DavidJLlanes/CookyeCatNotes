@@ -19,7 +19,7 @@ function deliver(notes: Note[], now: number): void {
     const reminder = note.reminder!;
     const fresh = now - reminder.at < STALE_MS;
     if (fresh) {
-      void showReminderNotification(note);
+      showReminderNotification(note).catch((e: unknown) => console.warn('[reminder] notification failed', e));
       if (document.visibilityState === 'visible') {
         feedback('chime');
         useUi.getState().toast(`⏰ ${note.title.trim() || note.text.trim().slice(0, 40) || t.reminder.title}`, {

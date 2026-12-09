@@ -52,6 +52,7 @@ Environment=HOST=127.0.0.1
 Environment=BASE_PATH=/notas-api
 Environment=DATA_DIR=$DATA_DIR
 Environment=VAPID_SUBJECT=$VAPID_SUBJECT
+Environment=TZ=Europe/Madrid
 Restart=always
 RestartSec=3
 NoNewPrivileges=true

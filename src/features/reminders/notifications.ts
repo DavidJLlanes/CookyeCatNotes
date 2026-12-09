@@ -73,3 +73,12 @@ export async function showReminderNotification(note: Note): Promise<void> {
     window.location.assign(noteUrl(note.id));
   };
 }
+
+/** Shows a notification from this device right now (no server involved). Throws if the system refuses. */
+export async function showLocalTestNotification(body: string): Promise<void> {
+  if (notificationStatus() !== 'granted') throw new Error('permiso no concedido');
+  const options: NotificationOptions = { body, tag: 'local-test', icon: `${base}icons/icon-192.png`, badge: `${base}icons/badge-96.png` };
+  const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
+  if (reg) await reg.showNotification('CookyeCat Notes', options);
+  else new Notification('CookyeCat Notes', options);
+}

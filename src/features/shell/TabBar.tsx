@@ -1,5 +1,6 @@
-import { motion, useTransform } from 'motion/react';
-import { useRef } from 'react';
+import { AnimatePresence, motion, useTransform } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { Capture, type CaptureRequest } from '@/features/media/Capture';
 import { createAndOpen } from '@/features/notes/Composer';
 import { sectionKey, type Section } from '@/features/notes/selectors';
 import { feedback } from '@/features/sound/feedback';
@@ -54,46 +55,154 @@ function Tab({ section, icon, label }: (typeof TABS)[number]) {
   );
 }
 
-/** Floating glass island for phones: sections + a raised create button. */
+const HOLD_MS = 380;
+
+/** What a long press on + offers, fanned out in an arc above it. */
+const QUICK: { id: 'list' | 'photo' | 'audio'; icon: GlyphName; label: string; x: number; y: number }[] = [
+  { id: 'list', icon: 'taskList', label: 'Lista', x: -76, y: -74 },
+  { id: 'photo', icon: 'camera', label: 'Foto', x: 0, y: -112 },
+  { id: 'audio', icon: 'mic', label: 'Voz', x: 76, y: -74 },
+];
+
+/**
+ * Floating glass island for phones: sections + a raised create button.
+ * Tap + for a note; hold it to fan out list, photo and voice.
+ */
 export function TabBar() {
   const mobile = useIsMobile();
   const createRef = useRef<HTMLButtonElement>(null);
   const editing = useUi((s) => !!s.editor);
+  const sectionLabel = useUi((s) => (s.section.kind === 'label' ? s.section.labelId : undefined));
+  const [menu, setMenu] = useState(false);
+  const [capture, setCapture] = useState<CaptureRequest | null>(null);
+  const hold = useRef<number | undefined>(undefined);
+  const held = useRef(false);
   // Recedes with the page while the side menu is open.
   const opacity = useTransform(drawerProgress, [0, 0.6], [1, 0]);
   const visibility = useTransform(drawerProgress, (v) => (v > 0.6 ? 'hidden' : 'visible'));
+  useEffect(() => () => window.clearTimeout(hold.current), []);
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menu]);
   if (!mobile || editing) return null;
   const [a, b, c, d] = TABS;
+  const labelId = () => {
+    const { section, setSection } = useUi.getState();
+    if (section.kind !== 'notes' && section.kind !== 'label') setSection({ kind: 'notes' });
+    return section.kind === 'label' ? section.labelId : undefined;
+  };
+  const cancelHold = () => window.clearTimeout(hold.current);
+  const pick = (id: (typeof QUICK)[number]['id']) => {
+    setMenu(false);
+    if (id === 'list') {
+      createAndOpen(createRef.current, { labelId: labelId(), checklist: true });
+      return;
+    }
+    feedback('pick');
+    labelId();
+    setCapture((r) => ({ kind: id, n: (r?.n ?? 0) + 1 }));
+  };
   return (
-    <motion.nav
-      className={styles.bar}
-      aria-label={t.nav.menu}
-      style={{ opacity, visibility }}
-      initial={{ y: 120 }}
-      animate={{ y: 0 }}
-      transition={{ ...spring.smooth, delay: 0.9 }}
-    >
-      <Tab {...a!} />
-      <Tab {...b!} />
-      <motion.button
-        ref={createRef}
-        type="button"
-        className={styles.create}
-        aria-label={t.composer.newNote}
-        whileTap={{ scale: 0.86, rotate: 90 }}
-        transition={spring.jelly}
-        onClick={() => {
-          const { section, setSection } = useUi.getState();
-          const labelId = section.kind === 'label' ? section.labelId : undefined;
-          if (section.kind !== 'notes' && section.kind !== 'label') setSection({ kind: 'notes' });
-          createAndOpen(createRef.current, { labelId });
-        }}
+    <>
+      <AnimatePresence>
+        {menu && (
+          <motion.div
+            key="scrim"
+            className={styles.scrim}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            onPointerDown={() => {
+              feedback('soft');
+              setMenu(false);
+            }}
+          />
+        )}
+      </AnimatePresence>
+      <motion.nav
+        className={styles.bar}
+        aria-label={t.nav.menu}
+        style={{ opacity, visibility }}
+        initial={{ y: 120 }}
+        animate={{ y: 0 }}
+        transition={{ ...spring.smooth, delay: 0.9 }}
       >
-        <span className={styles.createShine} />
-        <Icon name="plus" size={28} strokeWidth={2.6} />
-      </motion.button>
-      <Tab {...c!} />
-      <Tab {...d!} />
-    </motion.nav>
+        <Tab {...a!} />
+        <Tab {...b!} />
+        <div className={styles.createSlot}>
+          <AnimatePresence>
+            {menu &&
+              QUICK.map((q, i) => (
+                <motion.button
+                  key={q.id}
+                  type="button"
+                  className={styles.quick}
+                  aria-label={q.label}
+                  initial={{ x: 0, y: 0, scale: 0.3, opacity: 0 }}
+                  animate={{ x: q.x, y: q.y, scale: 1, opacity: 1 }}
+                  exit={{ x: 0, y: 0, scale: 0.3, opacity: 0, transition: { duration: 0.16 } }}
+                  transition={{ ...spring.jelly, delay: i * 0.035 }}
+                  whileTap={{ scale: 0.88 }}
+                  onClick={() => pick(q.id)}
+                >
+                  <span className={styles.quickIcon}>
+                    <Icon name={q.icon} size={22} />
+                  </span>
+                  <span className={styles.quickLabel}>{q.label}</span>
+                </motion.button>
+              ))}
+          </AnimatePresence>
+          <motion.button
+            ref={createRef}
+            type="button"
+            className={styles.create}
+            aria-label={t.composer.newNote}
+            aria-expanded={menu}
+            aria-description="Mantén pulsado para lista, foto o voz"
+            whileTap={{ scale: 0.86 }}
+            transition={spring.jelly}
+            onContextMenu={(e) => e.preventDefault()}
+            onPointerDown={() => {
+              held.current = false;
+              cancelHold();
+              if (menu) return;
+              hold.current = window.setTimeout(() => {
+                held.current = true;
+                feedback('pop');
+                navigator.vibrate?.(12);
+                setMenu(true);
+              }, HOLD_MS);
+            }}
+            onPointerUp={cancelHold}
+            onPointerCancel={cancelHold}
+            onPointerLeave={cancelHold}
+            onClick={() => {
+              if (held.current) {
+                held.current = false;
+                return;
+              }
+              if (menu) {
+                feedback('soft');
+                setMenu(false);
+                return;
+              }
+              createAndOpen(createRef.current, { labelId: labelId() });
+            }}
+          >
+            <span className={styles.createShine} />
+            <motion.span style={{ display: 'grid' }} animate={{ rotate: menu ? 135 : 0 }} transition={spring.jelly}>
+              <Icon name="plus" size={28} strokeWidth={2.6} />
+            </motion.span>
+          </motion.button>
+          <Capture bare labelId={sectionLabel} ask={capture} />
+        </div>
+        <Tab {...c!} />
+        <Tab {...d!} />
+      </motion.nav>
+    </>
   );
 }

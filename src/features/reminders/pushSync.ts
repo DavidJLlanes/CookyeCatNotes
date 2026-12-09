@@ -1,21 +1,52 @@
+import { create } from 'zustand';
 import { t } from '@/i18n';
 import { isReminderPending } from '@/core/reminder';
 import { useNotes } from '@/features/notes/notesStore';
 import { PERMISSION_GRANTED_EVENT } from './notifications';
 
 /**
- * Optional Web Push bridge so reminders arrive with the app fully closed
- * (required on iPhone). Enabled when VITE_PUSH_API points at the reminders
- * backend, which must expose:
+ * Web Push bridge so reminders arrive with the app fully closed (required on
+ * iPhone). Enabled when VITE_PUSH_API points at the reminders backend
+ * (server/), which exposes:
  *   GET  {api}/vapid-public-key        → text/plain public key
- *   PUT  {api}/reminders               → body { subscription, reminders[] }
+ *   PUT  {api}/reminders               → { subscription, reminders[] }  (410 = subscription dead)
+ *   POST {api}/push/status             → what the server knows about this device
+ *   POST {api}/push/test               → sends a test push right now
  * The backend sends a push at each `at`; the service worker shows it.
  */
 const API = import.meta.env.VITE_PUSH_API as string | undefined;
 
 export const pushEnabled = Boolean(API);
 
-function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
+/** Outcome of the last upload of this device's reminders, shown in Ajustes. */
+export interface PushSyncState {
+  lastSyncAt: number | null;
+  lastError: string | null;
+  count: number | null;
+}
+
+const DIAG_KEY = 'ccn.push';
+
+function loadState(): PushSyncState {
+  try {
+    return { lastSyncAt: null, lastError: null, count: null, ...JSON.parse(localStorage.getItem(DIAG_KEY) ?? '{}') };
+  } catch {
+    return { lastSyncAt: null, lastError: null, count: null };
+  }
+}
+
+export const usePushSync = create<PushSyncState>(() => loadState());
+
+function record(patch: Partial<PushSyncState>): void {
+  usePushSync.setState(patch);
+  try {
+    localStorage.setItem(DIAG_KEY, JSON.stringify(usePushSync.getState()));
+  } catch {
+    /* Private mode: diagnostics only live in memory. */
+  }
+}
+
+export function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   const padding = '='.repeat((4 - (base64.length % 4)) % 4);
   const raw = atob((base64 + padding).replace(/-/g, '+').replace(/_/g, '/'));
   const out = new Uint8Array(new ArrayBuffer(raw.length));
@@ -23,20 +54,67 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-async function subscription(): Promise<PushSubscription | null> {
-  if (!API || !('serviceWorker' in navigator) || !('PushManager' in window)) return null;
-  if (Notification.permission !== 'granted') return null;
-  const reg = await navigator.serviceWorker.ready;
-  const existing = await reg.pushManager.getSubscription();
-  if (existing) return existing;
-  const key = await (await fetch(`${API}/vapid-public-key`)).text();
-  return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key.trim()) });
+/** True when a subscription was made with a different server key (it can never receive our pushes). */
+export function keyMismatch(current: ArrayBuffer | null | undefined, serverKey: Uint8Array): boolean {
+  if (!current) return false;
+  const a = new Uint8Array(current);
+  if (a.length !== serverKey.length) return true;
+  return a.some((b, i) => b !== serverKey[i]);
 }
 
-async function sync(): Promise<void> {
-  const sub = await subscription();
-  if (!sub) return;
-  const reminders = Object.values(useNotes.getState().notes)
+function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const id = setTimeout(() => reject(new Error(`${what}: sin respuesta tras ${ms / 1000} s`)), ms);
+    p.then(
+      (v) => (clearTimeout(id), resolve(v)),
+      (e: unknown) => (clearTimeout(id), reject(e instanceof Error ? e : new Error(String(e)))),
+    );
+  });
+}
+
+export function pushSupported(): boolean {
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+let serverKey: Promise<Uint8Array> | null = null;
+function vapidKey(): Promise<Uint8Array> {
+  serverKey ??= fetch(`${API}/vapid-public-key`, { cache: 'no-store' })
+    .then((r) => {
+      if (!r.ok) throw new Error(`clave del servidor: HTTP ${r.status}`);
+      return r.text();
+    })
+    .then((k) => urlBase64ToUint8Array(k.trim()))
+    .catch((e: unknown) => {
+      serverKey = null;
+      throw e;
+    });
+  return serverKey;
+}
+
+/** The current subscription (made if needed), or null when push can't be used here. */
+export async function ensureSubscription(fresh = false): Promise<PushSubscription | null> {
+  if (!API || !pushSupported() || Notification.permission !== 'granted') return null;
+  const reg = await withTimeout(navigator.serviceWorker.ready, 10_000, 'service worker');
+  const key = await vapidKey();
+  let sub = await reg.pushManager.getSubscription();
+  // A subscription made for another server key (keys regenerated on the VPS)
+  // or one the server reported dead must be replaced, or nothing ever arrives.
+  if (sub && (fresh || keyMismatch(sub.options?.applicationServerKey, key))) {
+    await sub.unsubscribe().catch(() => false);
+    sub = null;
+  }
+  return (
+    sub ??
+    withTimeout(
+      reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key as Uint8Array<ArrayBuffer> }),
+      20_000,
+      'suscripción push',
+    )
+  );
+}
+
+export function pendingReminders(): { id: string; at: number; repeat: string; title: string; body: string }[] {
+  return Object.values(useNotes.getState().notes)
     .filter((n) => n.trashedAt === null && isReminderPending(n.reminder))
     .map((n) => ({
       id: n.id,
@@ -45,36 +123,144 @@ async function sync(): Promise<void> {
       title: n.title,
       body: n.locked ? t.privacy.locked : n.text.slice(0, 180),
     }));
-  await fetch(`${API}/reminders`, {
+}
+
+function put(sub: PushSubscription, keepalive: boolean): Promise<Response> {
+  const body = JSON.stringify({ subscription: sub.toJSON(), reminders: pendingReminders() });
+  return fetch(`${API}/reminders`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ subscription: sub.toJSON(), reminders }),
+    body,
+    // Lets the upload finish when iOS suspends the app right after a change.
+    keepalive: keepalive && body.length < 60_000,
   });
+}
+
+/** Uploads this device's pending reminders to the push server. */
+export async function syncReminders({ keepalive = false } = {}): Promise<void> {
+  if (!API || !useNotes.getState().hydrated) return;
+  try {
+    let sub = await ensureSubscription();
+    if (!sub) return;
+    let res = await put(sub, keepalive);
+    if (res.status === 410) {
+      // The push service dropped this subscription: make a new one.
+      sub = await ensureSubscription(true);
+      if (!sub) return;
+      res = await put(sub, keepalive);
+    }
+    if (!res.ok) throw new Error(`servidor de avisos: HTTP ${res.status}`);
+    const { count } = (await res.json()) as { count?: number };
+    record({ lastSyncAt: Date.now(), lastError: null, count: count ?? null });
+  } catch (e) {
+    record({ lastError: e instanceof Error ? e.message : String(e) });
+    console.warn('[push]', e);
+  }
+}
+
+export interface ServerPushStatus {
+  known: boolean;
+  expired: boolean;
+  count: number;
+  next: number | null;
+  lastOkAt: number | null;
+  lastError: { at: number; status?: number; message: string } | null;
+  serverTime: number;
+  timeZone: string;
+}
+
+/** Asks the server about this device; null when there is no subscription yet. */
+export async function serverStatus(): Promise<ServerPushStatus | null> {
+  if (!API || !pushSupported()) return null;
+  const reg = await withTimeout(navigator.serviceWorker.ready, 5000, 'service worker');
+  const sub = await reg.pushManager.getSubscription();
+  if (!sub) return null;
+  const res = await fetch(`${API}/push/status`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ endpoint: sub.endpoint }),
+  });
+  if (!res.ok) throw new Error(`servidor de avisos: HTTP ${res.status}`);
+  return (await res.json()) as ServerPushStatus;
+}
+
+/** Asks the server to push a test notification to this device right now. */
+export async function sendTestPush(body: string, delayMs = 0): Promise<void> {
+  if (!API) throw new Error('esta versión no tiene servidor de avisos');
+  let sub = await ensureSubscription();
+  if (!sub) throw new Error('no hay suscripción push');
+  const send = (s: PushSubscription): Promise<Response> =>
+    fetch(`${API}/push/test`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subscription: s.toJSON(), body, delayMs }),
+    });
+  let res = await send(sub);
+  if (res.status === 410) {
+    sub = await ensureSubscription(true);
+    if (!sub) throw new Error('no hay suscripción push');
+    res = await send(sub);
+    void syncReminders();
+  }
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string; status?: number | null };
+    throw new Error(
+      err.status ? `el servicio push respondió ${err.status}: ${err.error ?? ''}` : (err.error ?? `HTTP ${res.status}`),
+    );
+  }
+}
+
+export function endpointHost(endpoint: string | undefined): string | null {
+  if (!endpoint) return null;
+  try {
+    return new URL(endpoint).host;
+  } catch {
+    return null;
+  }
 }
 
 export function startPushSync(): () => void {
   if (!API) return () => {};
-  let last = '';
+  // null: the first hydrated snapshot always registers the device, even with
+  // no reminders, so Ajustes can tell "registered" from "never reached the server".
+  let last: string | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let dirty = false;
+  const syncNow = (): void => {
+    dirty = false;
+    clearTimeout(timer);
+    void syncReminders();
+  };
   const unsub = useNotes.subscribe((s) => {
     if (!s.hydrated) return;
     const sig = Object.values(s.notes)
       .filter((n) => n.trashedAt === null && isReminderPending(n.reminder))
-      .map((n) => `${n.id}:${n.reminder!.at}:${n.title.length}`)
+      .map((n) => `${n.id}:${n.reminder!.at}:${n.reminder!.repeat}:${n.title}:${n.locked ? 1 : 0}`)
       .join('|');
     if (sig === last) return;
     last = sig;
+    dirty = true;
     clearTimeout(timer);
-    timer = setTimeout(() => void sync().catch((e) => console.warn('[push]', e)), 1500);
+    timer = setTimeout(syncNow, 800);
   });
-  const syncNow = (): void => void sync().catch((e) => console.warn('[push]', e));
-  // Subscribe as soon as permission is granted, and refresh on every launch.
+  // iOS freezes the app as soon as it leaves the screen: upload a pending
+  // change right away (keepalive) instead of waiting for the debounce.
+  // Coming back refreshes the registration (subscriptions can be renewed).
+  const onVisibility = (): void => {
+    if (document.visibilityState === 'hidden') {
+      if (dirty) {
+        dirty = false;
+        clearTimeout(timer);
+        void syncReminders({ keepalive: true });
+      }
+    } else syncNow();
+  };
+  document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener(PERMISSION_GRANTED_EVENT, syncNow);
-  const initial = setTimeout(syncNow, 3000);
   return () => {
     unsub();
     clearTimeout(timer);
-    clearTimeout(initial);
+    document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener(PERMISSION_GRANTED_EVENT, syncNow);
   };
 }

@@ -2,6 +2,8 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const SENT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** Expired subscriptions are remembered this long so the app learns it must resubscribe. */
+const EXPIRED_TTL_MS = 60 * 24 * 60 * 60 * 1000;
 
 /**
  * Tiny JSON-file store: one record per push subscription (device).
@@ -11,7 +13,12 @@ export class Store {
   constructor(dir) {
     this.file = join(dir, 'devices.json');
     this.dir = dir;
-    /** @type {Map<string, {subscription: object, reminders: object[], sent: Record<string, number>, updatedAt: number}>} */
+    /**
+     * `status` keeps the last delivery outcome for the diagnostics panel;
+     * `expiredAt` marks a subscription the push service rejected for good (404/410).
+     * @type {Map<string, {subscription: object, reminders: object[], sent: Record<string, number>, updatedAt: number,
+     *   status?: {lastOkAt?: number, lastError?: {at: number, status?: number, message: string}}, expiredAt?: number}>}
+     */
     this.devices = new Map();
     this.writing = Promise.resolve();
   }
@@ -35,13 +42,39 @@ export class Store {
     return this.writing;
   }
 
+  /**
+   * Replaces a device's pending reminders. The record is kept even with no
+   * reminders (so the diagnostics can tell "registered" from "unknown"), and
+   * records untouched for 30 days are dropped.
+   */
   upsert(subscription, reminders, now = Date.now()) {
     const key = subscription.endpoint;
     const prev = this.devices.get(key);
     const sent = Object.fromEntries(Object.entries(prev?.sent ?? {}).filter(([, t]) => now - t < SENT_TTL_MS));
-    if (!reminders.length) this.devices.delete(key);
-    else this.devices.set(key, { subscription, reminders, sent, updatedAt: now });
+    this.devices.set(key, { subscription, reminders, sent, updatedAt: now, status: prev?.status ?? {} });
+    this.prune(now);
     return this.save();
+  }
+
+  /** True when the push service said this subscription no longer exists. */
+  isExpired(endpoint) {
+    return Boolean(this.devices.get(endpoint)?.expiredAt);
+  }
+
+  /** Remembers a dead subscription (no more sends) so the app can be told to make a new one. */
+  expire(endpoint, now = Date.now()) {
+    const d = this.devices.get(endpoint);
+    if (d) {
+      d.expiredAt = now;
+      d.reminders = [];
+    }
+  }
+
+  prune(now = Date.now()) {
+    for (const [k, d] of this.devices) {
+      if (d.expiredAt ? now - d.expiredAt > EXPIRED_TTL_MS : !d.reminders.length && now - d.updatedAt > SENT_TTL_MS)
+        this.devices.delete(k);
+    }
   }
 
   remove(endpoint) {

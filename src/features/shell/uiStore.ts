@@ -62,8 +62,18 @@ export const useUi = create<UiState & UiActions>()((set) => ({
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
 
-export function rectOf(el: Element | null, radius = 18): OriginRect | null {
+export function rectOf(el: Element | null, radius?: number): OriginRect | null {
   if (!el) return null;
   const r = el.getBoundingClientRect();
-  return { x: r.left, y: r.top, width: r.width, height: r.height, radius };
+  return { x: r.left, y: r.top, width: r.width, height: r.height, radius: radius ?? cornerRadius(el) };
+}
+
+/** Corner radius (px) of an element, or of its visible face (first child) when it has none. */
+export function cornerRadius(el: Element): number {
+  for (const node of [el, el.firstElementChild]) {
+    if (!node) continue;
+    const r = parseFloat(getComputedStyle(node).borderTopLeftRadius);
+    if (r > 0) return r;
+  }
+  return 18;
 }

@@ -17,6 +17,7 @@ import { t } from '@/i18n';
 import { Button } from '@/ui/Controls';
 import { Icon } from '@/ui/icons/Icon';
 import { Sheet } from '@/ui/Sheet';
+import { useIsMobile } from '@/ui/useMediaQuery';
 import { CookieCat } from '@/ui/brand/CookieCat';
 import { Composer } from './Composer';
 import { Greeting } from './Greeting';
@@ -48,6 +49,7 @@ export function NotesView() {
   const view = useSettings((s) => s.view),
     sort = useSettings((s) => s.sort);
   const unlocked = useUnlocked();
+  const mobile = useIsMobile();
   const [filter, setFilter] = useState<ContentFilter>('all'),
     [labelId, setLabelId] = useState('');
   const [selected, setSelected] = useState<string[]>([]),
@@ -290,27 +292,41 @@ export function NotesView() {
   const addLabel = (id: string) => {
     useNotes.getState().updateMany(chosen, (n) => ({ labels: [...new Set([...n.labels, id])] }));
   };
+  // Nothing to sort through: keep the empty wall calm (just the cat).
+  const showFilters = (hydrated && count > 0) || filter !== 'all' || !!labelId || selecting;
+  const filterBar = showFilters ? (
+    <FilterBar
+      compact={mobile}
+      filters={FILTERS}
+      filter={filter}
+      onFilter={setFilter}
+      labels={labels}
+      labelId={labelId}
+      onLabel={setLabelId}
+      selecting={selecting}
+      onToggleSelect={() => {
+        setSelecting(!selecting);
+        setSelected([]);
+      }}
+    />
+  ) : null;
   return (
     <motion.div
       ref={pinchRef}
       className={styles.view}
       style={{ scale: pinch.scale, originX: pinch.originX, originY: pinch.originY }}
     >
-      {section.kind === 'notes' && !query ? <Greeting /> : <h1 className={styles.sectionTitle}>{meta.title}</h1>}
-      {['notes', 'label'].includes(section.kind) && !query && <Composer labelId={label?.id} />}
-      <FilterBar
-        filters={FILTERS}
-        filter={filter}
-        onFilter={setFilter}
-        labels={labels}
-        labelId={labelId}
-        onLabel={setLabelId}
-        selecting={selecting}
-        onToggleSelect={() => {
-          setSelecting(!selecting);
-          setSelected([]);
-        }}
-      />
+      {section.kind === 'notes' && !query ? (
+        <Greeting aside={mobile && filterBar} />
+      ) : (
+        <div className={styles.head}>
+          <h1 className={styles.sectionTitle}>{meta.title}</h1>
+          {mobile && filterBar}
+        </div>
+      )}
+      {/* On phones the island's raised + creates notes (hold it for list, photo or voice). */}
+      {!mobile && ['notes', 'label'].includes(section.kind) && !query && <Composer labelId={label?.id} />}
+      {!mobile && filterBar}
       {selecting && (
         <div className={wall.selection} role="toolbar" aria-label="Acciones de selección">
           <strong>{chosen.length} seleccionadas</strong>

@@ -1,5 +1,5 @@
 import { EditorContent, useEditor } from '@tiptap/react';
-import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { displayTitle, firstLine } from '@/core/content';
@@ -13,7 +13,7 @@ import { noteActions } from '@/features/notes/noteActions';
 import { useNotes } from '@/features/notes/notesStore';
 import { ReminderPicker } from '@/features/reminders/ReminderPicker';
 import { reminderSetMessage } from '@/features/reminders/scheduler';
-import { useUi, type OriginRect } from '@/features/shell/uiStore';
+import { cornerRadius, useUi, type OriginRect } from '@/features/shell/uiStore';
 import { feedback } from '@/features/sound/feedback';
 import { formatFull, formatRelative, formatWhen, t } from '@/i18n';
 import { IconButton } from '@/ui/IconButton';
@@ -62,7 +62,7 @@ function cardRect(noteId: string): OriginRect | null {
   if (!el) return null;
   const r = el.getBoundingClientRect();
   if (r.bottom < 0 || r.top > window.innerHeight) return null;
-  return { x: r.left, y: r.top, width: r.width, height: r.height, radius: 18 };
+  return { x: r.left, y: r.top, width: r.width, height: r.height, radius: cornerRadius(el) };
 }
 
 interface NoteEditorProps {
@@ -92,6 +92,17 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const sy = useMotionValue(1);
   const contentOpacity = useMotionValue(origin ? 0 : 1);
   const scrim = useMotionValue(0);
+  /**
+   * Corner radius in the panel's own (unscaled) pixels, or -1 for "use the CSS one".
+   * While the panel morphs to/from a card it carries the card's rounded corners;
+   * dividing by the scale keeps them round (not squashed) under scaleX ≠ scaleY.
+   */
+  const radius = useMotionValue(-1);
+  const borderRadius = useTransform(() => {
+    const r = radius.get();
+    if (r < 0) return '';
+    return `${r / Math.max(sx.get(), 0.01)}px / ${r / Math.max(sy.get(), 0.01)}px`;
+  });
   const fade = useMotionValue(1);
   /** Set the moment closing starts: the board below is usable right away. */
   const [leaving, setLeaving] = useState(false);
@@ -144,6 +155,11 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       y.set(origin.y - r.top);
       sx.set(origin.width / r.width);
       sy.set(origin.height / r.height);
+      // Grow from the card's rounded corners to the panel's own (square on mobile).
+      radius.set(origin.radius);
+      void animate(radius, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, spring.smooth).then(() => {
+        if (!closing.current) radius.set(-1);
+      });
       void animate(x, 0, spring.smooth);
       void animate(y, 0, spring.smooth);
       void animate(sx, 1, spring.smooth);
@@ -200,7 +216,10 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
         const baseTop = r.top - cur.y;
         const baseW = r.width / sx.get();
         const baseH = r.height / sy.get();
+        // Land with the card's own rounded corners, never a square box over a round card.
+        if (radius.get() < 0) radius.set(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0);
         await Promise.all([
+          animate(radius, target.radius, exit),
           animate(x, target.x - baseLeft, exit),
           animate(y, target.y - baseTop, exit),
           animate(sx, target.width / baseW, exit),
@@ -211,7 +230,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       }
       if (useUi.getState().editor?.noteId === noteId) useUi.getState().closeEditor();
     },
-    [reduced, editor, isNew, noteId, contentOpacity, scrim, sx, sy, x, y],
+    [reduced, editor, isNew, noteId, contentOpacity, scrim, radius, sx, sy, x, y],
   );
 
   // Android/desktop back button closes the editor instead of leaving the app.
@@ -403,6 +422,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           y,
           scaleX: sx,
           scaleY: sy,
+          borderRadius,
           opacity: fade,
           ['--note-bg' as string]: `var(--note-${note.color})`,
           ['--kb' as string]: `${keyboard}px`,
