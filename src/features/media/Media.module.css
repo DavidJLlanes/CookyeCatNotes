@@ -145,3 +145,10 @@
 .segment:hover {
   color: var(--brand-2);
 }
+
+/* Triggered from the island's + : just an anchor for the editor's grow-in. */
+.capture[data-bare] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}

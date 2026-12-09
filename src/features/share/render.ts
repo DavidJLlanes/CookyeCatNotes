@@ -81,7 +81,7 @@ export async function renderComposition(notes: Note[], title: string): Promise<H
     ctx.fillStyle = '#fafaf7';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.fillStyle = '#172032';
-    ctx.font = '600 30px "Geist Variable", sans-serif';
+    ctx.font = '600 30px "Plus Jakarta Sans Variable", sans-serif';
     const head = wrap(ctx, title || 'Mis notas', WIDTH - 2 * MARGIN);
     head.forEach((line, i) => ctx.fillText(line, MARGIN, 70 + i * 36));
     top = 110 + head.length * 36;
@@ -91,7 +91,7 @@ export async function renderComposition(notes: Note[], title: string): Promise<H
     ctx.lineTo(WIDTH - MARGIN, top - 24);
     ctx.stroke();
     ctx.fillStyle = '#697180';
-    ctx.font = '18px "Geist Variable", sans-serif';
+    ctx.font = '18px "Plus Jakarta Sans Variable", sans-serif';
     ctx.fillText(String(pages.length + 1), WIDTH - MARGIN - 20, HEIGHT - 30);
     column = 0;
     y = top;
@@ -108,12 +108,12 @@ export async function renderComposition(notes: Note[], title: string): Promise<H
     } else newPage();
   }
   function text(value: string, size = 25, weight = 400, color = '#283244', indent = 0) {
-    ctx.font = weight + ' ' + size + 'px "Geist Variable", sans-serif';
+    ctx.font = weight + ' ' + size + 'px "Plus Jakarta Sans Variable", sans-serif';
     const lines = wrap(ctx, value, COLUMN - indent),
       lineHeight = size * 1.48;
     for (const line of lines) {
       space(lineHeight);
-      ctx.font = weight + ' ' + size + 'px "Geist Variable", sans-serif';
+      ctx.font = weight + ' ' + size + 'px "Plus Jakarta Sans Variable", sans-serif';
       ctx.fillStyle = color;
       ctx.fillText(line, x() + indent, y + size);
       y += lineHeight;
