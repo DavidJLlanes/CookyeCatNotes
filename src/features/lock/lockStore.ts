@@ -11,7 +11,7 @@ import { forgetSession } from './serverAuth';
  * - open:   app visible
  * - checking: asking the server whether a password exists (brief, at launch)
  */
-export type LockMode = 'checking' | 'locked' | 'setup' | 'change' | 'remove' | 'open';
+export type LockMode = 'checking' | 'offline' | 'locked' | 'setup' | 'change' | 'remove' | 'open';
 
 /** Password protection is on, on the server or on this device. */
 export const lockEnabled = (): boolean => isServerConfigured() === true || passwordState() === 'on';
@@ -47,6 +47,8 @@ interface LockState {
   mode: LockMode;
   /** True when the screen was opened from settings and can be cancelled. */
   cancellable: boolean;
+  /** Why the lock screen is asking: 'migrate' = one last time, to move this device's password to the server. */
+  notice: 'migrate' | null;
   go(mode: LockMode, cancellable?: boolean): void;
 }
 
@@ -56,6 +58,7 @@ const initial = (): LockMode => (passwordState() === 'on' && recentlyActive() ? 
 export const useLock = create<LockState>()((set) => ({
   mode: initial(),
   cancellable: false,
+  notice: null,
   go: (mode, cancellable = false) => {
     if (mode === 'open') markActive();
     else if (mode === 'locked') {
@@ -66,16 +69,29 @@ export const useLock = create<LockState>()((set) => ({
       }
       forgetSession();
     }
-    set({ mode, cancellable });
+    set({ mode, cancellable, notice: mode === 'open' ? null : useLock.getState().notice });
   },
 }));
 
-if (useLock.getState().mode === 'checking') {
+/** Decide the start screen (also re-run by «Reintentar» on the offline screen). */
+export function resolveStart(): void {
   void startState().then((state) => {
-    if (useLock.getState().mode !== 'checking') return;
-    useLock.getState().go(state === 'locked' && recentlyActive() && passwordState() === 'on' ? 'open' : state);
+    const lock = useLock.getState();
+    // A password that only exists on this device (set before it moved to the
+    // server, and never typed since): ask once more, even if the app was open,
+    // so it gets uploaded and every other browser asks for the same one.
+    if (isServerConfigured() === false && passwordState() === 'on') {
+      if (lock.mode === 'checking' || lock.mode === 'open') {
+        lock.go('locked');
+        useLock.setState({ notice: 'migrate' });
+      }
+      return;
+    }
+    if (lock.mode !== 'checking' && lock.mode !== 'offline') return;
+    lock.go(state === 'locked' && recentlyActive() && passwordState() === 'on' ? 'open' : state);
   });
 }
+resolveStart();
 
 if (typeof document !== 'undefined') {
   const onLeave = (): void => {

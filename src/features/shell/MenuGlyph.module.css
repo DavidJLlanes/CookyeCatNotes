@@ -16,3 +16,15 @@
   transform-origin: 50% 50%;
 }
 
+
+/* Arrow: the outer bars pivot on their left ends to form the arrow head. */
+.glyph[data-variant='arrow'] .bar:not(:nth-child(2)) { transform-origin: 1px 50%; }
+
+/* Hover ripple (real pointers only). Uses `translate`, separate from the
+   morph's `transform`, so both combine. */
+.bar { transition: translate 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@media (hover: hover) {
+  :hover > .glyph .bar:nth-child(1) { translate: 3px 0; transition-delay: 0s; }
+  :hover > .glyph .bar:nth-child(2) { translate: -2px 0; transition-delay: 0.04s; }
+  :hover > .glyph .bar:nth-child(3) { translate: 4px 0; transition-delay: 0.08s; }
+}

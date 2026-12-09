@@ -14,6 +14,7 @@ import {
   rememberSession,
   sealVault,
   sessionKeys,
+  serverAuthAvailable,
   type Keys,
 } from './serverAuth';
 
@@ -24,7 +25,7 @@ import {
  *  - the password unlocks the vault, which carries the sync code, so a new
  *    browser that logs in gets the notes automatically.
  */
-export type StartState = 'locked' | 'setup' | 'open';
+export type StartState = 'locked' | 'setup' | 'open' | 'offline';
 
 let serverConfigured: boolean | null = null;
 
@@ -33,8 +34,11 @@ export async function startState(): Promise<StartState> {
   const remote = await probe();
   serverConfigured = remote?.configured ?? null;
   if (remote?.configured) return 'locked';
-  // Not on the server yet, or server unreachable: this device's state decides.
   const local = passwordState();
+  // The password lives on the server: if it can't be reached, never offer to
+  // create a new one silently on a fresh browser.
+  if (remote === null && serverAuthAvailable && local === 'unset') return 'offline';
+  // Not on the server yet: this device's state decides.
   return local === 'on' ? 'locked' : local === 'unset' ? 'setup' : 'open';
 }
 

@@ -8,7 +8,7 @@ import { fmt, t } from '@/i18n';
 import { CookieCat } from '@/ui/brand/CookieCat';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
-import { useLock } from './lockStore';
+import { resolveStart, useLock } from './lockStore';
 import { AuthFailure, type AuthError } from './serverAuth';
 import { cancelChange, change, create, isChanging, remove, unlock, verifyCurrent } from './authFlow';
 import { eraseDevice } from './password';
@@ -22,6 +22,7 @@ const COOLDOWN_S = 30;
 export function LockScreen() {
   const mode = useLock((s) => s.mode);
   const cancellable = useLock((s) => s.cancellable);
+  const notice = useLock((s) => s.notice);
   const setup = mode === 'setup';
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
@@ -149,6 +150,40 @@ export function LockScreen() {
     );
   }
 
+  if (mode === 'offline') {
+    return (
+      <motion.div className={styles.screen} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.25 } }}>
+        <motion.div
+          className={styles.card}
+          initial={{ y: 30, scale: 0.94, opacity: 0 }}
+          animate={{ y: 0, scale: 1, opacity: 1 }}
+          transition={{ ...spring.bouncy, delay: 0.05 }}
+        >
+          <div className={styles.cat}>
+            <CookieCat size={92} scene="sleep" interactive={false} />
+          </div>
+          <h1 className={styles.title}>{t.lock.offlineTitle}</h1>
+          <p className={styles.subtitle}>{t.lock.offlineText}</p>
+          <motion.button
+            type="button"
+            className={styles.submit}
+            whileTap={{ scale: 0.96 }}
+            transition={spring.snappy}
+            onClick={() => {
+              useLock.getState().go('checking');
+              resolveStart();
+            }}
+          >
+            {t.lock.retry}
+          </motion.button>
+          <button type="button" className={styles.link} onClick={() => useLock.getState().go('setup')}>
+            {t.lock.localOnly}
+          </button>
+        </motion.div>
+      </motion.div>
+    );
+  }
+
   const title =
     mode === 'locked' ? t.lock.lockedTitle : setup ? t.lock.setupTitle : mode === 'remove' ? t.lock.removeTitle : t.lock.changeTitle;
   const action = setup ? t.lock.save : mode === 'remove' ? t.lock.remove : t.lock.unlock;
@@ -179,7 +214,7 @@ export function LockScreen() {
         </motion.div>
 
         <h1 className={styles.title}>{title}</h1>
-        <p className={styles.subtitle}>{setup ? t.lock.setupText : t.lock.welcome}</p>
+        <p className={styles.subtitle}>{setup ? t.lock.setupText : notice === 'migrate' ? t.lock.migrateText : t.lock.welcome}</p>
 
         <motion.div className={styles.fields} animate={shake}>
           <label className={styles.field} data-error={error ? '' : undefined}>

@@ -8,6 +8,7 @@ import { t } from '@/i18n';
 import { Segmented } from '@/ui/Controls';
 import { IconButton } from '@/ui/IconButton';
 import { MenuButton } from './MenuButton';
+import { RailToggle } from './RailToggle';
 import { Icon } from '@/ui/icons/Icon';
 import type { GlyphName } from '@/ui/icons/glyphs';
 import { spring } from '@/ui/motion';
@@ -129,14 +130,7 @@ export function TopBar() {
   return (
     <header className={styles.bar} data-scrolled={scrolled || undefined}>
       <div className={styles.left}>
-        <IconButton
-          icon="menu"
-          label={t.nav.menu}
-          onClick={() => {
-            const s = useSettings.getState();
-            s.set('sidebarCollapsed', !s.sidebarCollapsed);
-          }}
-        />
+        <RailToggle />
         <div className={styles.brandWrap}>
           <Logo size={38} />
           <span className={styles.brand}>{t.app.name}</span>
