@@ -9,9 +9,11 @@ import { SPACE_RE } from './sync.js';
  *   GET  {base}/health           → ok
  *   GET  {base}/sync/:space?since=N → { seq, more, items[] }   (encrypted blobs)
  *   POST {base}/sync/:space         → { items[] } → { seq }
+ *   GET  {base}/auth                → { configured, salt? }
+ *   POST {base}/auth/{setup|login|change|vault|remove}  (see auth.js)
  * `send(subscription, payload)` is injected so tests don't hit push services.
  */
-export function createApp({ config, store, sync, publicKey, send, now = () => Date.now() }) {
+export function createApp({ config, store, sync, auth, publicKey, send, now = () => Date.now() }) {
   const json = (res, status, body) => {
     res.writeHead(status, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(body));
@@ -57,6 +59,21 @@ export function createApp({ config, store, sync, publicKey, send, now = () => Da
         const reminders = sanitizeReminders(body.reminders);
         await store.upsert({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, reminders, now());
         return json(res, 200, { ok: true, count: reminders.length });
+      }
+      if (auth && path === '/auth' && req.method === 'GET') {
+        res.setHeader('Cache-Control', 'no-store');
+        return json(res, 200, auth.status());
+      }
+      const authMatch = /^\/auth\/(setup|login|change|vault|remove)$/.exec(path);
+      if (auth && authMatch && req.method === 'POST') {
+        const body = JSON.parse(await readBody(req)) ?? {};
+        const action = authMatch[1];
+        if (action === 'setup') await auth.setup(body);
+        else if (action === 'login') return json(res, 200, await auth.login(body));
+        else if (action === 'change') await auth.change(body);
+        else if (action === 'vault') await auth.setVault(body);
+        else await auth.remove(body);
+        return json(res, 200, { ok: true });
       }
       const syncMatch = /^\/sync\/([^/]+)$/.exec(path);
       if (syncMatch && sync) {

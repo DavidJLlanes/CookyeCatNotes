@@ -9,7 +9,9 @@ import { CookieCat } from '@/ui/brand/CookieCat';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
 import { useLock } from './lockStore';
-import { checkPassword, disablePassword, eraseDevice, setPassword } from './password';
+import { AuthFailure, type AuthError } from './serverAuth';
+import { cancelChange, change, create, isChanging, remove, unlock, verifyCurrent } from './authFlow';
+import { eraseDevice } from './password';
 import styles from './LockScreen.module.css';
 
 const MIN_LENGTH = 4;
@@ -68,24 +70,8 @@ export function LockScreen() {
     setTimeout(after, 380);
   };
 
-  const submit = async (e: FormEvent): Promise<void> => {
-    e.preventDefault();
-    if (busy || cooldown > 0) return;
-    if (setup) {
-      if (pw.length < MIN_LENGTH) return fail(t.lock.tooShort);
-      if (pw !== pw2) return fail(t.lock.mismatch);
-      setBusy(true);
-      await setPassword(pw);
-      setBusy(false);
-      return succeed(() => {
-        useLock.getState().go('open');
-        useUi.getState().toast(t.lock.saved);
-      });
-    }
-    setBusy(true);
-    const ok = await checkPassword(pw);
-    setBusy(false);
-    if (!ok) {
+  const explain = (reason: AuthError): void => {
+    if (reason === 'wrong') {
       const n = tries + 1;
       setTries(n);
       if (n >= MAX_TRIES) {
@@ -95,19 +81,55 @@ export function LockScreen() {
       setPw('');
       return fail(t.lock.wrong);
     }
-    setTries(0);
-    if (mode === 'change') {
-      feedback('pick');
-      return useLock.getState().go('setup', true);
+    if (reason === 'offline') return fail(t.lock.offline);
+    if (reason === 'conflict') {
+      fail(t.lock.conflict);
+      return useLock.getState().go('locked');
     }
-    if (mode === 'remove') {
-      disablePassword();
-      return succeed(() => {
-        useLock.getState().go('open');
-        useUi.getState().toast(t.lock.removed);
-      });
+    setCooldown(reason.wait);
+    fail(fmt(t.lock.wait, { s: reason.wait }));
+  };
+
+  const submit = async (e: FormEvent): Promise<void> => {
+    e.preventDefault();
+    if (busy || cooldown > 0) return;
+    if (setup) {
+      if (pw.length < MIN_LENGTH) return fail(t.lock.tooShort);
+      if (pw !== pw2) return fail(t.lock.mismatch);
     }
-    succeed(() => useLock.getState().go('open'));
+    setBusy(true);
+    try {
+      if (setup) {
+        await (isChanging() ? change(pw) : create(pw));
+        return succeed(() => {
+          useLock.getState().go('open');
+          useUi.getState().toast(t.lock.saved);
+        });
+      }
+      if (mode === 'change') {
+        await verifyCurrent(pw);
+        feedback('pick');
+        return useLock.getState().go('setup', true);
+      }
+      if (mode === 'remove') {
+        await remove(pw);
+        return succeed(() => {
+          useLock.getState().go('open');
+          useUi.getState().toast(t.lock.removed);
+        });
+      }
+      await unlock(pw);
+      setTries(0);
+      succeed(() => useLock.getState().go('open'));
+    } catch (err) {
+      if (err instanceof AuthFailure) explain(err.reason);
+      else {
+        console.error('[lock]', err);
+        fail(t.lock.offline);
+      }
+    } finally {
+      setBusy(false);
+    }
   };
 
   const useBiometric = async (): Promise<void> => {
@@ -115,6 +137,17 @@ export function LockScreen() {
     if (await verifyPasskey(credentialId)) succeed(() => useLock.getState().go('open'));
     else fail(t.privacy.failed);
   };
+
+  if (mode === 'checking') {
+    return (
+      <motion.div className={styles.screen} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.25 } }}>
+        <div className={styles.checking} aria-live="polite">
+          <CookieCat size={92} interactive={false} />
+          <span>{t.lock.checking}</span>
+        </div>
+      </motion.div>
+    );
+  }
 
   const title =
     mode === 'locked' ? t.lock.lockedTitle : setup ? t.lock.setupTitle : mode === 'remove' ? t.lock.removeTitle : t.lock.changeTitle;
@@ -238,7 +271,14 @@ export function LockScreen() {
         )}
 
         {cancellable && (
-          <button type="button" className={styles.secondary} onClick={() => useLock.getState().go('open')}>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => {
+              cancelChange();
+              useLock.getState().go('open');
+            }}
+          >
             {t.lock.cancel}
           </button>
         )}

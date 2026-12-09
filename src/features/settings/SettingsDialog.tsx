@@ -3,8 +3,7 @@ import { repository, type BackupFile } from '@/data';
 import { notificationStatus, requestNotificationPermission } from '@/features/reminders/notifications';
 import { useUi } from '@/features/shell/uiStore';
 import { requestTiltPermission, tiltSupported } from '@/features/board/deviceTilt';
-import { useLock } from '@/features/lock/lockStore';
-import { passwordState } from '@/features/lock/password';
+import { lockEnabled, useLock } from '@/features/lock/lockStore';
 import { SyncSection } from '@/features/sync/SyncSection';
 import { switchTheme } from '@/features/theme/theme';
 import { fmt, t } from '@/i18n';
@@ -31,7 +30,7 @@ export function SettingsDialog() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [perm, setPerm] = useState(() => notificationStatus());
   const close = (): void => useUi.getState().openDialog(null);
-  const lockOn = open && passwordState() === 'on';
+  const lockOn = open && lockEnabled();
 
   const exportBackup = async (): Promise<void> => {
     const backup = await repository.exportAll();

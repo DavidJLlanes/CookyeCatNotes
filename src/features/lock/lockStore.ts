@@ -1,14 +1,20 @@
 import { create } from 'zustand';
 import { useSettings } from '@/features/settings/settingsStore';
+import { isServerConfigured, startState } from './authFlow';
 import { passwordState } from './password';
+import { forgetSession } from './serverAuth';
 
 /**
  * - locked: password required (app content isn't rendered at all)
  * - setup:  create a password (first run, or after "change")
  * - change / remove: confirm the current password first
  * - open:   app visible
+ * - checking: asking the server whether a password exists (brief, at launch)
  */
-export type LockMode = 'locked' | 'setup' | 'change' | 'remove' | 'open';
+export type LockMode = 'checking' | 'locked' | 'setup' | 'change' | 'remove' | 'open';
+
+/** Password protection is on, on the server or on this device. */
+export const lockEnabled = (): boolean => isServerConfigured() === true || passwordState() === 'on';
 
 /**
  * Last moment the app was unlocked and in use, per tab (sessionStorage), so a
@@ -39,21 +45,28 @@ interface LockState {
   go(mode: LockMode, cancellable?: boolean): void;
 }
 
-const initial = (): LockMode => {
-  const s = passwordState();
-  if (s === 'on') return recentlyActive() ? 'open' : 'locked';
-  return s === 'unset' ? 'setup' : 'open';
-};
+// A tab that was just in use reopens straight away; otherwise ask the server.
+const initial = (): LockMode => (passwordState() === 'on' && recentlyActive() ? 'open' : 'checking');
 
 export const useLock = create<LockState>()((set) => ({
   mode: initial(),
   cancellable: false,
   go: (mode, cancellable = false) => {
     if (mode === 'open') markActive();
-    else if (mode === 'locked') sessionStorage.removeItem(ACTIVE_KEY);
+    else if (mode === 'locked') {
+      sessionStorage.removeItem(ACTIVE_KEY);
+      forgetSession();
+    }
     set({ mode, cancellable });
   },
 }));
+
+if (useLock.getState().mode === 'checking') {
+  void startState().then((state) => {
+    if (useLock.getState().mode !== 'checking') return;
+    useLock.getState().go(state === 'locked' && recentlyActive() && passwordState() === 'on' ? 'open' : state);
+  });
+}
 
 if (typeof document !== 'undefined') {
   const onLeave = (): void => {
@@ -61,7 +74,7 @@ if (typeof document !== 'undefined') {
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') return onLeave();
-    if (useLock.getState().mode === 'open' && passwordState() === 'on' && !recentlyActive()) {
+    if (useLock.getState().mode === 'open' && lockEnabled() && !recentlyActive()) {
       useLock.getState().go('locked');
     }
   });

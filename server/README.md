@@ -64,3 +64,13 @@ npm install
 npm test
 DATA_DIR=./data npm start
 ```
+
+### Contraseña de la app
+
+La contraseña única de la app vive en `/var/lib/cookyecat-push/auth.json`. El navegador nunca envía la contraseña: envía una clave derivada (PBKDF2), que aquí se guarda como hash scrypt. Tras 5 fallos seguidos hay que esperar 30 s, y la espera se dobla hasta un máximo de 15 min.
+
+Si olvidas la contraseña, bórrala en el servidor y crea una nueva desde la app:
+
+```
+sudo rm /var/lib/cookyecat-push/auth.json && sudo systemctl restart cookyecat-push
+```

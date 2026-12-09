@@ -160,3 +160,5 @@
 .danger[data-armed] { background: #d9434f; color: #fff; }
 
 .icon { display: grid; place-items: center; }
+
+.checking { display: grid; justify-items: center; gap: 12px; color: var(--text-2); font-weight: 650; }
