@@ -24,35 +24,40 @@ const scope = self.registration.scope;
 
 // --- Web Push (reminders delivered by the backend while the app is closed) ---
 interface PushPayload {
-  id: string;
+  id?: string;
   title?: string;
   body?: string;
+  test?: boolean;
 }
 
 self.addEventListener('push', (event) => {
-  let data: PushPayload | null = null;
+  let data: PushPayload = {};
   try {
-    data = event.data?.json() as PushPayload;
+    data = (event.data?.json() as PushPayload | null) ?? {};
   } catch {
-    data = null;
+    data = { body: event.data?.text() };
   }
-  if (!data) return;
-  const url = `${scope}?note=${encodeURIComponent(data.id)}`;
+  // Always show something: Safari revokes the push subscription of a site
+  // whose push events don't display a notification.
+  const id = typeof data.id === 'string' && data.id ? data.id : 'reminder';
+  const url = data.test || id === 'reminder' ? scope : `${scope}?note=${encodeURIComponent(id)}`;
   event.waitUntil(
     self.registration.showNotification(data.title || 'Recordatorio', {
-      body: data.body || 'Tienes un recordatorio',
-      tag: `reminder-${data.id}`,
+      body: data.body || (data.test ? 'Notificación de prueba: los avisos llegan bien.' : 'Tienes un recordatorio'),
+      tag: data.test ? 'push-test' : `reminder-${id}`,
       icon: `${scope}icons/icon-192.png`,
       badge: `${scope}icons/badge-96.png`,
-      requireInteraction: true,
-      data: { noteId: data.id, url },
+      requireInteraction: !data.test,
+      data: { noteId: id, url },
       // `actions` is not in every lib.dom version yet.
-      ...({
-        actions: [
-          { action: 'snooze', title: 'Posponer 10 min' },
-          { action: 'done', title: 'Hecho' },
-        ],
-      } as object),
+      ...(data.test
+        ? {}
+        : ({
+            actions: [
+              { action: 'snooze', title: 'Posponer 10 min' },
+              { action: 'done', title: 'Hecho' },
+            ],
+          } as object)),
     }),
   );
 });
