@@ -45,8 +45,10 @@ export interface NoteStack {
   coverId: string;
 }
 
-/** Longest side kept for a photo: plenty for a phone screen, a fraction of a camera original. */
-export const PHOTO_MAX_EDGE = 1600;
+/** Longest side kept for a photo: enough for a phone screen, a fraction of a camera original. */
+export const PHOTO_MAX_EDGE = 1200;
+/** WebP quality for stored photos (David's choice: 1200 px, WebP 70 %). */
+export const PHOTO_QUALITY = 0.7;
 /** Longest side of the small copy shown on the wall. */
 export const THUMB_MAX_EDGE = 640;
 

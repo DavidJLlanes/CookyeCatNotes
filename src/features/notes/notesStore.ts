@@ -31,7 +31,12 @@ interface NotesActions {
    * Adds a photo or recording to a note. `replace` swaps an existing one in
    * place; `at` puts it back at a position (undoing a removal).
    */
-  attach(id: string, media: Attachment, parts: AssetPart[], opts?: { replace?: string; at?: number }): Promise<void>;
+  attach(
+    id: string,
+    media: Attachment,
+    parts: AssetPart[],
+    opts?: { replace?: string; at?: number; touch?: boolean },
+  ): Promise<void>;
   setDoc(id: string, doc: RichDoc): void;
   togglePin(id: string): void;
   setArchived(id: string, archived: boolean): void;
@@ -331,13 +336,15 @@ export const useNotes = create<NotesStore>()((set, get) => {
       if (!note || !repo || note.trashedAt !== null) throw new Error('La nota ya no está disponible.');
       const list = (note.media ?? []).filter((m) => m.id !== media.id);
       const slot = opts.replace ? list.findIndex((m) => m.id === opts.replace) : -1;
+      if (opts.replace && slot < 0) throw new Error('La foto ya no está en la nota.');
       if (slot >= 0) list.splice(slot, 1, media);
       else list.splice(Math.min(list.length, Math.max(0, opts.at ?? list.length)), 0, media);
       const next = {
         ...note,
         media: list,
         updatedAt: Math.max(Date.now(), note.updatedAt + 1),
-        editedAt: Date.now(),
+        // Re-encoding an old photo is housekeeping, not an edit: the note keeps its place.
+        ...(opts.touch !== false && { editedAt: Date.now() }),
       };
       partsPending.set(id, [...(partsPending.get(id) ?? []), ...parts]);
       pending.set(id, next);
