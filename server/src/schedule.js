@@ -35,13 +35,15 @@ export function nextOccurrence(at, repeat) {
   return d.getTime();
 }
 
+const bad = (message) => Object.assign(new Error(message), { status: 400 });
+
 /** Validates and normalises a reminder list sent by a client. */
 export function sanitizeReminders(input) {
-  if (!Array.isArray(input)) throw new Error('reminders must be an array');
+  if (!Array.isArray(input)) throw bad('reminders must be an array');
   return input.slice(0, 2000).map((r) => {
-    if (typeof r?.id !== 'string' || !r.id || r.id.length > 64) throw new Error('invalid id');
+    if (typeof r?.id !== 'string' || !r.id || r.id.length > 64) throw bad('invalid id');
     const at = Number(r.at);
-    if (!Number.isFinite(at)) throw new Error('invalid at');
+    if (!Number.isFinite(at)) throw bad('invalid at');
     return {
       id: r.id,
       at,

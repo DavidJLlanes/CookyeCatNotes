@@ -29,14 +29,55 @@ const pushError = (e, at) => ({
 });
 const isGone = (e) => e.statusCode === 404 || e.statusCode === 410;
 
-function parseSubscription(sub) {
-  if (typeof sub?.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth)
+/**
+ * Push services of the browsers David uses (Chrome/Edge/Brave/Samsung → FCM or
+ * WNS, Firefox → Mozilla, Safari → Apple). The server POSTs to whatever URL a
+ * subscription names, so without this list anyone could make the VPS send
+ * requests to arbitrary hosts, including its own private network (SSRF).
+ */
+export const DEFAULT_PUSH_HOSTS = ['fcm.googleapis.com', 'push.services.mozilla.com', 'push.apple.com', 'notify.windows.com'];
+
+/** True if `endpoint` is https on one of `hosts` (or a subdomain), default port, no credentials. */
+export function isPushEndpoint(endpoint, hosts = DEFAULT_PUSH_HOSTS) {
+  if (typeof endpoint !== 'string' || endpoint.length > 2048) return false;
+  let url;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:' || url.port || url.username || url.password) return false;
+  const host = url.hostname.toLowerCase();
+  return hosts.some((h) => host === h || host.endsWith(`.${h}`));
+}
+
+const KEY_PART = /^[A-Za-z0-9_=-]{1,256}$/;
+function parseSubscription(sub, hosts) {
+  if (!isPushEndpoint(sub?.endpoint, hosts) || !KEY_PART.test(sub.keys?.p256dh ?? '') || !KEY_PART.test(sub.keys?.auth ?? ''))
     return null;
   return { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } };
 }
 
+/**
+ * The service only listens on 127.0.0.1 behind nginx, which sets X-Real-IP.
+ * The header is trusted only from a loopback peer, so nobody can fake it.
+ */
+export function clientIp(req) {
+  const peer = req.socket?.remoteAddress ?? '';
+  const loopback = peer === '127.0.0.1' || peer === '::1' || peer === '::ffff:127.0.0.1';
+  const real = req.headers['x-real-ip'];
+  return loopback && typeof real === 'string' && real.length <= 64 ? real : peer || 'local';
+}
+
+/** Most devices (push subscriptions) kept, so an anonymous caller can't fill the disk. */
+export const MAX_DEVICES = 200;
+/** Delayed test notifications waiting at once. */
+const MAX_PENDING_TESTS = 20;
+
 export function createApp({ config, store, sync, auth, publicKey, send, requestUpdate, now = () => Date.now() }) {
   const lastTest = new Map();
+  let pendingTests = 0;
+  const pushHosts = config.pushHosts ?? DEFAULT_PUSH_HOSTS;
 
   /** Sends a test push and records the outcome on the device, if registered. */
   async function testPush(sub, payload) {
@@ -55,7 +96,7 @@ export function createApp({ config, store, sync, auth, publicKey, send, requestU
     }
   }
   const json = (res, status, body) => {
-    res.writeHead(status, { 'Content-Type': 'application/json' });
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(body));
   };
 
@@ -75,6 +116,9 @@ export function createApp({ config, store, sync, auth, publicKey, send, requestU
     });
 
   const server = createServer(async (req, res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    const ip = clientIp(req);
     const origin = req.headers.origin;
     if (origin && origin === config.allowOrigin) {
       res.setHeader('Access-Control-Allow-Origin', origin);
@@ -92,9 +136,13 @@ export function createApp({ config, store, sync, auth, publicKey, send, requestU
       }
       if (req.method === 'PUT' && path === '/reminders') {
         const body = JSON.parse(await readBody(req));
-        const sub = parseSubscription(body?.subscription);
+        const sub = parseSubscription(body?.subscription, pushHosts);
         if (!sub) return json(res, 400, { error: 'invalid subscription' });
         if (store.isExpired(sub.endpoint)) return json(res, 410, { error: 'subscription expired' });
+        if (!store.devices.has(sub.endpoint)) {
+          store.prune(now());
+          if (store.devices.size >= MAX_DEVICES) return json(res, 507, { error: 'too many devices' });
+        }
         const reminders = sanitizeReminders(body.reminders);
         await store.upsert(sub, reminders, now());
         const next = reminders.reduce((m, r) => (r.at > now() && (m === null || r.at < m) ? r.at : m), null);
@@ -119,15 +167,21 @@ export function createApp({ config, store, sync, auth, publicKey, send, requestU
       }
       if (req.method === 'POST' && path === '/push/test') {
         const body = JSON.parse(await readBody(req)) ?? {};
-        const sub = parseSubscription(body.subscription);
+        const sub = parseSubscription(body.subscription, pushHosts);
         if (!sub) return json(res, 400, { error: 'invalid subscription' });
         if (now() - (lastTest.get(sub.endpoint) ?? 0) < 3000) return json(res, 429, { error: 'too many tests' });
+        for (const [k, t] of lastTest) if (now() - t >= 3000) lastTest.delete(k);
         lastTest.set(sub.endpoint, now());
         const payload = JSON.stringify({ id: 'test', test: true, title: 'CookyeCat Notes', body: String(body.body ?? '').slice(0, 120) });
         const delay = Math.min(Math.max(Number(body.delayMs) || 0, 0), 5 * 60_000);
         if (delay > 0) {
+          if (pendingTests >= MAX_PENDING_TESTS) return json(res, 429, { error: 'too many tests' });
+          pendingTests += 1;
           // "Close the app and wait": proves delivery with the app not running.
-          setTimeout(() => void testPush(sub, payload).catch(() => {}), delay).unref?.();
+          setTimeout(() => {
+            pendingTests -= 1;
+            void testPush(sub, payload).catch(() => {});
+          }, delay).unref?.();
           return json(res, 202, { ok: true, delayMs: delay });
         }
         try {
@@ -146,15 +200,15 @@ export function createApp({ config, store, sync, auth, publicKey, send, requestU
         const body = JSON.parse(await readBody(req)) ?? {};
         const action = authMatch[1];
         if (action === 'setup') await auth.setup(body);
-        else if (action === 'login') return json(res, 200, await auth.login(body));
-        else if (action === 'change') await auth.change(body);
-        else if (action === 'vault') await auth.setVault(body);
-        else await auth.remove(body);
+        else if (action === 'login') return json(res, 200, await auth.login(body, ip));
+        else if (action === 'change') await auth.change(body, ip);
+        else if (action === 'vault') await auth.setVault(body, ip);
+        else await auth.remove(body, ip);
         return json(res, 200, { ok: true });
       }
       if (auth && requestUpdate && path === '/update' && req.method === 'POST') {
         const body = JSON.parse(await readBody(req)) ?? {};
-        await auth.verify(body.authKey);
+        await auth.verify(body.authKey, ip);
         await requestUpdate();
         return json(res, 202, { ok: true });
       }
@@ -179,7 +233,12 @@ export function createApp({ config, store, sync, auth, publicKey, send, requestU
       }
       json(res, 404, { error: 'not found' });
     } catch (e) {
-      json(res, e.status ?? 400, { error: e.message });
+      if (res.headersSent) return void res.end();
+      if (e.status) return json(res, e.status, { error: e.message });
+      if (e instanceof SyntaxError) return json(res, 400, { error: 'invalid json' });
+      // Unexpected (disk, permissions…): log it, but don't hand file paths to strangers.
+      console.error('[api]', req.method, path, e);
+      json(res, 500, { error: 'internal error' });
     }
   });
 
@@ -192,6 +251,7 @@ export function createApp({ config, store, sync, auth, publicKey, send, requestU
       let dirty = false;
       for (const [endpoint, device] of store.devices) {
         if (device.expiredAt || !device.reminders.length) continue;
+        if (!isPushEndpoint(endpoint, pushHosts)) continue;
         const sent = new Set(Object.keys(device.sent));
         const { toSend, next } = collectDue(device.reminders, sent, t);
         if (next.length !== device.reminders.length || next.some((r, i) => r.at !== device.reminders[i]?.at))

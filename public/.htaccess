@@ -8,6 +8,13 @@
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>
+# Seguridad (solo Apache; en nginx ver server/README.md).
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "camera=(self), microphone=(self), geolocation=()"
+</IfModule>
 <IfModule mod_mime.c>
   AddType application/manifest+json .webmanifest
 </IfModule>

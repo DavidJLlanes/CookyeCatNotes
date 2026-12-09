@@ -36,7 +36,7 @@ export class Store {
   save() {
     this.writing = this.writing.then(async () => {
       const tmp = `${this.file}.tmp`;
-      await writeFile(tmp, JSON.stringify(Object.fromEntries(this.devices)));
+      await writeFile(tmp, JSON.stringify(Object.fromEntries(this.devices)), { mode: 0o600 });
       await rename(tmp, this.file);
     });
     return this.writing;

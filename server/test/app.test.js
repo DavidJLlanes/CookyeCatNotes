@@ -13,7 +13,7 @@ test('API stores reminders and the loop delivers them', async () => {
   await store.load();
   let clock = 1_000_000;
   const sent = [];
-  const config = { basePath: '/notas-api', allowOrigin: 'https://djl.com.es', maxBodyBytes: 512 * 1024 };
+  const config = { basePath: '/notas-api', allowOrigin: 'https://djl.com.es', maxBodyBytes: 512 * 1024, pushHosts: ['push.example'] };
   const { server, tick } = createApp({ config, store, publicKey: 'PUB', now: () => clock, send: async (s, p) => sent.push([s.endpoint, JSON.parse(p)]) });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}/notas-api`;
@@ -52,7 +52,7 @@ test('update requests need the app password', async () => {
   const authKey = 'a'.repeat(64);
   await auth.setup({ salt: 'c2FsdHNhbHQ=', authKey, vault: null });
   let requests = 0;
-  const config = { basePath: '/notas-api', allowOrigin: 'https://djl.com.es', maxBodyBytes: 512 * 1024 };
+  const config = { basePath: '/notas-api', allowOrigin: 'https://djl.com.es', maxBodyBytes: 512 * 1024, pushHosts: ['push.example'] };
   const { server } = createApp({ config, store, auth, publicKey: 'PUB', send: async () => {}, requestUpdate: async () => void requests++ });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}/notas-api`;
@@ -71,7 +71,7 @@ async function setup(send) {
   const store = new Store(dir);
   await store.load();
   const clock = { t: 2_000_000 };
-  const config = { basePath: '/notas-api', allowOrigin: 'https://djl.com.es', maxBodyBytes: 512 * 1024 };
+  const config = { basePath: '/notas-api', allowOrigin: 'https://djl.com.es', maxBodyBytes: 512 * 1024, pushHosts: ['push.example'] };
   const { server, tick } = createApp({ config, store, publicKey: 'PUB', now: () => clock.t, send });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}/notas-api`;

@@ -97,13 +97,13 @@ Las 5 copias más recientes de la web anterior quedan en `/var/backups/cookyecat
 
 ### A mano
 
-En el servidor, para instalar o actualizar a la última versión (o `sudo cookyecat-update` si ya configuraste el automático):
+En el servidor, para instalar o actualizar a la última versión:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/deploy.sh | sudo bash
+curl -fSL -o /tmp/deploy.sh https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/deploy.sh && sudo bash /tmp/deploy.sh
 ```
 
-El script descarga la release, guarda una copia de la versión anterior junto a la carpeta (`notas.backup-FECHA`) e instala en `/var/www/djl.com.es/notas`. Admite `VERSION=v1.0.0` para fijar una versión, `TARGET=` para otra ruta y `OWNER=www-data:www-data` para el propietario. No actualiza el servidor de sincronización.
+Desde la 1.7.5 hace lo mismo que la actualización automática: actualiza primero el servidor de sincronización (si está instalado; vuelve atrás si no arranca) y después la web en `/var/www/djl.com.es/notas`. Las copias de la web anterior se guardan en `/var/backups/cookyecatnotes/` (las de versiones antiguas, `notas.backup-FECHA`, estaban dentro de la carpeta pública y se mueven allí). Admite `VERSION=v1.0.0` para fijar una versión y `TARGET=` para otra ruta. Sin `git` en el VPS solo actualiza la web.
 
 Servidor:
 
@@ -119,6 +119,7 @@ Servidor:
   ```
 
 - Hace falta HTTPS para el service worker y las notificaciones.
+- Seguridad: la página ya lleva su propia Content-Security-Policy (en `index.html`). Las cabeceras que solo puede poner el servidor web conviene añadirlas dentro de `location /notas/` (así no afectan a otras apps del dominio): `add_header X-Content-Type-Options nosniff always; add_header X-Frame-Options DENY always; add_header Referrer-Policy no-referrer always;`. Ojo: en nginx, un `add_header` dentro de un `location` anula los del nivel superior, así que repite ahí los de caché.
 
 ## Recordatorios con la app cerrada (Web Push)
 

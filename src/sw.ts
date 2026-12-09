@@ -66,8 +66,12 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data as { url?: string } | undefined;
-  const base = data?.url ?? scope;
-  const url = event.action ? `${base}&action=${encodeURIComponent(event.action)}` : base;
+  // Only ever open pages of this app, and add the action as a real query
+  // parameter (the base may have no "?" yet).
+  const target = new URL(data?.url ?? scope, scope);
+  if (!target.href.startsWith(scope)) target.href = scope;
+  if (event.action) target.searchParams.set('action', event.action);
+  const url = target.href;
 
   event.waitUntil(
     (async () => {
