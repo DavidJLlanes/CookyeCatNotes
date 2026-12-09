@@ -287,9 +287,12 @@ export const es = {
       network: 'Este dispositivo no tiene conexión. En cuanto vuelva, entro solo.',
       down: 'El servidor de tus notas no responde: suele ser un reinicio tras actualizarse. Lo vuelvo a intentar solo cada pocos segundos.',
       old: 'El servidor responde, pero no tiene la contraseña única: está sin actualizar.',
-      route: 'La web no está pasando /notas-api al servidor de notas.',
+      route: 'El servidor web (nginx) no está pasando /notas-api al servicio de notas: por eso ni la contraseña ni la sincronización llegan al servidor.',
     },
     fixOnServer: 'Si sigue así, en el VPS:',
+    serverSaid: 'Respuesta de djl.com.es/notas-api/auth: {d}',
+    setupFirstText:
+      'El servidor aún no tiene contraseña. Si ya la usas en otro navegador, ábrela allí primero y escríbela una vez: se subirá con tus notas y aquí solo tendrás que entrar. Si no, créala aquí y será la de todos tus navegadores.',
     lostTitle: 'Tu contraseña se perdió en el servidor',
     lostText:
       'No crees otra: tus notas siguen ahí. Abre la app en un navegador donde ya hayas entrado (o escribe allí la contraseña una vez) y se restaurará sola; esta pantalla seguirá sola cuando vuelva.',

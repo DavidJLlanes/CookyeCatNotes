@@ -19,12 +19,24 @@ El mismo servicio guarda la sincronización entre dispositivos en `/var/lib/cook
 
 Después hay que enrutar `/notas-api/` desde el servidor web:
 
-**nginx** (dentro del `server { }` de djl.com.es):
+**nginx**: `install.sh` lo hace solo. A mano (idempotente, con copia y vuelta atrás si `nginx -t` falla):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/nginx-route.sh | sudo bash
+```
+
+Deja este bloque en `/etc/nginx/snippets/cookyecat-notas-api.conf` y lo incluye en el `server { }` de djl.com.es:
 
 ```nginx
 location /notas-api/ {
   proxy_pass http://127.0.0.1:8787;
+  proxy_http_version 1.1;
   proxy_set_header Host $host;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  client_max_body_size 25m;
+  proxy_read_timeout 120s;
+  proxy_request_buffering off;
 }
 ```
 

@@ -28,8 +28,14 @@ describe('why a fresh browser cannot reach the server', () => {
   it('no password API (server not updated) → old', async () => {
     reply = json({ error: 'not found' }, 404);
     expect(await m.probeOnce(1000)).toBe('old');
+    expect(m.probeDetail()).toContain('HTTP 404');
+    expect(m.probeDetail()).toContain('not found');
     reply = json({ ok: true });
     expect(await m.probeOnce(1000)).toBe('old');
+  });
+  it('nginx 404 page (route missing) → route', async () => {
+    reply = async () => new Response('<html><center>nginx/1.24.0 (Ubuntu)</center></html>', { status: 404, headers: { 'Content-Type': 'text/html' } });
+    expect(await m.probeOnce(1000)).toBe('route');
   });
   it('the web page instead of the service → route', async () => {
     reply = async () => new Response('<!doctype html><html></html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
