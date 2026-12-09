@@ -175,7 +175,7 @@
 }
 
 /* ---- Tilt with the phone (only while the gyroscope is live) ----------- */
-:root[data-tilt] .card {
+:root[data-tilt] [data-tilt-scope] .card {
   transform: perspective(900px) rotateX(calc(var(--tilt-y, 0) * -3.5deg)) rotateY(calc(var(--tilt-x, 0) * 3.5deg));
   transition: box-shadow 0.4s var(--ease-out);
 }

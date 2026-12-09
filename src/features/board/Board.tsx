@@ -238,7 +238,7 @@ export function Board<T extends { id: string }>({
   }, [groups, onReorder, onMerge]);
 
   return (
-    <div ref={containerRef} className={styles.board} style={{ height: layout.height }}>
+    <div ref={containerRef} className={styles.board} data-tilt-scope="" style={{ height: layout.height }}>
       <div ref={measureRef} className={styles.measure} aria-hidden="true">
         {unmeasured.map((r) => (
           <div key={r.key} data-measure={r.key} style={{ width: r.header ? width : columnWidth }}>

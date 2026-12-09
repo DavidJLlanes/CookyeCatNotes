@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { useId, type ReactNode } from 'react';
 import { feedback } from '@/features/sound/feedback';
+import { HapticLayer } from '@/features/sound/haptics';
 import { Icon } from './icons/Icon';
 import type { GlyphName } from './icons/glyphs';
 import { pressScale, spring } from './motion';
@@ -32,6 +33,7 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
         transition={spring.jelly}
         whileTap={{ scaleX: 1.25 }}
       />
+      <HapticLayer />
     </button>
   );
 }
@@ -106,6 +108,7 @@ export function Button({ children, onClick, variant = 'soft', icon, type = 'butt
     >
       {icon && <Icon name={icon} size={18} />}
       <span>{children}</span>
+      <HapticLayer />
     </motion.button>
   );
 }

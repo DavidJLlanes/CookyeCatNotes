@@ -2,14 +2,14 @@ import { useRef, type ReactNode } from 'react';
 import { repository, type BackupFile } from '@/data';
 import { NotificationSettings } from '@/features/reminders/NotificationSettings';
 import { useUi } from '@/features/shell/uiStore';
-import { requestTiltPermission, tiltSupported } from '@/features/board/deviceTilt';
 import { lockEnabled, useLock } from '@/features/lock/lockStore';
 import { switchTheme } from '@/features/theme/theme';
 import { fmt, t } from '@/i18n';
-import { Button, Segmented, Switch } from '@/ui/Controls';
+import { Button, Segmented } from '@/ui/Controls';
 import { Icon3D, type IconTone } from '@/ui/icons/Icon3D';
 import type { GlyphName } from '@/ui/icons/glyphs';
 import { Sheet } from '@/ui/Sheet';
+import { FeedbackSettings } from './FeedbackSettings';
 import { useSettings, type ThemePreference } from './settingsStore';
 import styles from './SettingsDialog.module.css';
 
@@ -88,24 +88,7 @@ export function SettingsDialog() {
 
       <section className={styles.group}>
         <h3>{t.settings.feedback}</h3>
-        <Row icon="bell" tone="amber" label={t.settings.sounds}>
-          <Switch label={t.settings.sounds} checked={s.sounds} onChange={(v) => s.set('sounds', v)} />
-        </Row>
-        <Row icon="sparkle" tone="violet" label={t.settings.haptics}>
-          <Switch label={t.settings.haptics} checked={s.haptics} onChange={(v) => s.set('haptics', v)} />
-        </Row>
-        {tiltSupported && (
-          <Row icon="sparkle" tone="teal" label={t.settings.tilt}>
-            <Switch
-              label={t.settings.tilt}
-              checked={s.tilt}
-              onChange={(v) => {
-                if (!v) return s.set('tilt', false);
-                void requestTiltPermission().then((ok) => s.set('tilt', ok));
-              }}
-            />
-          </Row>
-        )}
+        {open && <FeedbackSettings />}
       </section>
 
       <section className={styles.group}>

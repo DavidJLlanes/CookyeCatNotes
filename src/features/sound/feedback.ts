@@ -1,9 +1,15 @@
 import { useSettings } from '@/features/settings/settingsStore';
+import { vibrate } from './haptics';
 import { playSound, type SoundName } from './soundEngine';
 
+/** Android vibration per sound. iPhone gets its tick from <HapticLayer/>. */
 const VIBRATION: Partial<Record<SoundName, number | number[]>> = {
   toggle: [6, 30, 6],
   drop: 14,
+  pop: 8,
+  pick: 6,
+  trash: [10, 40, 14],
+  chime: [8, 60, 8],
 };
 
 /** Subtle: the field spans ±0.6 so nothing ever sounds one-eared. */
@@ -28,5 +34,5 @@ export function feedback(name: SoundName, at?: Element | number | null): void {
   const { sounds, haptics } = useSettings.getState();
   if (sounds) playSound(name, panOf(at));
   const pattern = VIBRATION[name];
-  if (haptics && pattern !== undefined && 'vibrate' in navigator) navigator.vibrate(pattern);
+  if (haptics && pattern !== undefined) vibrate(pattern);
 }

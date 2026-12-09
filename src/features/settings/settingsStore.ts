@@ -10,6 +10,8 @@ interface SettingsState {
   view: ViewMode;
   sounds: boolean;
   haptics: boolean;
+  /** iPhone: tap sounds play even with the silent switch on (pauses other apps' music). */
+  silentSounds: boolean;
   reducedMotion: boolean;
   sort: 'recent' | 'manual';
   sidebarCollapsed: boolean;
@@ -34,6 +36,7 @@ export const useSettings = create<SettingsState & SettingsActions>()(
       view: 'masonry',
       sounds: true,
       haptics: true,
+      silentSounds: false,
       reducedMotion: false,
       sort: 'recent',
       sidebarCollapsed: false,
@@ -48,13 +51,15 @@ export const useSettings = create<SettingsState & SettingsActions>()(
     }),
     {
       name: 'ccn.settings',
-      version: 3,
+      version: 4,
       migrate: (old, from) => {
         let state = old as Partial<SettingsState>;
         // v2: remember the unlock on this device by default (David's choice).
         if (from < 2) state = { ...state, lockAfterMin: -1 };
         // v3: gyroscope parallax off; it made the whole UI lag on iPhone.
         if (from < 3) state = { ...state, tilt: false };
+        // v4: new silentSounds flag, off (respect the iPhone's silent switch).
+        if (from < 4) state = { ...state, silentSounds: false };
         return state as SettingsState;
       },
     },
