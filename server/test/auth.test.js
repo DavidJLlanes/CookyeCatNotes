@@ -71,3 +71,26 @@ test('auth: removing the password also drops the backup copy', async () => {
   await reloaded.load();
   assert.deepEqual(reloaded.status(), { configured: false });
 });
+
+test('auth: a server that lost its password says so, so browsers never offer to create a different one', async () => {
+  const { mkdir, writeFile, rm } = await import('node:fs/promises');
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-auth-'));
+  const fresh = new AuthStore(dir);
+  await fresh.load();
+  assert.deepEqual(fresh.status(), { configured: false }); // brand new: create it
+
+  await mkdir(join(dir, 'sync'), { recursive: true });
+  await writeFile(join(dir, 'sync', `${'a'.repeat(64)}.json`), '{}');
+  const lost = new AuthStore(dir);
+  await lost.load();
+  assert.deepEqual(lost.status(), { configured: false, lost: true });
+
+  const k1 = 'a'.repeat(64);
+  await lost.setup({ salt: 'c2FsdHNhbHQ=', authKey: k1, vault: null });
+  assert.equal(lost.status().configured, true);
+  await lost.remove({ authKey: k1 }); // removed on purpose
+  const after = new AuthStore(dir);
+  await after.load();
+  assert.deepEqual(after.status(), { configured: false });
+  await rm(dir, { recursive: true, force: true });
+});

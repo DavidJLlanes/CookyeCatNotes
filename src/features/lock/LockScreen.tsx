@@ -9,7 +9,7 @@ import { CookieCat } from '@/ui/brand/CookieCat';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
 import { resolveStart, useLock } from './lockStore';
-import { AuthFailure, type AuthError } from './serverAuth';
+import { AuthFailure, probeProblem, type AuthError } from './serverAuth';
 import { cancelChange, change, create, isChanging, remove, unlock, verifyCurrent } from './authFlow';
 import { eraseDevice } from './password';
 import styles from './LockScreen.module.css';
@@ -17,6 +17,13 @@ import styles from './LockScreen.module.css';
 const MIN_LENGTH = 4;
 const MAX_TRIES = 5;
 const COOLDOWN_S = 30;
+
+/** What to run on the VPS for each kind of server problem. */
+const SERVER_FIX = {
+  down: 'sudo systemctl restart cookyecat-push',
+  old: 'curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/server/install.sh | sudo bash',
+  route: 'proxy de https://djl.com.es/notas-api/ → http://127.0.0.1:8787/notas-api/ (ver server/README.md)',
+} as const;
 
 /** Full-screen password gate in the app's own style: glass card, the cat, springy feedback. */
 export function LockScreen() {
@@ -51,6 +58,28 @@ export function LockScreen() {
     if (mode !== 'locked' || !credentialId) return setBio(false);
     void platformAuthAvailable().then(setBio);
   }, [mode, credentialId]);
+
+  // «No llego al servidor»: keep trying by itself (a restart after an update
+  // takes a few seconds), and at once when the connection comes back.
+  const [problem, setProblem] = useState(probeProblem());
+  useEffect(() => {
+    if (mode !== 'offline' && mode !== 'lost') return;
+    setProblem(probeProblem());
+    const retry = (): void => {
+      const m = useLock.getState().mode;
+      if (document.visibilityState !== 'visible' || (m !== 'offline' && m !== 'lost')) return;
+      resolveStart();
+      setTimeout(() => setProblem(probeProblem()), 9000);
+    };
+    const id = setInterval(retry, 30_000);
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', retry);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
+  }, [mode]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -150,7 +179,8 @@ export function LockScreen() {
     );
   }
 
-  if (mode === 'offline') {
+  if (mode === 'offline' || mode === 'lost') {
+    const lost = mode === 'lost';
     return (
       <motion.div className={styles.screen} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.25 } }}>
         <motion.div
@@ -162,8 +192,14 @@ export function LockScreen() {
           <div className={styles.cat}>
             <CookieCat size={92} scene="sleep" interactive={false} />
           </div>
-          <h1 className={styles.title}>{t.lock.offlineTitle}</h1>
-          <p className={styles.subtitle}>{t.lock.offlineText}</p>
+          <h1 className={styles.title}>{lost ? t.lock.lostTitle : t.lock.offlineTitle}</h1>
+          <p className={styles.subtitle}>{lost ? t.lock.lostText : t.lock.unreachable[problem ?? 'network']}</p>
+          {!lost && problem && problem !== 'network' && (
+            <div className={styles.fix}>
+              <span>{t.lock.fixOnServer}</span>
+              <code>{SERVER_FIX[problem]}</code>
+            </div>
+          )}
           <motion.button
             type="button"
             className={styles.submit}
@@ -177,7 +213,7 @@ export function LockScreen() {
             {t.lock.retry}
           </motion.button>
           <button type="button" className={styles.link} onClick={() => useLock.getState().go('setup')}>
-            {t.lock.localOnly}
+            {lost ? t.lock.lostStartOver : t.lock.localOnly}
           </button>
         </motion.div>
       </motion.div>

@@ -80,19 +80,65 @@ async function call<T>(path: string, init?: RequestInit, timeoutMs = 8000): Prom
 const post = <T>(path: string, body: unknown): Promise<T> =>
   call<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 15000);
 
-/** null when the server can't be reached (or isn't configured in this build). */
-export async function probe(): Promise<{ configured: boolean; salt?: string } | null> {
-  if (!serverAuthAvailable) return null;
+/**
+ * Why the server couldn't answer, so the screen can say something useful:
+ *  - network: this device has no connection;
+ *  - down:    the service doesn't answer (restarting, updating or stopped);
+ *  - old:     it answers but has no password API (server not updated);
+ *  - route:   the web server isn't passing /notas-api to the service.
+ */
+export type Unreachable = 'network' | 'down' | 'old' | 'route';
+
+type Status = { configured: true; salt: string } | { configured: false; lost?: boolean };
+
+let lastProblem: Unreachable | null = null;
+export const probeProblem = (): Unreachable | null => lastProblem;
+
+/** Reads the password status once. Exported for tests. */
+export async function probeOnce(timeoutMs: number): Promise<Status | Unreachable> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let res: Response;
   try {
-    const r = await call<{ configured?: unknown; salt?: unknown }>('/auth', undefined, 3500);
-    // Anything that isn't a clear answer (a proxy error page, a half-started
-    // server) counts as "can't reach it", never as "no password".
-    if (typeof r?.configured !== 'boolean') return null;
-    if (r.configured && typeof r.salt !== 'string') return null;
-    return r.configured ? { configured: true, salt: r.salt as string } : { configured: false };
-  } catch {
-    return null;
+    res = await fetch(`${API}/auth`, { cache: 'no-store', signal: ctrl.signal });
+  } catch (e) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'network';
+    // A timeout means the request got out but nobody answered in time.
+    return (e as Error)?.name === 'AbortError' ? 'down' : 'network';
+  } finally {
+    clearTimeout(timer);
   }
+  if (res.status === 404 || res.status === 405) return 'old';
+  if (!res.ok) return 'down'; // 502/503/504 from the proxy: service not running
+  const body = (await res.json().catch(() => undefined)) as { configured?: unknown; salt?: unknown; lost?: unknown } | undefined;
+  // A web page instead of JSON: the request reached the web, not the service.
+  if (body === undefined) return 'route';
+  // Anything that isn't a clear answer counts as "can't reach it", never as "no password".
+  if (typeof body?.configured !== 'boolean') return 'old';
+  if (body.configured) return typeof body.salt === 'string' ? { configured: true, salt: body.salt } : 'old';
+  return body.lost === true ? { configured: false, lost: true } : { configured: false };
+}
+
+/**
+ * null when the server can't be reached (or isn't configured in this build).
+ * `patient` retries a couple of times first: a fresh browser has nothing to
+ * show without the server, and a phone's first request or a service that is
+ * restarting after an update often needs a few seconds.
+ */
+export async function probe(patient = false): Promise<Status | null> {
+  if (!serverAuthAvailable) return null;
+  const waits = patient ? [0, 1500, 3500] : [0];
+  for (const wait of waits) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    const r = await probeOnce(patient ? 8000 : 3500);
+    if (typeof r === 'object') {
+      lastProblem = null;
+      return r;
+    }
+    lastProblem = r;
+    if (r === 'old' || r === 'route') break; // won't fix itself in seconds
+  }
+  return null;
 }
 
 export const api = {

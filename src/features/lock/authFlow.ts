@@ -27,19 +27,24 @@ import {
  *  - the password unlocks the vault, which carries the sync code, so a new
  *    browser that logs in gets the notes automatically.
  */
-export type StartState = 'locked' | 'setup' | 'open' | 'offline';
+export type StartState = 'locked' | 'setup' | 'open' | 'offline' | 'lost';
 
 let serverConfigured: boolean | null = null;
 
 /** Decides what to show at launch. */
 export async function startState(): Promise<StartState> {
-  const remote = await probe();
+  // Only a browser with nothing to open needs to wait for the server.
+  const remote = await probe(passwordState() === 'unset' && serverAuthAvailable);
   serverConfigured = remote?.configured ?? null;
   if (remote?.configured) return 'locked';
   const local = passwordState();
   // The password lives on the server: if it can't be reached, never offer to
   // create a new one silently on a fresh browser.
   if (remote === null && serverAuthAvailable && local === 'unset') return 'offline';
+  // The server had a password and lost it: a new browser must not create a
+  // different one (that would split the notes). A signed-in browser puts it
+  // back by itself; until then, say so.
+  if (remote && !remote.configured && remote.lost && local === 'unset') return 'lost';
   // Not on the server yet: this device's state decides.
   return local === 'on' ? 'locked' : local === 'unset' ? 'setup' : 'open';
 }

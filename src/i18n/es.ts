@@ -282,9 +282,18 @@ export const es = {
     conflict: 'Ya hay una contraseña creada: introdúcela',
     checking: 'Un momento…',
     offlineTitle: 'No llego al servidor',
-    offlineText:
-      'Tu contraseña está guardada en el servidor y ahora no responde. Comprueba la conexión y vuelve a intentarlo.',
     retry: 'Reintentar',
+    unreachable: {
+      network: 'Este dispositivo no tiene conexión. En cuanto vuelva, entro solo.',
+      down: 'El servidor de tus notas no responde: suele ser un reinicio tras actualizarse. Lo vuelvo a intentar solo cada pocos segundos.',
+      old: 'El servidor responde, pero no tiene la contraseña única: está sin actualizar.',
+      route: 'La web no está pasando /notas-api al servidor de notas.',
+    },
+    fixOnServer: 'Si sigue así, en el VPS:',
+    lostTitle: 'Tu contraseña se perdió en el servidor',
+    lostText:
+      'No crees otra: tus notas siguen ahí. Abre la app en un navegador donde ya hayas entrado (o escribe allí la contraseña una vez) y se restaurará sola; esta pantalla seguirá sola cuando vuelva.',
+    lostStartOver: 'Empezar de cero con otra contraseña',
     changedText: 'Has cambiado la contraseña en otro dispositivo: escribe la nueva.',
     syncText: 'Escríbela una vez más para tener aquí las mismas notas que en tus otros dispositivos.',
     localOnly: 'Crear una contraseña solo para este navegador',
