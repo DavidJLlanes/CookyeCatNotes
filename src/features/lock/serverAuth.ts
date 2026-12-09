@@ -97,6 +97,8 @@ export const api = {
     post('/auth/change', { authKey: keys.authKey, salt, newAuthKey: next.authKey, vault }),
   setVault: (keys: Keys, vault: string | null) => post('/auth/vault', { authKey: keys.authKey, vault }),
   remove: (keys: Keys) => post('/auth/remove', { authKey: keys.authKey }),
+  /** Asks the VPS to install the latest release (see server/src/index.js). */
+  requestUpdate: (keys: Keys) => post('/update', { authKey: keys.authKey }),
 };
 
 // --- Session (this device, until locked): lets the vault follow sync changes ----

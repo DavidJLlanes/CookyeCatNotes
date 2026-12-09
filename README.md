@@ -81,9 +81,9 @@ Cada versión se publica como release de GitHub con la web ya compilada (`cookye
 
 ### Automático (recomendado)
 
-Con la actualización automática activada, el VPS instala solo cada release nueva. No hay ningún servicio nuevo ni nada que configurar en GitHub: una línea en `/etc/cron.d/cookyecatnotes` ejecuta cada 5 minutos `/usr/local/sbin/cookyecat-update --auto`, que mira cuál es la última release y, solo si es nueva, actualiza primero el servidor de sincronización (solo si cambió `server/`, y vuelve atrás si no arranca) y después la web en `/var/www/djl.com.es/notas`. Si una versión falla 3 veces seguidas deja de intentarlo hasta que lo lances a mano. Los móviles y navegadores con la app abierta detectan la versión nueva al volver a la app y la cargan solos.
+Con la actualización automática activada, el VPS instala solo cada release nueva sin cron, sin sondeos y sin nada que configurar en GitHub. Al abrir la app (como mucho cada 6 h por dispositivo y con la sesión de la contraseña), esta pide al servidor de sincronización `POST /notas-api/update`. Ese servicio no tiene permisos: solo toca `/var/lib/cookyecat-push/update-request`. Una unidad `.path` de systemd, dormida hasta que ese archivo cambia, ejecuta entonces una vez `/usr/local/sbin/cookyecat-update --auto`, que mira cuál es la última release y, solo si es nueva, actualiza primero el servidor de sincronización (solo si cambió `server/`, y vuelve atrás si no arranca) y después la web. La petición no lleva datos: lo máximo que se puede provocar es instalar la última versión oficial, y el servidor la acepta como mucho cada 10 minutos. Si una versión falla 3 veces deja de intentarlo hasta que lo lances a mano. Los navegadores con la app abierta cargan la web nueva solos al volver a la app.
 
-Activarlo, una sola vez, en el VPS:
+Activarlo, una sola vez, en el VPS (necesita el servidor de sincronización ya instalado):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/install-autoupdate.sh | sudo bash
@@ -91,7 +91,7 @@ curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/sc
 
 - Registro: `sudo tail -n 40 /var/log/cookyecat-update.log`
 - Forzar ahora: `sudo cookyecat-update` (o `sudo cookyecat-update v1.6.2` para una versión concreta)
-- Desactivar: `sudo rm /etc/cron.d/cookyecatnotes`
+- Desactivar: `sudo systemctl disable --now cookyecat-update.path`
 
 Las 5 copias más recientes de la web anterior quedan en `/var/backups/cookyecatnotes/`.
 

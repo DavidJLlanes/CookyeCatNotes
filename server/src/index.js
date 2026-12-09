@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import * as webpush from 'web-push';
 import { createApp } from './app.js';
 import { config } from './config.js';
@@ -13,12 +15,28 @@ await auth.load();
 const keys = await loadVapidKeys(config.dataDir);
 webpush.setVapidDetails(config.subject, keys.publicKey, keys.privateKey);
 
+/**
+ * Auto-update without polling: this service runs unprivileged, so it only
+ * touches DATA_DIR/update-request. A systemd path unit (installed by
+ * scripts/vps/install-autoupdate.sh, idle until the file changes) then runs
+ * /usr/local/sbin/cookyecat-update as root, which installs the latest GitHub
+ * release if it is newer. The request carries no data: the worst a caller can
+ * do is make the VPS install the official latest version. At most every 10 min.
+ */
+let lastUpdateRequest = 0;
+const requestUpdate = async () => {
+  if (Date.now() - lastUpdateRequest < 10 * 60_000) return;
+  lastUpdateRequest = Date.now();
+  await writeFile(join(config.dataDir, 'update-request'), `${new Date().toISOString()}\n`);
+};
+
 const { server, tick } = createApp({
   config,
   store,
   sync: new SyncStore(config.dataDir),
   auth,
   publicKey: keys.publicKey,
+  requestUpdate,
   send: (subscription, payload) => webpush.sendNotification(subscription, payload, { TTL: 6 * 60 * 60, urgency: 'high' }),
 });
 

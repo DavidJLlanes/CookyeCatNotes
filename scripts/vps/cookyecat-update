@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Actualizador de CookyeCat Notes (web + servidor de sincronización).
-# install-autoupdate.sh lo instala en /usr/local/sbin/cookyecat-update y deja
-# una línea de cron que lo llama cada 5 minutos con --auto.
+# install-autoupdate.sh lo instala en /usr/local/sbin/cookyecat-update; se
+# ejecuta con --auto solo cuando la app lo pide (ver cookyecat-update.path).
 #
 #   sudo cookyecat-update            # instala la última versión publicada
 #   sudo cookyecat-update v1.6.2     # instala una versión concreta
-#   cookyecat-update --auto          # (cron) solo actúa si hay versión nueva
+#   cookyecat-update --auto          # (systemd) solo actúa si hay versión nueva
 #
 # Descarga la versión en /opt/cookyecatnotes y ejecuta el scripts/vps/update.sh
 # de ESA versión, así las mejoras futuras del proceso llegan solas.
@@ -27,14 +27,14 @@ esac
 [ "$(id -u)" -eq 0 ] || { echo "✗ Ejecútalo con sudo" >&2; exit 1; }
 mkdir -p "$STATE_DIR"
 
-# Un despliegue cada vez; desde cron, si ya hay uno en marcha, no espera.
+# Un despliegue cada vez; en automático, si ya hay uno en marcha, no espera.
 exec 9>/run/cookyecat-update.lock
 if $AUTO; then flock -n 9 || exit 0; else flock -w 900 9 || { echo "✗ Otro despliegue sigue en marcha" >&2; exit 1; }; fi
 
 if [ "$TAG" = "latest" ]; then
   # github.com/…/releases/latest redirige a …/releases/tag/vX.Y.Z (no gasta cuota de la API).
   TAG="$(curl -fsSLI --max-time 30 -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest")" || {
-    $AUTO && exit 0  # sin red: ya lo intentará en la próxima vuelta
+    $AUTO && exit 0  # sin red: ya lo pedirá la app otra vez
     echo "✗ No se pudo consultar GitHub" >&2; exit 1
   }
   TAG="${TAG##*/}"
