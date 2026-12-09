@@ -1,0 +1,125 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createNote, type RichDoc } from '@/core/note';
+import { NotesDatabase } from '@/data/db';
+import { DexieNotesRepository } from '@/data/repository';
+import { useNotes } from './notesStore';
+
+const doc = (text: string): RichDoc => ({
+  type: 'doc',
+  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+});
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function until(check: () => boolean | Promise<boolean>, ms = 3000) {
+  const end = Date.now() + ms;
+  while (!(await check())) {
+    if (Date.now() > end) throw new Error('timeout');
+    await wait(20);
+  }
+}
+
+const db = new NotesDatabase('store-' + crypto.randomUUID());
+const repo = new DexieNotesRepository(db);
+let disconnect: () => void;
+
+beforeAll(async () => {
+  // A previous session was killed before IndexedDB committed this edit.
+  localStorage.setItem('ccn.journal', JSON.stringify([createNote('lost', 1, { title: 'Sobrevivo', text: 'x' })]));
+  disconnect = useNotes.getState().connect(repo);
+  await until(() => useNotes.getState().hydrated);
+});
+afterAll(async () => {
+  disconnect();
+  await db.delete();
+});
+
+const stored = async (id: string) => db.notes.get(id);
+
+describe('store de notas: nada se pierde', () => {
+  it('recupera al arrancar las ediciones que no llegaron a guardarse', async () => {
+    await until(async () => (await stored('lost'))?.title === 'Sobrevivo');
+    expect(localStorage.getItem('ccn.journal')).toBeNull();
+  });
+
+  it('cada edición se refleja al instante en el diario de emergencia', async () => {
+    const s = useNotes.getState();
+    const n = s.create();
+    s.update(n.id, { title: 'Escribiendo' });
+    // Synchronous: before any IndexedDB write could have happened.
+    expect(localStorage.getItem('ccn.journal')).toContain('Escribiendo');
+    await until(async () => (await stored(n.id))?.title === 'Escribiendo');
+    await until(() => localStorage.getItem('ccn.journal') === null);
+  });
+
+  it('al ocultar la app se guarda enseguida lo pendiente', async () => {
+    const s = useNotes.getState();
+    const n = s.create();
+    s.setDoc(n.id, doc('hola'));
+    window.dispatchEvent(new Event('pagehide'));
+    await until(async () => (await stored(n.id))?.text === 'hola', 300);
+  });
+
+  it('archivar o deshacer no cambia la fecha de edición (la nota no salta de sitio)', async () => {
+    const s = useNotes.getState();
+    const n = s.create();
+    s.update(n.id, { title: 'Fija' });
+    const edited = useNotes.getState().notes[n.id]!.editedAt;
+    await wait(5);
+    s.setArchived(n.id, true);
+    s.setArchived(n.id, false);
+    s.trash(n.id);
+    s.restore(n.id);
+    const after = useNotes.getState().notes[n.id]!;
+    expect(after.editedAt).toBe(edited);
+    expect(after.updatedAt).toBeGreaterThan(edited!);
+  });
+
+  it('eliminar para siempre se puede deshacer y no toca la base de datos hasta el final', async () => {
+    const s = useNotes.getState();
+    const n = s.create();
+    s.update(n.id, { title: 'Casi borrada' });
+    await s.flush();
+    const undo = s.deleteForever([n.id]);
+    expect(useNotes.getState().notes[n.id]).toBeUndefined();
+    await wait(50);
+    expect(await stored(n.id)).toBeDefined();
+    undo();
+    expect(useNotes.getState().notes[n.id]?.title).toBe('Casi borrada');
+    // Confirmed deletions are written when the app goes to the background.
+    useNotes.getState().deleteForever([n.id]);
+    window.dispatchEvent(new Event('pagehide'));
+    await until(async () => (await stored(n.id)) === undefined);
+  });
+
+  it('un cambio de otro dispositivo mientras escribo se fusiona, no se pisa', async () => {
+    const s = useNotes.getState();
+    const n = s.create();
+    s.update(n.id, { title: 'Original' });
+    s.setDoc(n.id, doc('cuerpo'));
+    await s.flush();
+    await until(async () => (await stored(n.id))?.text === 'cuerpo');
+    await repo.ackChanges(await repo.pendingChanges(100)); // already synced
+    await wait(50);
+    // Typing here (not written yet)…
+    s.setDoc(n.id, doc('cuerpo y más'));
+    // …while sync stores a rename from another device.
+    const remote = { ...(await stored(n.id))!, title: 'Renombrada', updatedAt: Date.now() + 10 };
+    await repo.applyRemote([{ key: `n:${n.id}`, rev: Date.now() + 60_000, data: remote }]);
+    await until(() => useNotes.getState().notes[n.id]?.title === 'Renombrada');
+    await s.flush();
+    await until(async () => {
+      const x = await stored(n.id);
+      return x?.title === 'Renombrada' && x.text === 'cuerpo y más';
+    });
+    expect(Object.values(useNotes.getState().notes).filter((x) => x.title.includes('otra versión'))).toHaveLength(0);
+  });
+
+  it('una nota nueva que se deja vacía no deja rastro', async () => {
+    const s = useNotes.getState();
+    const n = s.create();
+    s.deleteForever([n.id]);
+    window.dispatchEvent(new Event('pagehide'));
+    await wait(50);
+    expect(await stored(n.id)).toBeUndefined();
+    expect(await db.outbox.get(`n:${n.id}`)).toBeUndefined();
+  });
+});

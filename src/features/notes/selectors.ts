@@ -1,5 +1,5 @@
 import { matchesType, type ContentFilter } from '@/core/content';
-import type { Note } from '@/core/note';
+import { editedAt, type Note } from '@/core/note';
 import { isReminderPending } from '@/core/reminder';
 
 export type Section =
@@ -75,7 +75,7 @@ export function selectSection(
     list.sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0));
     return { pinned: [], others: list };
   }
-  list.sort((a, b) => (options.sort === 'recent' ? b.updatedAt - a.updatedAt || b.order - a.order : b.order - a.order));
+  list.sort((a, b) => (options.sort === 'recent' ? editedAt(b) - editedAt(a) || b.order - a.order : b.order - a.order));
   return { pinned: list.filter((n) => n.pinned), others: list.filter((n) => !n.pinned) };
 }
 

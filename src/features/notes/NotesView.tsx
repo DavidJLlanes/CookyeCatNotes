@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Note, NotePatch } from '@/core/note';
+import { editedAt, isNoteEmpty, type Note, type NotePatch } from '@/core/note';
 import { displayTitle, markedPassages, type ContentFilter } from '@/core/content';
 import { Board, type BoardGroup } from '@/features/board/Board';
 import { stackItems, saveStack, type WallItem } from '@/features/board/stacks';
@@ -55,6 +55,7 @@ export function NotesView() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [stackIds, setStackIds] = useState<string[] | null>(null);
   const [exportIds, setExportIds] = useState<string[] | null>(null);
+  const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [labelPicker, setLabelPicker] = useState(false),
     [newLabel, setNewLabel] = useState('');
   const pinchRef = useRef<HTMLDivElement>(null),
@@ -67,21 +68,28 @@ export function NotesView() {
     setSelecting(false);
     setLabelId('');
   }, [key]);
-  const { pinned, others } = useMemo(
-    () => selectSection(notes, section, query, { filter, labelId, sort, unlocked }),
-    [notes, section, query, filter, labelId, sort, unlocked],
-  );
+  const composingId = useUi((s) => (s.editor?.isNew ? s.editor.noteId : null));
+  const { pinned, others } = useMemo(() => {
+    // A brand-new note stays off the wall until it has something in it, so
+    // opening the composer doesn't shove every card down (and back on discard).
+    const composing = composingId ? notes[composingId] : undefined;
+    const source =
+      composing && isNoteEmpty(composing)
+        ? Object.fromEntries(Object.entries(notes).filter(([id]) => id !== composingId))
+        : notes;
+    return selectSection(source, section, query, { filter, labelId, sort, unlocked });
+  }, [notes, section, query, filter, labelId, sort, unlocked, composingId]);
   const visible = [...pinned, ...others],
     count = visible.length;
   const chosen = selected.filter((id) => !!notes[id]);
   const groups = useMemo<BoardGroup<WallItem>[]>(() => {
     if (view === 'timeline') {
-      const all = [...pinned, ...others].sort((a, b) => b.updatedAt - a.updatedAt);
+      const all = [...pinned, ...others].sort((a, b) => editedAt(b) - editedAt(a));
       return BUCKETS.map((b) => ({
         key: b,
         title: t.timeline[b],
         items: stackItems(
-          all.filter((n) => timelineBucket(n.updatedAt) === b),
+          all.filter((n) => timelineBucket(editedAt(n)) === b),
           expanded,
           false,
         ),
@@ -101,7 +109,12 @@ export function NotesView() {
       },
       {
         key: 'others',
-        title: others.length ? (sort === 'recent' ? 'Editadas recientemente' : 'Orden personal') : undefined,
+        title:
+          others.length && pinned.length + others.length > 0 && !['trash', 'reminders'].includes(section.kind)
+            ? sort === 'recent'
+              ? 'Editadas recientemente'
+              : 'Orden personal'
+            : undefined,
         items: wallItems.filter((item) => !isPinned(item)),
         reorderable,
       },
@@ -240,11 +253,16 @@ export function NotesView() {
           (n.id === a.note.id || n.id === b.note.id || (n.stack && groupsToJoin.has(n.stack.id))),
       )
       .map((n) => n.id);
+    const previous = new Map(ids.map((id) => [id, notes[id]?.stack ?? null]));
     saveStack(ids, b.note.stack?.name ?? 'Pila de notas', b.note.stack?.coverId ?? b.note.id, stackId);
-    useUi.getState().toast('Pila creada');
+    useUi.getState().toast('Pila creada', {
+      label: t.toast.undo,
+      run: () => useNotes.getState().updateMany(ids, (n) => ({ stack: previous.get(n.id) ?? null })),
+    });
   }
-  function bulk(change: (n: Note) => NotePatch, message: string) {
+  function bulk(change: (n: Note) => NotePatch, message: string, exit?: 'trash' | 'archive') {
     const before = chosen.map((id) => notes[id]!);
+    if (exit) noteActions.hintMany(chosen, exit);
     useNotes.getState().updateMany(chosen, change);
     setSelected([]);
     setSelecting(false);
@@ -321,7 +339,7 @@ export function NotesView() {
           <button
             type="button"
             disabled={!chosen.length}
-            onClick={() => bulk((n) => ({ archived: !n.archived, pinned: false }), 'Archivo actualizado')}
+            onClick={() => bulk((n) => ({ archived: !n.archived, pinned: false }), 'Archivo actualizado', 'archive')}
           >
             Archivar / recuperar
           </button>
@@ -335,6 +353,7 @@ export function NotesView() {
               bulk(
                 (n) => ({ trashedAt: n.trashedAt === null ? Date.now() : null, pinned: false }),
                 'Papelera actualizada',
+                section.kind === 'trash' ? undefined : 'trash',
               )
             }
           >
@@ -345,7 +364,7 @@ export function NotesView() {
       {section.kind === 'trash' && count > 0 && (
         <div className={styles.trashBar}>
           <span>{t.trash.notice}</span>
-          <Button variant="ghost" icon="trash" onClick={noteActions.emptyTrash}>
+          <Button variant="ghost" icon="trash" onClick={() => setConfirmEmpty(true)}>
             {t.trash.empty}
           </Button>
         </div>
@@ -392,6 +411,26 @@ export function NotesView() {
         />
       )}
       {exportIds && <ExportDialog ids={exportIds} close={() => setExportIds(null)} />}
+      <Sheet open={confirmEmpty} onClose={() => setConfirmEmpty(false)} title={t.trash.confirmTitle} width={380}>
+        <div className={wall.form}>
+          <p>{count === 1 ? t.trash.confirmOne : t.trash.confirmMany.replace('{n}', String(count))}</p>
+          <div className={styles.confirmRow}>
+            <Button variant="ghost" onClick={() => setConfirmEmpty(false)}>
+              {t.common.cancel}
+            </Button>
+            <Button
+              variant="danger"
+              icon="trash"
+              onClick={() => {
+                setConfirmEmpty(false);
+                noteActions.emptyTrash();
+              }}
+            >
+              {t.trash.confirm}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
       <Sheet open={labelPicker} onClose={() => setLabelPicker(false)} title="Etiquetas de la selección">
         <div className={wall.form}>
           {labels.map((l) => (

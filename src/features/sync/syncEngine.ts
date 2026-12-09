@@ -43,10 +43,14 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
 
   const url = (spaceId: string, q = ''): string => `${API}/sync/${spaceId}${q}`;
 
-  async function push(s: SyncSpace): Promise<void> {
+  /** Uploads the outbox; returns how many records were sent. */
+  async function push(s: SyncSpace): Promise<number> {
+    let sent = 0;
     for (;;) {
       const changes = await adapter.pendingChanges(PUSH_BATCH);
-      if (!changes.length) return;
+      if (!changes.length) return sent;
+      sent += changes.length;
+      const byKey = new Map(changes.map((c) => [c.key, c]));
       const items: WireItem[] = await Promise.all(
         changes.map(async (c) => ({
           key: c.key,
@@ -66,7 +70,7 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
           body: JSON.stringify({ items: chunk }),
         });
         if (!res.ok) throw new Error(`push ${res.status}`);
-        await adapter.ackChanges(chunk);
+        await adapter.ackChanges(chunk.map((item) => byKey.get(item.key)!));
         chunk = [];
         size = 0;
       };
@@ -77,7 +81,7 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
         size += len;
       }
       await send();
-      if (changes.length < PUSH_BATCH) return;
+      if (changes.length < PUSH_BATCH) return sent;
     }
   }
 
@@ -117,13 +121,18 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
         spaceCode = code;
       }
       if (useSync.getState().needsFullUpload) {
+        // Joining: take what the other devices already have first, then offer
+        // ours without making old copies look newer than theirs.
+        await pull(space);
         await adapter.markAllChanged();
         useSync.getState().fullUploadDone();
       }
       do {
         again = false;
-        await push(space);
+        // Pull before pushing, so remote edits are merged with local ones
+        // instead of being overwritten by them.
         await pull(space);
+        if (await push(space)) await pull(space);
       } while (again && useSync.getState().code === code);
       useSync.getState().setStatus('synced');
     } catch (e) {

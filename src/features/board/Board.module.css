@@ -22,6 +22,13 @@
   touch-action: pan-y;
   outline: none;
   border-radius: var(--radius-md);
+  z-index: 1;
+}
+
+/* Leaving cards slip under the ones gliding into their place and can't be tapped. */
+.cell[data-exiting] {
+  z-index: 0;
+  pointer-events: none;
 }
 
 .cell[data-dragging] {
@@ -53,7 +60,9 @@
   overflow: hidden;
 }
 
-.reveal[data-side='left'] { justify-content: flex-end; }
+.reveal[data-side='left'] {
+  justify-content: flex-end;
+}
 
 .revealIcon {
   display: flex;
