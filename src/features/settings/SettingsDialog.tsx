@@ -4,7 +4,6 @@ import { notificationStatus, requestNotificationPermission } from '@/features/re
 import { useUi } from '@/features/shell/uiStore';
 import { requestTiltPermission, tiltSupported } from '@/features/board/deviceTilt';
 import { lockEnabled, useLock } from '@/features/lock/lockStore';
-import { SyncSection } from '@/features/sync/SyncSection';
 import { switchTheme } from '@/features/theme/theme';
 import { fmt, t } from '@/i18n';
 import { Button, Segmented, Switch } from '@/ui/Controls';
@@ -150,11 +149,6 @@ export function SettingsDialog() {
             />
           </Row>
         )}
-      </section>
-
-      <section className={styles.group}>
-        <h3>{t.sync.title}</h3>
-        <SyncSection />
       </section>
 
       <section className={styles.group}>

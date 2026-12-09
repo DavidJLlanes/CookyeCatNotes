@@ -59,6 +59,27 @@ function ensureSyncCode(): string {
   return code;
 }
 
+/**
+ * Sync is automatic: it rides on the password. A browser that is already
+ * unlocked but not syncing yet joins using its saved session. Returns false
+ * when it can't (no saved session), so the caller asks for the password once.
+ */
+export async function joinSyncFromSession(): Promise<boolean> {
+  if (useSync.getState().code || !serverConfigured) return true;
+  const keys = await sessionKeys();
+  if (!keys) return false;
+  try {
+    const { vault } = await api.login(keys);
+    const { syncCode } = vault ? await openVault(keys, vault).catch(() => ({ syncCode: null })) : { syncCode: null };
+    if (syncCode) useSync.getState().enable(syncCode);
+    else await api.setVault(keys, await vaultFor(keys, ensureSyncCode()));
+    return true;
+  } catch (e) {
+    // Offline: try next time. Wrong key (password changed elsewhere): ask.
+    return !(e instanceof AuthFailure && e.reason === 'wrong');
+  }
+}
+
 /** Throws AuthFailure. */
 export async function unlock(password: string): Promise<void> {
   const remote = await probe();
@@ -73,6 +94,8 @@ export async function unlock(password: string): Promise<void> {
       if (syncCode && useSync.getState().code !== syncCode) {
         useSync.getState().enable(syncCode);
         useUi.getState().toast(t.lock.syncing);
+      } else if (!syncCode) {
+        await api.setVault(keys, await vaultFor(keys, ensureSyncCode())).catch(() => {});
       }
     } else {
       await api.setVault(keys, await vaultFor(keys, ensureSyncCode())).catch(() => {});

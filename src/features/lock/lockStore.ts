@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { useSettings } from '@/features/settings/settingsStore';
-import { isServerConfigured, startState } from './authFlow';
+import { isServerConfigured, joinSyncFromSession, startState } from './authFlow';
 import { passwordState } from './password';
 import { forgetSession } from './serverAuth';
 
@@ -48,7 +48,7 @@ interface LockState {
   /** True when the screen was opened from settings and can be cancelled. */
   cancellable: boolean;
   /** Why the lock screen is asking: 'migrate' = one last time, to move this device's password to the server. */
-  notice: 'migrate' | null;
+  notice: 'migrate' | 'sync' | null;
   go(mode: LockMode, cancellable?: boolean): void;
 }
 
@@ -85,6 +85,15 @@ export function resolveStart(): void {
         lock.go('locked');
         useLock.setState({ notice: 'migrate' });
       }
+      return;
+    }
+    if (lock.mode === 'open' && isServerConfigured()) {
+      void joinSyncFromSession().then((ok) => {
+        if (!ok && useLock.getState().mode === 'open') {
+          useLock.getState().go('locked');
+          useLock.setState({ notice: 'sync' });
+        }
+      });
       return;
     }
     if (lock.mode !== 'checking' && lock.mode !== 'offline') return;

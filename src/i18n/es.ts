@@ -255,6 +255,7 @@ export const es = {
     offlineTitle: 'No llego al servidor',
     offlineText: 'Tu contraseña está guardada en el servidor y ahora no responde. Comprueba la conexión y vuelve a intentarlo.',
     retry: 'Reintentar',
+    syncText: 'Escríbela una vez más para tener aquí las mismas notas que en tus otros dispositivos.',
     localOnly: 'Crear una contraseña solo para este navegador',
     migrateText: 'Escríbela una última vez: la guardo en el servidor y será la misma en todos tus navegadores.',
     lockAfter: 'Pedirla tras salir',
