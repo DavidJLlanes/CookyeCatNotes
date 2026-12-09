@@ -18,9 +18,6 @@ export function useApplyTheme(): void {
   const theme = useResolvedTheme();
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    // Declare only the active scheme so the browser (and dark-mode extensions) never auto-darken light mode.
-    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme);
-    document.documentElement.style.colorScheme = theme;
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', THEME_COLOR[theme]));
   }, [theme]);
 }
@@ -35,7 +32,6 @@ export function switchTheme(next: ThemePreference, origin?: { x: number; y: numb
     const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     const resolved = next === 'system' ? (systemDark ? 'dark' : 'light') : next;
     document.documentElement.dataset.theme = resolved;
-    document.documentElement.style.colorScheme = resolved;
   };
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches || useSettings.getState().reducedMotion;

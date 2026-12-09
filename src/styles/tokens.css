@@ -2,7 +2,8 @@
 
 :root {
   --strike: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24' preserveAspectRatio='none'%3E%3Cpath d='M1 13.5c14-3 26 2 40-.5s27-3.5 40-.5 26 1.5 38-1' fill='none' stroke='%23a0603a' stroke-opacity='.75' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
-  color-scheme: light;
+  /* "only": the light theme is final; Safari's adaptive dark mode must not recolour it. */
+  color-scheme: light only;
 
   --font-ui: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
@@ -84,7 +85,7 @@
 
 :root[data-theme='dark'] {
   --strike: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24' preserveAspectRatio='none'%3E%3Cpath d='M1 13.5c14-3 26 2 40-.5s27-3.5 40-.5 26 1.5 38-1' fill='none' stroke='%23f0c9a8' stroke-opacity='.75' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
-  color-scheme: dark;
+  color-scheme: dark only;
 
   --bg: #121113;
   --bg-elevated: #1b1a1d;
