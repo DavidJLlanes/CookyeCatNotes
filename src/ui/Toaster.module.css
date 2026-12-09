@@ -13,7 +13,7 @@
 }
 
 @media (max-width: 720px) {
-  .region { bottom: calc(var(--safe-bottom) + 96px); }
+  .region { bottom: calc(var(--safe-bottom) + 104px); }
 }
 
 .toast {

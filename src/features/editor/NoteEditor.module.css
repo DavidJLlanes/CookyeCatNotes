@@ -15,7 +15,8 @@
 .scrim {
   position: absolute;
   inset: 0;
-  background: var(--scrim);
+  /* The whole app takes on a wash of the open note's colour. */
+  background: color-mix(in oklab, var(--note-bg) 55%, var(--scrim));
   backdrop-filter: blur(6px) saturate(1.1);
   -webkit-backdrop-filter: blur(6px) saturate(1.1);
 }
@@ -67,6 +68,19 @@
 }
 
 .headerSpacer { flex: 1; }
+
+.grabber {
+  position: absolute;
+  top: calc(var(--safe-top) + 6px);
+  left: 50%;
+  width: 40px;
+  height: 5px;
+  margin-left: -20px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--text) 22%, transparent);
+}
+
+.header { position: relative; }
 
 .scroll {
   flex: 1;
@@ -252,7 +266,11 @@
 .meta {
   margin: 14px 0 0;
   text-align: right;
-  font-size: 12px;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  font-variant-caps: all-small-caps;
+  font-variant-numeric: tabular-nums;
   color: var(--text-3);
 }
 

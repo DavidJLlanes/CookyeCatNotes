@@ -18,7 +18,8 @@
   top: 0;
   left: 0;
   will-change: transform;
-  touch-action: manipulation;
+  /* Vertical scrolling stays native; horizontal moves reach the swipe handler. */
+  touch-action: pan-y;
   outline: none;
   border-radius: var(--radius-md);
 }
@@ -39,4 +40,26 @@
 .fixed .inner,
 .fixed .inner > * {
   height: 100%;
+}
+
+.reveal {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  color: #fff;
+  overflow: hidden;
+}
+
+.reveal[data-side='left'] { justify-content: flex-end; }
+
+.revealIcon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
 }

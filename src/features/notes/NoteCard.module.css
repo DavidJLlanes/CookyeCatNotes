@@ -151,3 +151,15 @@
 @media (hover: none) {
   .actions { display: none; }
 }
+
+.time {
+  position: relative;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  font-variant-caps: all-small-caps;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.chip { font-variant-numeric: tabular-nums; }

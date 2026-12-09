@@ -2,22 +2,26 @@ import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { Label, Note } from '@/core/note';
 import { isReminderPending } from '@/core/reminder';
 import type { LayoutMode } from '@/features/board/layout';
-import { formatWhen, t } from '@/i18n';
+import { formatRelative, formatWhen, t } from '@/i18n';
 import { IconButton } from '@/ui/IconButton';
 import { Icon } from '@/ui/icons/Icon';
 import { noteActions } from './noteActions';
-import { RichPreview } from './RichPreview';
+import { Highlight, RichPreview } from './RichPreview';
 import styles from './NoteCard.module.css';
 
 interface NoteCardProps {
   note: Note;
   mode: LayoutMode;
   labels: Label[];
+  /** Search query to highlight. */
+  highlight?: string;
+  /** Show "edited 5 min ago" (list and timeline views). */
+  showTime?: boolean;
 }
 
 const stop = (e: React.SyntheticEvent): void => e.stopPropagation();
 
-export const NoteCard = memo(function NoteCard({ note, mode, labels }: NoteCardProps) {
+export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, showTime }: NoteCardProps) {
   const reminder = note.reminder;
   const overdue = isReminderPending(reminder) && reminder.at < Date.now();
   const noteLabels = labels.filter((l) => note.labels.includes(l.id));
@@ -32,10 +36,14 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels }: NoteCardP
       data-color={note.color}
       style={{ ['--note-bg' as string]: `var(--note-${note.color})` }}
     >
-      {note.title && <h3 className={styles.title}>{note.title}</h3>}
+      {note.title && (
+        <h3 className={styles.title}>
+          <Highlight text={note.title} query={highlight} />
+        </h3>
+      )}
       {hasBody ? (
         <div className={styles.body} ref={overflow.ref} data-overflow={overflow.value || undefined}>
-          <RichPreview doc={note.doc} maxBlocks={mode === 'list' ? 8 : 16} />
+          <RichPreview doc={note.doc} maxBlocks={mode === 'list' ? 8 : 16} highlight={highlight} />
         </div>
       ) : (
         !note.title && <p className={styles.placeholder}>{t.note.bodyPlaceholder}</p>
@@ -56,6 +64,8 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels }: NoteCardP
           ))}
         </div>
       )}
+
+      {showTime && <span className={styles.time}>{formatRelative(note.updatedAt)}</span>}
 
       {note.pinned && (
         <span className={styles.pinBadge} aria-label={t.sections.pinned}>

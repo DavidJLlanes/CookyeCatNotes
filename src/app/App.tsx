@@ -5,9 +5,9 @@ import { NotesView } from '@/features/notes/NotesView';
 import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { useSettings } from '@/features/settings/settingsStore';
 import { Ambient } from '@/features/shell/Ambient';
-import { Fab } from '@/features/shell/Fab';
 import { Sidebar } from '@/features/shell/Sidebar';
 import { Splash } from '@/features/shell/Splash';
+import { TabBar } from '@/features/shell/TabBar';
 import { TopBar } from '@/features/shell/TopBar';
 import { useApplyTheme } from '@/features/theme/theme';
 import { Toaster } from '@/ui/Toaster';
@@ -29,7 +29,7 @@ export function App() {
           <NotesView />
         </main>
       </div>
-      <Fab />
+      <TabBar />
       <NoteEditorHost />
       <SettingsDialog />
       <LabelsEditor />

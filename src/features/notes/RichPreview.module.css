@@ -64,3 +64,11 @@
 
 li[data-checked] > .box { background: var(--brand-2); border-color: var(--brand-2); }
 .box svg { width: 11px; height: 11px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.hit {
+  color: inherit;
+  background: color-mix(in oklab, var(--brand-2) 34%, transparent) !important;
+  border-radius: 4px;
+  padding: 0 2px;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--brand-2) 40%, transparent);
+}

@@ -6,13 +6,57 @@ import styles from './RichPreview.module.css';
  * Renders a stored TipTap document as plain React elements (no innerHTML),
  * used for the read-only previews on cards. Fast and XSS-safe by design.
  */
-export function RichPreview({ doc, maxBlocks = 16 }: { doc: RichDoc; maxBlocks?: number }) {
+export function RichPreview({ doc, maxBlocks = 16, highlight }: { doc: RichDoc; maxBlocks?: number; highlight?: string }) {
   const blocks = (doc.content ?? []).slice(0, maxBlocks);
-  return <div className={styles.preview}>{blocks.map((n, i) => renderNode(n, i))}</div>;
+  const words = searchWords(highlight);
+  return <div className={styles.preview}>{blocks.map((n, i) => renderNode(n, i, words))}</div>;
 }
 
-function renderMarks(node: RichNode, key: number): ReactNode {
-  let el: ReactNode = node.text ?? '';
+const fold = (s: string): string => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+function searchWords(query?: string): string[] {
+  return query ? fold(query).split(/\s+/).filter(Boolean) : [];
+}
+
+/** Wraps accent/case-insensitive matches of the query in <mark>. */
+export function Highlight({ text, query }: { text: string; query?: string }) {
+  return <>{highlightText(text, searchWords(query))}</>;
+}
+
+function highlightText(text: string, words: string[]): ReactNode {
+  if (!words.length || !text) return text;
+  // Folding keeps a 1:1 index mapping for precomposed Spanish characters.
+  const folded = fold(text);
+  if (folded.length !== text.length) return text;
+  const ranges: [number, number][] = [];
+  for (const w of words) {
+    let i = folded.indexOf(w);
+    while (i >= 0) {
+      ranges.push([i, i + w.length]);
+      i = folded.indexOf(w, i + w.length);
+    }
+  }
+  if (!ranges.length) return text;
+  ranges.sort((a, b) => a[0] - b[0]);
+  const out: ReactNode[] = [];
+  let pos = 0;
+  ranges.forEach(([a, b], k) => {
+    if (a < pos) a = pos;
+    if (a >= b) return;
+    if (a > pos) out.push(text.slice(pos, a));
+    out.push(
+      <mark key={k} className={styles.hit}>
+        {text.slice(a, b)}
+      </mark>,
+    );
+    pos = b;
+  });
+  if (pos < text.length) out.push(text.slice(pos));
+  return out;
+}
+
+function renderMarks(node: RichNode, key: number, words: string[]): ReactNode {
+  let el: ReactNode = highlightText(node.text ?? '', words);
   for (const mark of node.marks ?? []) {
     switch (mark.type) {
       case 'bold':
@@ -41,32 +85,32 @@ function renderMarks(node: RichNode, key: number): ReactNode {
   return <Fragment key={key}>{el}</Fragment>;
 }
 
-function children(node: RichNode): ReactNode[] {
-  return (node.content ?? []).map((c, i) => renderNode(c, i));
+function children(node: RichNode, words: string[]): ReactNode[] {
+  return (node.content ?? []).map((c, i) => renderNode(c, i, words));
 }
 
-function renderNode(node: RichNode, key: number): ReactNode {
+function renderNode(node: RichNode, key: number, words: string[]): ReactNode {
   switch (node.type) {
     case 'text':
-      return renderMarks(node, key);
+      return renderMarks(node, key, words);
     case 'hardBreak':
       return <br key={key} />;
     case 'paragraph':
-      return node.content?.length ? <p key={key}>{children(node)}</p> : <p key={key} className={styles.empty} />;
+      return node.content?.length ? <p key={key}>{children(node, words)}</p> : <p key={key} className={styles.empty} />;
     case 'heading': {
       const level = Number(node.attrs?.level ?? 1);
-      return level === 1 ? <h3 key={key}>{children(node)}</h3> : <h4 key={key}>{children(node)}</h4>;
+      return level === 1 ? <h3 key={key}>{children(node, words)}</h3> : <h4 key={key}>{children(node, words)}</h4>;
     }
     case 'bulletList':
-      return <ul key={key}>{children(node)}</ul>;
+      return <ul key={key}>{children(node, words)}</ul>;
     case 'orderedList':
-      return <ol key={key}>{children(node)}</ol>;
+      return <ol key={key}>{children(node, words)}</ol>;
     case 'listItem':
-      return <li key={key}>{children(node)}</li>;
+      return <li key={key}>{children(node, words)}</li>;
     case 'taskList':
       return (
         <ul key={key} className={styles.tasks}>
-          {children(node)}
+          {children(node, words)}
         </ul>
       );
     case 'taskItem': {
@@ -80,17 +124,17 @@ function renderNode(node: RichNode, key: number): ReactNode {
               </svg>
             )}
           </span>
-          <div>{children(node)}</div>
+          <div>{children(node, words)}</div>
         </li>
       );
     }
     case 'blockquote':
-      return <blockquote key={key}>{children(node)}</blockquote>;
+      return <blockquote key={key}>{children(node, words)}</blockquote>;
     case 'codeBlock':
-      return <pre key={key}>{children(node)}</pre>;
+      return <pre key={key}>{children(node, words)}</pre>;
     case 'horizontalRule':
       return <hr key={key} />;
     default:
-      return node.content ? <Fragment key={key}>{children(node)}</Fragment> : null;
+      return node.content ? <Fragment key={key}>{children(node, words)}</Fragment> : null;
   }
 }

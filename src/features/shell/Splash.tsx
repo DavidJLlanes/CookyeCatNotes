@@ -12,8 +12,18 @@ export function Splash() {
   const hydrated = useNotes((s) => s.hydrated);
   const [minElapsed, setMinElapsed] = useState(false);
   useEffect(() => {
-    const id = setTimeout(() => setMinElapsed(true), MIN_MS);
-    return () => clearTimeout(id);
+    // Wait for both the minimum time and the web fonts, so the board never
+    // reflows from fallback to Fraunces/Jakarta in front of the user.
+    // A 2 s cap keeps a slow font request from holding the app hostage.
+    let alive = true;
+    const fonts = document.fonts?.ready ?? Promise.resolve();
+    void Promise.all([
+      new Promise((r) => setTimeout(r, MIN_MS)),
+      Promise.race([fonts, new Promise((r) => setTimeout(r, 2000))]),
+    ]).then(() => alive && setMinElapsed(true));
+    return () => {
+      alive = false;
+    };
   }, []);
   const visible = !(hydrated && minElapsed);
 

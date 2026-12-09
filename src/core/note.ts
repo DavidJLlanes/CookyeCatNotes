@@ -100,15 +100,16 @@ export function isNoteEmpty(note: Pick<Note, 'title' | 'text' | 'reminder' | 'do
     note.title.trim() === '' &&
     note.text.trim() === '' &&
     note.reminder === null &&
-    !docHasTasks(note.doc)
+    !docHasCheckedTasks(note.doc)
   );
 }
 
-function docHasTasks(doc: RichDoc): boolean {
+/** A fresh, untouched checklist (one empty, unticked item) still counts as empty. */
+function docHasCheckedTasks(doc: RichDoc): boolean {
   const stack = [...(doc.content ?? [])];
   while (stack.length) {
     const node = stack.pop()!;
-    if (node.type === 'taskItem') return true;
+    if (node.type === 'taskItem' && node.attrs?.checked) return true;
     if (node.content) stack.push(...node.content);
   }
   return false;

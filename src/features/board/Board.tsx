@@ -2,6 +2,7 @@ import { AnimatePresence } from 'motion/react';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { BoardCell } from './BoardCell';
+import type { SwipeActions } from './swipe';
 import { columnGeometry, computeLayout, hitTest, moveKey, type LayoutItem, type LayoutMode, type LayoutOptions } from './layout';
 import styles from './Board.module.css';
 
@@ -19,11 +20,13 @@ interface BoardProps<T extends { id: string }> {
   renderHeader(title: string, groupKey: string): ReactNode;
   onOpen(item: T, el: HTMLElement): void;
   onReorder(groupKey: string, ids: string[]): void;
+  /** Touch swipe actions for an item, if any. */
+  swipeFor?(item: T): SwipeActions | undefined;
 }
 
 const HEADER_PREFIX = '§';
 
-export function Board<T extends { id: string }>({ groups, mode, renderItem, renderHeader, onOpen, onReorder }: BoardProps<T>) {
+export function Board<T extends { id: string }>({ groups, mode, renderItem, renderHeader, onOpen, onReorder, swipeFor }: BoardProps<T>) {
   const mobile = useIsMobile();
   const containerRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
@@ -175,6 +178,7 @@ export function Board<T extends { id: string }>({ groups, mode, renderItem, rend
             isHeader={!!r.header}
             fixedHeight={mode === 'grid' && !r.header ? p.height : undefined}
             enterDelay={enterDelay}
+            swipe={r.header ? undefined : swipeFor?.(byId.get(r.key)!)}
             dragging={drag?.key === r.key}
             draggable={!r.header && !!groups.find((g) => g.key === r.group)?.reorderable}
             containerRef={containerRef}

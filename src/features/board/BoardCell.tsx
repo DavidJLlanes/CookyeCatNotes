@@ -1,8 +1,10 @@
-import { animate, motion, useMotionValue, useSpring } from 'motion/react';
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { animate, motion, useMotionValue, useSpring, useTransform } from 'motion/react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { feedback } from '@/features/sound/feedback';
 import { spring } from '@/ui/motion';
+import { Icon } from '@/ui/icons/Icon';
 import { exitHints } from './exitHints';
+import { rubberBand, type SwipeActions } from './swipe';
 import type { Placement } from './layout';
 import styles from './Board.module.css';
 
@@ -15,6 +17,7 @@ interface BoardCellProps {
   enterDelay?: number;
   dragging: boolean;
   draggable: boolean;
+  swipe?: SwipeActions;
   containerRef: RefObject<HTMLDivElement | null>;
   onMeasure(entries: [string, number][]): void;
   onTap(el: HTMLElement): void;
@@ -34,12 +37,18 @@ const EDGE_PX = 84;
  * velocity-based tilt for a sense of inertia.
  */
 export function BoardCell(props: BoardCellProps) {
-  const { cellKey, placement, isHeader, fixedHeight, enterDelay = 0, dragging, draggable, children } = props;
+  const { cellKey, placement, isHeader, fixedHeight, enterDelay = 0, dragging, draggable, swipe, children } = props;
   const ref = useRef<HTMLDivElement>(null);
   const x = useMotionValue(placement.x);
   const y = useMotionValue(placement.y);
   const lift = useMotionValue(1);
   const tilt = useSpring(0, { stiffness: 300, damping: 20 });
+  const swipeX = useMotionValue(0);
+  const threshold = Math.min(120, placement.width * 0.33);
+  const revealOpacity = useTransform(swipeX, (v) => Math.min(1, Math.abs(v) / (threshold * 0.6)));
+  const revealScale = useTransform(swipeX, (v) => (Math.abs(v) >= threshold ? 1.15 : 0.7 + (Math.abs(v) / threshold) * 0.3));
+  const hasSwipe = Boolean(swipe);
+  const [swipeSide, setSwipeSide] = useState<'left' | 'right' | null>(null);
   const cb = useRef(props);
   cb.current = props;
 
@@ -80,13 +89,15 @@ export function BoardCell(props: BoardCellProps) {
     lastY: 0,
     lastT: 0,
     raf: 0,
+    swiping: false,
+    swipeArmed: false,
   });
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !draggable) return;
+    if (!el || (!draggable && !hasSwipe)) return;
     const block = (e: Event): void => {
-      if (g.current.active) e.preventDefault();
+      if (g.current.active || g.current.swiping) e.preventDefault();
     };
     const noMenu = (e: Event): void => {
       if ((e as PointerEvent).pointerType !== 'mouse') e.preventDefault();
@@ -97,7 +108,7 @@ export function BoardCell(props: BoardCellProps) {
       el.removeEventListener('touchmove', block);
       el.removeEventListener('contextmenu', noMenu);
     };
-  }, [draggable]);
+  }, [draggable, hasSwipe]);
 
   const follow = (clientX: number, clientY: number): void => {
     const s = g.current;
@@ -162,6 +173,35 @@ export function BoardCell(props: BoardCellProps) {
       feedback('drop');
       cb.current.onDragEnd();
     }
+    if (s.swiping) {
+      s.swiping = false;
+      const v = swipeX.get();
+      const action = v > 0 ? cb.current.swipe?.right : cb.current.swipe?.left;
+      if (action && Math.abs(v) >= threshold) {
+        void animate(swipeX, Math.sign(v) * placement.width * 1.1, { duration: 0.22, ease: [0.4, 0, 1, 1] }).then(() => {
+          action.run();
+          // If the card stays (e.g. restore in place), bring it back.
+          void animate(swipeX, 0, spring.bouncy);
+        });
+      } else {
+        void animate(swipeX, 0, spring.bouncy);
+      }
+    }
+  };
+
+  const moveSwipe = (clientX: number): void => {
+    const s = g.current;
+    const raw = clientX - s.startX;
+    const allowed = raw > 0 ? cb.current.swipe?.right : cb.current.swipe?.left;
+    const dx = allowed ? rubberBand(raw, threshold) : raw * 0.15;
+    swipeX.set(dx);
+    const side = dx > 0 ? 'right' : dx < 0 ? 'left' : null;
+    setSwipeSide((prev) => (prev === side ? prev : side));
+    const armed = Boolean(allowed) && Math.abs(dx) >= threshold;
+    if (armed !== s.swipeArmed) {
+      s.swipeArmed = armed;
+      feedback(armed ? 'pick' : 'soft');
+    }
   };
 
   function onMove(e: PointerEvent): void {
@@ -170,10 +210,25 @@ export function BoardCell(props: BoardCellProps) {
       follow(e.clientX, e.clientY);
       return;
     }
-    const moved = Math.hypot(e.clientX - s.startX, e.clientY - s.startY);
-    if (moved < SLOP_PX) return;
-    if (e.pointerType === 'mouse') activate(s.startX, s.startY);
-    else finish(); // A finger that moves before the long-press is a scroll.
+    if (s.swiping) {
+      moveSwipe(e.clientX);
+      return;
+    }
+    const dx = e.clientX - s.startX;
+    const dy = e.clientY - s.startY;
+    if (Math.hypot(dx, dy) < SLOP_PX) return;
+    if (e.pointerType === 'mouse') {
+      if (draggable) activate(s.startX, s.startY);
+      else finish();
+    } else if (cb.current.swipe && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      // Horizontal finger movement: swipe-to-act.
+      window.clearTimeout(s.timer);
+      s.swiping = true;
+      s.swipeArmed = false;
+      s.suppressClick = true;
+      moveSwipe(e.clientX);
+      return;
+    } else finish(); // A finger that moves before the long-press is a scroll.
     if (g.current.active) follow(e.clientX, e.clientY);
   }
   function onUp(): void {
@@ -184,7 +239,7 @@ export function BoardCell(props: BoardCellProps) {
   }
 
   const onPointerDown = (e: React.PointerEvent): void => {
-    if (!draggable || e.button !== 0) return;
+    if ((!draggable && !swipe) || e.button !== 0) return;
     const s = g.current;
     s.startX = e.clientX;
     s.startY = e.clientY;
@@ -192,7 +247,7 @@ export function BoardCell(props: BoardCellProps) {
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
-    if (e.pointerType !== 'mouse') {
+    if (e.pointerType !== 'mouse' && draggable) {
       s.timer = window.setTimeout(() => activate(s.startX, s.startY), LONG_PRESS_MS);
     }
   };
@@ -229,6 +284,20 @@ export function BoardCell(props: BoardCellProps) {
         }
       }}
     >
+      {swipe && swipeSide && (swipeSide === 'right' ? swipe.right : swipe.left) && (
+        <div
+          className={styles.reveal}
+          data-side={swipeSide}
+          style={{ background: (swipeSide === 'right' ? swipe.right : swipe.left)!.color }}
+          aria-hidden="true"
+        >
+          <motion.span style={{ opacity: revealOpacity, scale: revealScale }} className={styles.revealIcon}>
+            <Icon name={(swipeSide === 'right' ? swipe.right : swipe.left)!.icon} size={26} strokeWidth={2.2} />
+            <span>{(swipeSide === 'right' ? swipe.right : swipe.left)!.label}</span>
+          </motion.span>
+        </div>
+      )}
+      <motion.div style={{ x: swipeX, height: fixedHeight ? '100%' : undefined }}>
       <motion.div
         className={styles.inner}
         variants={{
@@ -258,6 +327,7 @@ export function BoardCell(props: BoardCellProps) {
         whileTap={isHeader ? undefined : { scale: 0.975, transition: spring.snappy }}
       >
         {children}
+      </motion.div>
       </motion.div>
     </motion.div>
   );

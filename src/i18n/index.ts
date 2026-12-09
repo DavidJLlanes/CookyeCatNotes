@@ -29,3 +29,17 @@ export function formatWhen(at: number, now = Date.now()): string {
 }
 
 export const formatFull = (at: number): string => fullFmt.format(at);
+
+const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+const shortDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+
+/** "ahora", "hace 5 min", "hace 3 h", "ayer", "hace 4 días", "12 dic". */
+export function formatRelative(at: number, now = Date.now()): string {
+  const s = Math.round((at - now) / 1000);
+  const a = Math.abs(s);
+  if (a < 45) return 'ahora';
+  if (a < 3600) return rtf.format(Math.round(s / 60), 'minute');
+  if (a < 86_400) return rtf.format(Math.round(s / 3600), 'hour');
+  if (a < 7 * 86_400) return rtf.format(Math.round(s / 86_400), 'day');
+  return shortDate.format(at);
+}

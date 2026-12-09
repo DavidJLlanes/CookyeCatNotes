@@ -77,32 +77,42 @@ function noise(a: { ctx: AudioContext; out: GainNode }, duration: number, gain: 
   src.start(t0);
 }
 
+/**
+ * Every pitched sound lives on one scale (D major pentatonic) so any
+ * sequence of taps sounds like a melody rather than random blips.
+ * Volume follows importance: tiny UI ticks are whispers, results are fuller.
+ */
+const NOTE = {
+  D4: 293.66, E4: 329.63, Fs4: 369.99, A4: 440, B4: 493.88,
+  D5: 587.33, E5: 659.25, Fs5: 739.99, A5: 880, B5: 987.77,
+  D6: 1174.66, E6: 1318.51, Fs6: 1479.98, A6: 1760,
+  D3: 146.83, A3: 220,
+} as const;
+
 const SOUNDS: Record<SoundName, (a: { ctx: AudioContext; out: GainNode }) => void> = {
-  tap: (a) => tone(a, { type: 'triangle', from: 1800, to: 900, duration: 0.045, gain: 0.18 }),
-  soft: (a) => tone(a, { type: 'sine', from: 900, to: 600, duration: 0.05, gain: 0.12 }),
-  pick: (a) => {
-    tone(a, { type: 'sine', from: 660, to: 990, duration: 0.09, gain: 0.16 });
-  },
+  tap: (a) => tone(a, { type: 'triangle', from: NOTE.A6, to: NOTE.A5, duration: 0.04, gain: 0.12 }),
+  soft: (a) => tone(a, { type: 'sine', from: NOTE.D6, to: NOTE.A5, duration: 0.05, gain: 0.08 }),
+  pick: (a) => tone(a, { type: 'sine', from: NOTE.E5, to: NOTE.B5, duration: 0.09, gain: 0.14 }),
   pop: (a) => {
-    tone(a, { type: 'sine', from: 320, to: 880, duration: 0.11, gain: 0.3, attack: 0.002 });
-    tone(a, { type: 'triangle', from: 1320, duration: 0.06, gain: 0.06, delay: 0.03 });
+    tone(a, { type: 'sine', from: NOTE.D4, to: NOTE.A5, duration: 0.11, gain: 0.26, attack: 0.002 });
+    tone(a, { type: 'triangle', from: NOTE.D6, duration: 0.07, gain: 0.05, delay: 0.035 });
   },
   toggle: (a) => {
-    tone(a, { type: 'triangle', from: 1200, duration: 0.03, gain: 0.14 });
-    tone(a, { type: 'triangle', from: 1600, duration: 0.04, gain: 0.12, delay: 0.045 });
+    tone(a, { type: 'triangle', from: NOTE.Fs5, duration: 0.035, gain: 0.11 });
+    tone(a, { type: 'triangle', from: NOTE.A5, duration: 0.05, gain: 0.1, delay: 0.05 });
   },
-  whoosh: (a) => noise(a, 0.22, 0.22, 600, 3200),
+  whoosh: (a) => noise(a, 0.22, 0.16, 600, 3200),
   trash: (a) => {
-    noise(a, 0.18, 0.2, 2400, 400);
-    tone(a, { type: 'sine', from: 220, to: 110, duration: 0.16, gain: 0.18, delay: 0.05 });
+    noise(a, 0.18, 0.16, 2400, 400);
+    tone(a, { type: 'sine', from: NOTE.A3, to: NOTE.D3, duration: 0.18, gain: 0.16, delay: 0.05 });
   },
   drop: (a) => {
-    tone(a, { type: 'sine', from: 180, to: 90, duration: 0.12, gain: 0.32 });
-    tone(a, { type: 'triangle', from: 900, to: 700, duration: 0.04, gain: 0.08 });
+    tone(a, { type: 'sine', from: NOTE.A3, to: NOTE.D3, duration: 0.12, gain: 0.28 });
+    tone(a, { type: 'triangle', from: NOTE.Fs5, duration: 0.04, gain: 0.06 });
   },
   chime: (a) => {
-    [880, 1108.73, 1318.51].forEach((f, i) =>
-      tone(a, { type: 'sine', from: f, duration: 0.6, gain: 0.14, delay: i * 0.07, attack: 0.01 }),
+    [NOTE.D5, NOTE.Fs5, NOTE.A5, NOTE.D6].forEach((f, i) =>
+      tone(a, { type: 'sine', from: f, duration: 0.7, gain: 0.12, delay: i * 0.07, attack: 0.01 }),
     );
   },
 };

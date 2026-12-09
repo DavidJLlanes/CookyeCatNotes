@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <style>.halo{display:none}@media (prefers-color-scheme: dark){.halo{display:inline}}</style>
+  <circle class="halo" cx="256" cy="280" r="236" fill="#FFE2B0" fill-opacity="0.16"/>
   <defs>
     <linearGradient id="dough" x1="120" y1="90" x2="390" y2="450" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#F7C277"/>

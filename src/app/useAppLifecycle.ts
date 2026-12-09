@@ -9,12 +9,13 @@ import { unlockAudio } from '@/features/sound/soundEngine';
 
 const SNOOZE_MS = 10 * 60 * 1000;
 
-/** Handles links like ?note=<id>, ?note=<id>&action=snooze|done and ?new=1. */
+/** Handles links like ?note=<id>, ?note=<id>&action=snooze|done and ?new=1|list. */
 function handleDeepLink(params: URLSearchParams): void {
   const noteId = params.get('note');
   const action = params.get('action');
-  if (params.get('new') === '1') {
-    createAndOpen(null);
+  const create = params.get('new');
+  if (create === '1' || create === 'list') {
+    createAndOpen(null, { checklist: create === 'list' });
   } else if (noteId) {
     const note = useNotes.getState().notes[noteId];
     if (!note) return;

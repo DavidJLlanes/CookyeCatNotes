@@ -2,8 +2,12 @@ import { motion, useAnimationControls } from 'motion/react';
 import { useEffect, useId, useState } from 'react';
 import { feedback } from '@/features/sound/feedback';
 
+export type CatScene = 'idle' | 'sleep' | 'search' | 'clock' | 'clean' | 'tag';
+
 interface CookieCatProps {
   size?: number;
+  /** Little illustrated story for empty states. */
+  scene?: CatScene;
   /** Reacts to taps with a happy hop. */
   interactive?: boolean;
   /** Gentle floating idle motion. */
@@ -14,7 +18,7 @@ interface CookieCatProps {
  * The living mascot: blinks at random, flicks an ear now and then and hops
  * happily when tapped. Same artwork as the app icon (cookie-cat.svg).
  */
-export function CookieCat({ size = 120, interactive = true, float = true }: CookieCatProps) {
+export function CookieCat({ size = 120, scene = 'idle', interactive = true, float = true }: CookieCatProps) {
   const raw = useId().replace(/:/g, '');
   const id = (name: string): string => `${raw}-${name}`;
   const eyes = useAnimationControls();
@@ -118,7 +122,12 @@ export function CookieCat({ size = 120, interactive = true, float = true }: Cook
           <path d="M250 412c6-6 18-4 20 4s-6 14-14 13-12-10-6-17z" />
         </g>
 
-        {happy ? (
+        {scene === 'sleep' && !happy ? (
+          <g fill="none" stroke="#4A2614" strokeWidth="10" strokeLinecap="round">
+            <path d="M198 292 q16 14 32 0" />
+            <path d="M282 292 q16 14 32 0" />
+          </g>
+        ) : happy || scene === 'clean' ? (
           <g fill="none" stroke="#4A2614" strokeWidth="11" strokeLinecap="round">
             <path d="M196 300 q18 -20 36 0" />
             <path d="M280 300 q18 -20 36 0" />
@@ -143,8 +152,93 @@ export function CookieCat({ size = 120, interactive = true, float = true }: Cook
           <path d="M372 318 l42 -8" />
           <path d="M370 340 l40 6" />
         </g>
+        <SceneProps scene={scene} />
       </motion.svg>
     </motion.div>
   );
 }
 
+
+function SceneProps({ scene }: { scene: CatScene }) {
+  switch (scene) {
+    case 'sleep':
+      return (
+        <g fill="#8d64f5" fontFamily="Fraunces Variable, Georgia, serif" fontWeight="700">
+          {[0, 1, 2].map((i) => (
+            <motion.text
+              key={i}
+              x={360 + i * 34}
+              y={170 - i * 40}
+              fontSize={44 + i * 14}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: [0, 1, 0], y: [20, -10, -30] }}
+              transition={{ duration: 3, repeat: Infinity, delay: i * 0.8, ease: 'easeOut' }}
+            >
+              z
+            </motion.text>
+          ))}
+        </g>
+      );
+    case 'search':
+      return (
+        <motion.g
+          animate={{ x: [0, -30, 10, 0], y: [0, 10, -6, 0], rotate: [0, -8, 6, 0] }}
+          transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ originX: '380px', originY: '380px' }}
+        >
+          <line x1="410" y1="410" x2="470" y2="470" stroke="#6b4a2f" strokeWidth="26" strokeLinecap="round" />
+          <circle cx="372" cy="372" r="62" fill="rgba(200,230,255,0.35)" stroke="#8a6040" strokeWidth="16" />
+          <path d="M340 345 q14 -18 36 -16" stroke="#fff" strokeWidth="9" strokeLinecap="round" fill="none" opacity="0.8" />
+        </motion.g>
+      );
+    case 'clock':
+      return (
+        <motion.g
+          animate={{ rotate: [0, -10, 10, -10, 10, 0, 0, 0, 0] }}
+          transition={{ duration: 2.4, repeat: Infinity }}
+          style={{ originX: '420px', originY: '400px' }}
+        >
+          <circle cx="388" cy="368" r="18" fill="#c3a8ff" />
+          <circle cx="452" cy="368" r="18" fill="#c3a8ff" />
+          <circle cx="420" cy="410" r="58" fill="#8d64f5" />
+          <circle cx="420" cy="410" r="44" fill="#fff" />
+          <path d="M420 382 v30 l18 12" stroke="#4a2c8a" strokeWidth="9" strokeLinecap="round" fill="none" />
+        </motion.g>
+      );
+    case 'clean':
+      return (
+        <g fill="#ffd27d">
+          {(
+            [
+              [96, 160, 0],
+              [420, 130, 0.6],
+              [440, 420, 1.2],
+              [70, 420, 1.8],
+            ] as const
+          ).map(([x, y, d]) => (
+            <motion.path
+              key={`${x}-${y}`}
+              d={`M${x} ${y - 26} C${x + 4} ${y - 6} ${x + 6} ${y - 4} ${x + 26} ${y} C${x + 6} ${y + 4} ${x + 4} ${y + 6} ${x} ${y + 26} C${x - 4} ${y + 6} ${x - 6} ${y + 4} ${x - 26} ${y} C${x - 6} ${y - 4} ${x - 4} ${y - 6} ${x} ${y - 26}Z`}
+              animate={{ scale: [0.3, 1, 0.3], opacity: [0.2, 1, 0.2] }}
+              transition={{ duration: 2, repeat: Infinity, delay: d }}
+              style={{ originX: `${x}px`, originY: `${y}px` }}
+            />
+          ))}
+        </g>
+      );
+    case 'tag':
+      return (
+        <motion.g
+          animate={{ rotate: [-8, 10, -8] }}
+          transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ originX: '362px', originY: '100px' }}
+        >
+          <line x1="362" y1="100" x2="408" y2="170" stroke="#8a6040" strokeWidth="5" />
+          <path d="M392 160 l58 -10 l34 50 l-46 38 l-40 -28 z" fill="#4a9bf5" />
+          <circle cx="410" cy="172" r="7" fill="#fff" />
+        </motion.g>
+      );
+    default:
+      return null;
+  }
+}

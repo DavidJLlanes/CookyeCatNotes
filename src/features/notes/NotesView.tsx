@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useMemo } from 'react';
 import type { Note } from '@/core/note';
 import { Board, type BoardGroup } from '@/features/board/Board';
+import type { SwipeActions } from '@/features/board/swipe';
 import type { LayoutMode } from '@/features/board/layout';
 import { useSettings } from '@/features/settings/settingsStore';
 import { sectionMeta } from '@/features/shell/navigation';
@@ -10,7 +11,7 @@ import { t } from '@/i18n';
 import { Button } from '@/ui/Controls';
 import { Icon3D } from '@/ui/icons/Icon3D';
 import { spring } from '@/ui/motion';
-import { CookieCat } from '@/ui/brand/CookieCat';
+import { CookieCat, type CatScene } from '@/ui/brand/CookieCat';
 import { Composer } from './Composer';
 import { Greeting } from './Greeting';
 import { NoteCard } from './NoteCard';
@@ -58,10 +59,10 @@ export function NotesView() {
   const renderItem = useCallback(
     (note: Note, m: LayoutMode) => (
       <div data-note-id={note.id} className={styles.cardWrap} data-ghost={note.id === editingId || undefined}>
-        <NoteCard note={note} mode={m} labels={labels} />
+        <NoteCard note={note} mode={m} labels={labels} highlight={query} showTime={view === 'list' || view === 'timeline'} />
       </div>
     ),
-    [labels, editingId],
+    [labels, editingId, query, view],
   );
 
   const renderHeader = useCallback(
@@ -71,6 +72,19 @@ export function NotesView() {
 
   const onOpen = useCallback((note: Note, el: HTMLElement) => {
     useUi.getState().openEditor(note.id, rectOf(el.querySelector('[data-note-id]') ?? el));
+  }, []);
+
+  const swipeFor = useCallback((note: Note): SwipeActions => {
+    const archive = { icon: 'archive' as const, label: t.note.archive, color: 'linear-gradient(90deg, #2fc7a6, #129478)', run: () => noteActions.archive(note.id) };
+    const unarchive = { icon: 'unarchive' as const, label: t.note.unarchive, color: 'linear-gradient(90deg, #2fc7a6, #129478)', run: () => noteActions.unarchive(note.id) };
+    const trash = { icon: 'trash' as const, label: t.note.trash, color: 'linear-gradient(270deg, #f4646f, #cf3745)', run: () => noteActions.trash(note.id) };
+    if (note.trashedAt !== null) {
+      return {
+        right: { icon: 'restore', label: t.note.restore, color: 'linear-gradient(90deg, #4a9bf5, #2569d4)', run: () => noteActions.restore(note.id) },
+        left: { icon: 'trash', label: t.note.deleteForever, color: 'linear-gradient(270deg, #f4646f, #cf3745)', run: () => noteActions.deleteForever(note.id) },
+      };
+    }
+    return { right: note.archived ? unarchive : archive, left: trash };
   }, []);
 
   const onReorder = useCallback((_group: string, ids: string[]) => {
@@ -109,14 +123,17 @@ export function NotesView() {
           )}
 
           {hydrated && count === 0 ? (
-            <EmptyState
-              icon={meta.icon}
-              tone={meta.tone}
-              cat={section.kind === 'notes' && !query}
-              text={query ? t.search.noResults : meta.empty}
-            />
+            <EmptyState scene={query ? 'search' : meta.scene} text={query ? t.search.noResults : meta.empty} />
           ) : (
-            <Board groups={groups} mode={mode} renderItem={renderItem} renderHeader={renderHeader} onOpen={onOpen} onReorder={onReorder} />
+            <Board
+              groups={groups}
+              mode={mode}
+              renderItem={renderItem}
+              renderHeader={renderHeader}
+              onOpen={onOpen}
+              onReorder={onReorder}
+              swipeFor={swipeFor}
+            />
           )}
         </motion.div>
       </AnimatePresence>
@@ -124,14 +141,7 @@ export function NotesView() {
   );
 }
 
-interface EmptyStateProps {
-  icon: ReturnType<typeof sectionMeta>['icon'];
-  tone: ReturnType<typeof sectionMeta>['tone'];
-  text: string;
-  cat?: boolean;
-}
-
-function EmptyState({ icon, tone, text, cat }: EmptyStateProps) {
+function EmptyState({ scene, text }: { scene: CatScene; text: string }) {
   return (
     <motion.div
       className={styles.empty}
@@ -139,16 +149,7 @@ function EmptyState({ icon, tone, text, cat }: EmptyStateProps) {
       animate={{ opacity: 1, scale: 1 }}
       transition={spring.bouncy}
     >
-      {cat ? (
-        <CookieCat size={150} />
-      ) : (
-        <motion.div
-          animate={{ y: [0, -10, 0], rotate: [0, -3, 0] }}
-          transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          <Icon3D name={icon} tone={tone} size={96} />
-        </motion.div>
-      )}
+      <CookieCat size={150} scene={scene} />
       <p>{text}</p>
     </motion.div>
   );

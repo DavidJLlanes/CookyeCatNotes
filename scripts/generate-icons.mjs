@@ -49,5 +49,7 @@ const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   </g></svg>`;
 render(badge, 96, 'badge-96.png');
 
-writeFileSync(new URL('favicon.svg', out), cat);
+// Same art, plus a soft halo that only shows on dark browser chrome.
+const halo = `$&\n  ${'<style>.halo{display:none}@media (prefers-color-scheme: dark){.halo{display:inline}}</style>'}\n  <circle class="halo" cx="256" cy="280" r="236" fill="#FFE2B0" fill-opacity="0.16"/>`;
+writeFileSync(new URL('favicon.svg', out), cat.replace(/<svg[^>]*>/, halo));
 console.log('✓ favicon.svg');

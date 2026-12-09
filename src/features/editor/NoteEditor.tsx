@@ -11,7 +11,7 @@ import { ReminderPicker } from '@/features/reminders/ReminderPicker';
 import { reminderSetMessage } from '@/features/reminders/scheduler';
 import { useUi, type OriginRect } from '@/features/shell/uiStore';
 import { feedback } from '@/features/sound/feedback';
-import { formatFull, formatWhen, t } from '@/i18n';
+import { formatFull, formatRelative, formatWhen, t } from '@/i18n';
 import { IconButton } from '@/ui/IconButton';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
@@ -162,6 +162,19 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [close, panel]);
 
+  // The browser/status bar takes the note's colour while it is open.
+  const color = note?.color;
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta || !color) return;
+    const previous = meta.getAttribute('content');
+    const value = getComputedStyle(document.documentElement).getPropertyValue(`--note-${color}`).trim();
+    if (value) meta.setAttribute('content', value);
+    return () => {
+      if (previous) meta.setAttribute('content', previous);
+    };
+  }, [color]);
+
   // Checklist delight: a little burst of confetti when an item is ticked.
   useEffect(() => {
     const dom = editor?.view.dom;
@@ -192,6 +205,43 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     if (!note && !closing.current) useUi.getState().closeEditor();
   }, [note]);
 
+  // Pull-down to dismiss (phones): the sheet follows the finger, then either
+  // springs back or flies home into its card with the release velocity.
+  const startDismiss = (e: React.PointerEvent): void => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    const startY = e.clientY;
+    let lastY = startY;
+    let lastT = performance.now();
+    let velocity = 0;
+    const move = (ev: PointerEvent): void => {
+      const dy = Math.max(0, ev.clientY - startY);
+      const now = performance.now();
+      velocity = ((ev.clientY - lastY) / Math.max(1, now - lastT)) * 1000;
+      lastY = ev.clientY;
+      lastT = now;
+      y.set(dy);
+      const k = 1 - Math.min(dy / 1600, 0.12);
+      sx.set(k);
+      sy.set(k);
+      scrim.set(1 - Math.min(dy / 500, 0.8));
+    };
+    const up = (): void => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (y.get() > 130 || velocity > 700) close();
+      else {
+        void animate(y, 0, spring.bouncy);
+        void animate(sx, 1, spring.bouncy);
+        void animate(sy, 1, spring.bouncy);
+        void animate(scrim, 1, { duration: 0.2 });
+      }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+
   if (!note || !editor) return null;
 
   const toggleFormat = (): void => {
@@ -219,7 +269,11 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const reminder = note.reminder;
 
   return createPortal(
-    <div className={styles.root} data-mobile={mobile || undefined}>
+    <div
+      className={styles.root}
+      data-mobile={mobile || undefined}
+      style={{ ['--note-bg' as string]: `var(--note-${note.color})` }}
+    >
       <motion.div className={styles.scrim} style={{ opacity: scrim }} onClick={close} />
       <motion.div
         ref={panelRef}
@@ -238,7 +292,12 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
         }}
       >
         <motion.div className={styles.inner} style={{ opacity: contentOpacity }}>
-          <header className={styles.header}>
+          <header
+            className={styles.header}
+            onPointerDown={mobile ? startDismiss : undefined}
+            style={mobile ? { touchAction: 'none' } : undefined}
+          >
+            {mobile && <span className={styles.grabber} aria-hidden="true" />}
             {mobile && <IconButton icon="back" label={t.common.back} onClick={close} />}
             <span className={styles.headerSpacer} />
             {!trashed && (
@@ -306,7 +365,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
               )}
             </AnimatePresence>
             <p className={styles.meta} title={`${t.note.created} ${formatFull(note.createdAt)}`}>
-              {t.note.edited} {formatWhen(note.updatedAt)}
+              {t.note.edited} {formatRelative(note.updatedAt)}
             </p>
           </div>
 

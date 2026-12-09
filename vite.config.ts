@@ -56,6 +56,12 @@ export default defineConfig({
             url: `${base}?new=1`,
             icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }],
           },
+          {
+            name: 'Nueva lista',
+            short_name: 'Lista',
+            url: `${base}?new=list`,
+            icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }],
+          },
         ],
       },
       devOptions: { enabled: false },
