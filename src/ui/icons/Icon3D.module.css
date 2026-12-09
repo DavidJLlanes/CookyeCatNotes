@@ -1,0 +1,72 @@
+.stage {
+  display: inline-grid;
+  place-items: center;
+  perspective: 320px;
+  flex: none;
+}
+
+.tile {
+  --c1: #ffcf7a;
+  --c2: #f59a3b;
+  --c3: #d9661f;
+  --glow: rgba(240, 120, 47, 0.45);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  will-change: transform;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 -2px 0 rgba(0, 0, 0, 0.16) inset,
+    0 6px 14px -4px var(--glow),
+    0 2px 3px rgba(0, 0, 0, 0.12);
+  transition: box-shadow 0.3s var(--ease-out), filter 0.3s var(--ease-out);
+}
+
+.tile[data-active] {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.55) inset,
+    0 -2px 0 rgba(0, 0, 0, 0.18) inset,
+    0 10px 22px -6px var(--glow),
+    0 0 0 3px color-mix(in oklab, var(--c2) 28%, transparent);
+}
+
+.body {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, 0.5), transparent 55%),
+    linear-gradient(160deg, var(--c1) 0%, var(--c2) 55%, var(--c3) 100%);
+}
+
+/* Specular highlight that follows the pointer. */
+.shine {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(60% 45% at var(--sx, 35%) var(--sy, 20%), rgba(255, 255, 255, 0.55), transparent 70%);
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+.glyph {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  transform: translateZ(14px);
+  filter: drop-shadow(0 1.5px 0 rgba(0, 0, 0, 0.18)) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.18));
+}
+
+.tile[data-tone='amber'] { --c1: #ffd27d; --c2: #f7993a; --c3: #db6420; --glow: rgba(240, 120, 47, 0.5); }
+.tile[data-tone='gold'] { --c1: #ffe680; --c2: #fbc531; --c3: #e09b0b; --glow: rgba(240, 180, 20, 0.5); }
+.tile[data-tone='violet'] { --c1: #c3a8ff; --c2: #8d64f5; --c3: #6236d6; --glow: rgba(120, 80, 240, 0.5); }
+.tile[data-tone='teal'] { --c1: #8ff0d6; --c2: #2fc7a6; --c3: #129478; --glow: rgba(30, 180, 150, 0.5); }
+.tile[data-tone='rose'] { --c1: #ffaab0; --c2: #f4646f; --c3: #cf3745; --glow: rgba(240, 80, 95, 0.5); }
+.tile[data-tone='blue'] { --c1: #9fd2ff; --c2: #4a9bf5; --c3: #2569d4; --glow: rgba(60, 130, 240, 0.5); }
+.tile[data-tone='slate'] { --c1: #c9d0db; --c2: #8794a8; --c3: #5c6880; --glow: rgba(90, 100, 130, 0.45); }
+.tile[data-tone='green'] { --c1: #c3f08a; --c2: #7ccc3d; --c3: #4c9a1e; --glow: rgba(110, 190, 50, 0.5); }
+.tile[data-tone='pink'] { --c1: #ffb3dd; --c2: #f06bb4; --c3: #cc3b8c; --glow: rgba(235, 90, 170, 0.5); }

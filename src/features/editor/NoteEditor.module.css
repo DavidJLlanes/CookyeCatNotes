@@ -1,0 +1,315 @@
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: start center;
+  padding: max(9vh, 48px) 24px 24px;
+}
+
+.root[data-mobile] {
+  padding: 0;
+  place-items: stretch;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  backdrop-filter: blur(6px) saturate(1.1);
+  -webkit-backdrop-filter: blur(6px) saturate(1.1);
+}
+
+.panel {
+  position: relative;
+  width: min(680px, 100%);
+  max-height: min(82dvh, 860px);
+  display: flex;
+  border-radius: var(--radius-lg);
+  background: var(--note-bg);
+  box-shadow: var(--shadow-3);
+  transform-origin: 0 0;
+  will-change: transform;
+  overflow: hidden;
+  transition: background-color 0.45s var(--ease-out);
+}
+
+.panel[data-color='default'] {
+  background: var(--bg-elevated);
+}
+
+.root[data-mobile] .panel {
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  padding: 8px 8px 0;
+  flex: none;
+}
+
+.root[data-mobile] .header {
+  padding-top: calc(var(--safe-top) + 6px);
+}
+
+.headerSpacer { flex: 1; }
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 24px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.root[data-mobile] .scroll {
+  padding: 0 20px 16px;
+}
+
+.title {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 4px 0 8px;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.title::placeholder { color: var(--text-3); }
+
+.body { min-height: 120px; }
+
+.prose {
+  outline: none;
+  min-height: 120px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text);
+  caret-color: var(--brand-2);
+  overflow-wrap: anywhere;
+}
+
+.prose :global(p) { margin: 0 0 2px; }
+.prose :global(h1) { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; margin: 14px 0 6px; }
+.prose :global(h2) { font-size: 19px; font-weight: 750; letter-spacing: -0.01em; line-height: 1.3; margin: 12px 0 4px; }
+.prose > :global(*:first-child) { margin-top: 0; }
+
+.prose :global(ul),
+.prose :global(ol) { padding-left: 24px; margin: 4px 0; }
+
+.prose :global(blockquote) {
+  margin: 8px 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--brand-2);
+  color: var(--text-2);
+  font-style: italic;
+}
+
+.prose :global(mark) {
+  color: inherit;
+  background: linear-gradient(180deg, transparent 40%, color-mix(in oklab, #ffcf3f 75%, transparent) 40%);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.prose :global(code) {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--text) 9%, transparent);
+}
+
+.prose :global(pre) {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--text) 9%, transparent);
+  white-space: pre-wrap;
+}
+
+.prose :global(pre code) { background: none; padding: 0; }
+
+.prose :global(a) { color: var(--brand-3); text-decoration: underline; text-underline-offset: 2px; }
+
+.prose :global(hr) { border: 0; height: 1px; background: var(--line-strong); margin: 14px 0; }
+
+/* Checklists */
+.prose :global(ul[data-type='taskList']) { list-style: none; padding-left: 0; }
+
+.prose :global(ul[data-type='taskList'] li) {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.prose :global(ul[data-type='taskList'] li > label) {
+  flex: none;
+  margin-top: 3px;
+  user-select: none;
+}
+
+.prose :global(ul[data-type='taskList'] li > div) { flex: 1; min-width: 0; }
+
+.prose :global(ul[data-type='taskList'] li[data-checked='true'] > div) {
+  color: var(--text-3);
+  text-decoration: line-through;
+  transition: color 0.3s;
+}
+
+.prose :global(ul[data-type='taskList'] input[type='checkbox']) {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border-radius: 7px;
+  border: 2px solid color-mix(in oklab, var(--text) 35%, transparent);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.35s var(--ease-spring), background-color 0.2s, border-color 0.2s;
+}
+
+.prose :global(ul[data-type='taskList'] input[type='checkbox']:active) { transform: scale(0.8); }
+
+.prose :global(ul[data-type='taskList'] input[type='checkbox']:checked) {
+  background: var(--brand-grad);
+  border-color: transparent;
+  animation: check-pop 0.45s var(--ease-spring);
+}
+
+.prose :global(ul[data-type='taskList'] input[type='checkbox']:checked)::after {
+  content: '';
+  width: 10px;
+  height: 6px;
+  border-left: 2.5px solid #fff;
+  border-bottom: 2.5px solid #fff;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+@keyframes check-pop {
+  0% { transform: scale(0.6); }
+  100% { transform: scale(1); }
+}
+
+/* Placeholder */
+.prose :global(p.is-editor-empty:first-child)::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--text-3);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+  font-weight: 650;
+  background: color-mix(in oklab, var(--text) 8%, transparent);
+}
+
+.chip[data-overdue] { color: var(--danger); }
+
+.meta {
+  margin: 14px 0 0;
+  text-align: right;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* Bottom dock (lifts above the iOS keyboard) */
+.dock {
+  flex: none;
+  border-top: 1px solid color-mix(in oklab, var(--text) 8%, transparent);
+  background: color-mix(in oklab, var(--note-bg) 88%, var(--text) 3%);
+}
+
+.panel[data-color='default'] .dock {
+  background: color-mix(in oklab, var(--bg-elevated) 94%, var(--text) 3%);
+}
+
+.root[data-mobile] .dock {
+  padding-bottom: max(var(--safe-bottom), 4px);
+}
+
+/* The panel stops above the on-screen keyboard so the dock stays reachable. */
+.root[data-mobile] .panel {
+  padding-bottom: var(--kb);
+  transition: padding-bottom 0.2s var(--ease-out);
+}
+
+.formatWrap {
+  overflow: hidden;
+  border-bottom: 1px solid color-mix(in oklab, var(--text) 6%, transparent);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.toolbar::-webkit-scrollbar { display: none; }
+
+.done {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  font-size: 14.5px;
+}
+
+.done:hover { background: color-mix(in oklab, var(--text) 8%, transparent); }
+
+.menu { display: flex; flex-direction: column; gap: 2px; }
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 52px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  text-align: left;
+}
+
+.menuItem:hover { background: color-mix(in oklab, var(--text) 6%, transparent); }
+.menuItem[data-danger] { color: var(--danger); }

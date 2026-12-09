@@ -1,0 +1,72 @@
+/// <reference lib="webworker" />
+import { clientsClaim } from 'workbox-core';
+import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
+import { NavigationRoute, registerRoute } from 'workbox-routing';
+
+declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | { url: string; revision: string | null })[] };
+
+// --- Offline: precache the app shell and serve it for every navigation ----
+precacheAndRoute(self.__WB_MANIFEST);
+cleanupOutdatedCaches();
+registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
+
+self.addEventListener('message', (event) => {
+  if ((event.data as { type?: string } | null)?.type === 'SKIP_WAITING') void self.skipWaiting();
+});
+clientsClaim();
+
+const scope = self.registration.scope;
+
+// --- Web Push (reminders delivered by the backend while the app is closed) ---
+interface PushPayload {
+  id: string;
+  title?: string;
+  body?: string;
+}
+
+self.addEventListener('push', (event) => {
+  let data: PushPayload | null = null;
+  try {
+    data = event.data?.json() as PushPayload;
+  } catch {
+    data = null;
+  }
+  if (!data) return;
+  const url = `${scope}?note=${encodeURIComponent(data.id)}`;
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Recordatorio', {
+      body: data.body || 'Tienes un recordatorio',
+      tag: `reminder-${data.id}`,
+      icon: `${scope}icons/icon-192.png`,
+      badge: `${scope}icons/badge-96.png`,
+      requireInteraction: true,
+      data: { noteId: data.id, url },
+      // `actions` is not in every lib.dom version yet.
+      ...({ actions: [
+        { action: 'snooze', title: 'Posponer 10 min' },
+        { action: 'done', title: 'Hecho' },
+      ] } as object),
+    }),
+  );
+});
+
+// --- Notification clicks: focus the app (or open it) on the right note ------
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const data = event.notification.data as { url?: string } | undefined;
+  const base = data?.url ?? scope;
+  const url = event.action ? `${base}&action=${encodeURIComponent(event.action)}` : base;
+
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const client = windows.find((c) => c.url.startsWith(scope));
+      if (client) {
+        client.postMessage({ type: 'open-url', url });
+        if (event.action !== 'snooze' && event.action !== 'done') await client.focus();
+        return;
+      }
+      await self.clients.openWindow(url);
+    })(),
+  );
+});

@@ -1,0 +1,10 @@
+.body {
+  display: flex;
+  align-items: flex-start;
+  min-height: calc(100dvh - var(--topbar-h));
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}

@@ -1,0 +1,67 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.preset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--text) 6%, transparent);
+  text-align: left;
+  transition: background-color 0.2s var(--ease-out);
+}
+
+.preset:hover { background: color-mix(in oklab, var(--brand-2) 14%, transparent); }
+
+.presetLabel { font-weight: 700; font-size: 14.5px; }
+.presetWhen { font-size: 12.5px; color: var(--text-2); }
+
+.custom {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+}
+
+.field:focus-within { border-color: var(--brand-2); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-2) 20%, transparent); }
+
+.field input,
+.field select {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.error { margin: 0; color: var(--danger); font-size: 13px; font-weight: 600; }
+
+.footer { display: flex; align-items: center; gap: 8px; }
+.spacer { flex: 1; }

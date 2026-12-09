@@ -1,0 +1,123 @@
+import { memo, useLayoutEffect, useRef, useState } from 'react';
+import type { Label, Note } from '@/core/note';
+import { isReminderPending } from '@/core/reminder';
+import type { LayoutMode } from '@/features/board/layout';
+import { formatWhen, t } from '@/i18n';
+import { IconButton } from '@/ui/IconButton';
+import { Icon } from '@/ui/icons/Icon';
+import { noteActions } from './noteActions';
+import { RichPreview } from './RichPreview';
+import styles from './NoteCard.module.css';
+
+interface NoteCardProps {
+  note: Note;
+  mode: LayoutMode;
+  labels: Label[];
+}
+
+const stop = (e: React.SyntheticEvent): void => e.stopPropagation();
+
+export const NoteCard = memo(function NoteCard({ note, mode, labels }: NoteCardProps) {
+  const reminder = note.reminder;
+  const overdue = isReminderPending(reminder) && reminder.at < Date.now();
+  const noteLabels = labels.filter((l) => note.labels.includes(l.id));
+  const trashed = note.trashedAt !== null;
+  const hasBody = Boolean(note.text) || Boolean(note.doc.content?.some((n) => n.type === 'taskList'));
+  const overflow = useOverflow(hasBody);
+
+  return (
+    <article
+      className={styles.card}
+      data-mode={mode}
+      data-color={note.color}
+      style={{ ['--note-bg' as string]: `var(--note-${note.color})` }}
+    >
+      {note.title && <h3 className={styles.title}>{note.title}</h3>}
+      {hasBody ? (
+        <div className={styles.body} ref={overflow.ref} data-overflow={overflow.value || undefined}>
+          <RichPreview doc={note.doc} maxBlocks={mode === 'list' ? 8 : 16} />
+        </div>
+      ) : (
+        !note.title && <p className={styles.placeholder}>{t.note.bodyPlaceholder}</p>
+      )}
+
+      {(reminder || noteLabels.length > 0) && (
+        <div className={styles.chips}>
+          {reminder && (
+            <span className={styles.chip} data-state={overdue ? 'overdue' : reminder.firedAt ? 'done' : 'pending'}>
+              <Icon name={reminder.repeat !== 'none' ? 'repeat' : 'bell'} size={14} strokeWidth={2.2} />
+              {formatWhen(reminder.at)}
+            </span>
+          )}
+          {noteLabels.map((l) => (
+            <span key={l.id} className={styles.chip}>
+              {l.name}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {note.pinned && (
+        <span className={styles.pinBadge} aria-label={t.sections.pinned}>
+          <Icon name="pinFilled" size={16} />
+        </span>
+      )}
+
+      <div className={styles.actions} onPointerDown={stop} onClick={stop}>
+        {trashed ? (
+          <>
+            <IconButton icon="restore" label={t.note.restore} size="sm" onClick={() => noteActions.restore(note.id)} />
+            <IconButton
+              icon="trash"
+              label={t.note.deleteForever}
+              size="sm"
+              sound={null}
+              onClick={() => noteActions.deleteForever(note.id)}
+            />
+          </>
+        ) : (
+          <>
+            <IconButton
+              icon={note.pinned ? 'pinFilled' : 'pin'}
+              label={note.pinned ? t.note.unpin : t.note.pin}
+              size="sm"
+              sound={null}
+              onClick={() => noteActions.togglePin(note.id)}
+            />
+            <IconButton
+              icon={note.archived ? 'unarchive' : 'archive'}
+              label={note.archived ? t.note.unarchive : t.note.archive}
+              size="sm"
+              sound={null}
+              onClick={() => (note.archived ? noteActions.unarchive(note.id) : noteActions.archive(note.id))}
+            />
+            <IconButton
+              icon="trash"
+              label={t.note.trash}
+              size="sm"
+              sound={null}
+              onClick={() => noteActions.trash(note.id)}
+            />
+          </>
+        )}
+      </div>
+    </article>
+  );
+});
+
+/** True when the element's content is clipped, so the fade only shows when there is more to read. */
+function useOverflow(active: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [value, setValue] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = (): void => setValue(el.scrollHeight > el.clientHeight + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [active]);
+  return { ref, value };
+}

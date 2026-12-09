@@ -1,0 +1,187 @@
+import { AnimatePresence } from 'motion/react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useIsMobile } from '@/ui/useMediaQuery';
+import { BoardCell } from './BoardCell';
+import { columnGeometry, computeLayout, hitTest, moveKey, type LayoutItem, type LayoutMode, type LayoutOptions } from './layout';
+import styles from './Board.module.css';
+
+export interface BoardGroup<T> {
+  key: string;
+  title?: string;
+  items: T[];
+  reorderable: boolean;
+}
+
+interface BoardProps<T extends { id: string }> {
+  groups: BoardGroup<T>[];
+  mode: LayoutMode;
+  renderItem(item: T, mode: LayoutMode): ReactNode;
+  renderHeader(title: string, groupKey: string): ReactNode;
+  onOpen(item: T, el: HTMLElement): void;
+  onReorder(groupKey: string, ids: string[]): void;
+}
+
+const HEADER_PREFIX = '§';
+
+export function Board<T extends { id: string }>({ groups, mode, renderItem, renderHeader, onOpen, onReorder }: BoardProps<T>) {
+  const mobile = useIsMobile();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [heights, setHeights] = useState<Map<string, number>>(() => new Map());
+  const [drag, setDrag] = useState<{ key: string; group: string; order: string[] } | null>(null);
+
+  const options: LayoutOptions = useMemo(
+    () => ({
+      width,
+      mode,
+      gap: mobile ? 10 : 16,
+      minColumnWidth: mobile ? 150 : 228,
+      maxColumns: 6,
+      listMaxWidth: 640,
+    }),
+    [width, mode, mobile],
+  );
+  const { columnWidth } = columnGeometry(options);
+
+  // Container width drives the column count.
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    const ro = new ResizeObserver(([entry]) => entry && setWidth(entry.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Flatten groups into layout order (respecting an in-progress drag order).
+  const byId = useMemo(() => {
+    const m = new Map<string, T>();
+    groups.forEach((g) => g.items.forEach((i) => m.set(i.id, i)));
+    return m;
+  }, [groups]);
+
+  const flat = useMemo(() => {
+    const rows: { key: string; group: string; header?: string }[] = [];
+    for (const g of groups) {
+      if (!g.items.length) continue;
+      if (g.title) rows.push({ key: HEADER_PREFIX + g.key, group: g.key, header: g.title });
+      const ids = drag?.group === g.key ? drag.order : g.items.map((i) => i.id);
+      ids.forEach((id) => byId.has(id) && rows.push({ key: id, group: g.key }));
+    }
+    return rows;
+  }, [groups, drag, byId]);
+
+  const sizeKey = `${mode}:${Math.round(columnWidth)}`;
+  const heightOf = useCallback((key: string) => heights.get(`${sizeKey}|${key}`), [heights, sizeKey]);
+  const unmeasured = flat.filter((r) => heightOf(r.key) === undefined);
+
+  const commitHeights = useCallback(
+    (entries: [string, number][]) => {
+      setHeights((prev) => {
+        let changed = false;
+        const next = new Map([...prev].filter(([k]) => k.startsWith(`${sizeKey}|`)));
+        if (next.size !== prev.size) changed = true;
+        for (const [key, h] of entries) {
+          const k = `${sizeKey}|${key}`;
+          if (Math.abs((next.get(k) ?? -1) - h) > 0.5) {
+            next.set(k, h);
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    },
+    [sizeKey],
+  );
+
+  // Off-screen measurement of new items, before paint, so they appear in place.
+  useLayoutEffect(() => {
+    const host = measureRef.current;
+    if (!host || !unmeasured.length || !width) return;
+    const entries: [string, number][] = [];
+    host.querySelectorAll<HTMLElement>('[data-measure]').forEach((el) => {
+      entries.push([el.dataset.measure!, el.offsetHeight]);
+    });
+    commitHeights(entries);
+  });
+
+  const layout = useMemo(() => {
+    const items: LayoutItem[] = flat
+      .filter((r) => heightOf(r.key) !== undefined)
+      .map((r) => ({ key: r.key, height: heightOf(r.key)!, span: r.header ? 'full' : undefined }));
+    return computeLayout(items, options);
+  }, [flat, heightOf, options]);
+
+  // --- Drag & drop reordering --------------------------------------------
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const dragRef = useRef(drag);
+  dragRef.current = drag;
+
+  const startDrag = useCallback(
+    (key: string) => {
+      const row = flat.find((r) => r.key === key);
+      const group = groups.find((g) => g.key === row?.group);
+      if (!row || !group?.reorderable) return false;
+      setDrag({ key, group: group.key, order: group.items.map((i) => i.id) });
+      return true;
+    },
+    [flat, groups],
+  );
+
+  const moveDrag = useCallback((localX: number, localY: number) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const target = hitTest(layoutRef.current.placements, d.order, localX, localY);
+    if (target && target !== d.key) {
+      const order = moveKey(d.order, d.key, target);
+      if (order.join() !== d.order.join()) setDrag({ ...d, order });
+    }
+  }, []);
+
+  const endDrag = useCallback(() => {
+    const d = dragRef.current;
+    if (!d) return;
+    setDrag(null);
+    const original = groups.find((g) => g.key === d.group)?.items.map((i) => i.id).join();
+    if (original !== d.order.join()) onReorder(d.group, d.order);
+  }, [groups, onReorder]);
+
+  return (
+    <div ref={containerRef} className={styles.board} style={{ height: layout.height }}>
+      <div ref={measureRef} className={styles.measure} aria-hidden="true">
+        {unmeasured.map((r) => (
+          <div key={r.key} data-measure={r.key} style={{ width: r.header ? width : columnWidth }}>
+            {r.header ? renderHeader(r.header, r.group) : renderItem(byId.get(r.key)!, mode)}
+          </div>
+        ))}
+      </div>
+      <AnimatePresence>
+      {flat.map((r) => {
+        const p = layout.placements.get(r.key);
+        if (!p) return null;
+        return (
+          <BoardCell
+            key={r.key}
+            cellKey={r.key}
+            placement={p}
+            isHeader={!!r.header}
+            fixedHeight={mode === 'grid' && !r.header ? p.height : undefined}
+            dragging={drag?.key === r.key}
+            draggable={!r.header && !!groups.find((g) => g.key === r.group)?.reorderable}
+            containerRef={containerRef}
+            onMeasure={commitHeights}
+            onTap={(el) => !r.header && onOpen(byId.get(r.key)!, el)}
+            onDragStart={startDrag}
+            onDragMove={moveDrag}
+            onDragEnd={endDrag}
+          >
+            {r.header ? renderHeader(r.header, r.group) : renderItem(byId.get(r.key)!, mode)}
+          </BoardCell>
+        );
+      })}
+      </AnimatePresence>
+    </div>
+  );
+}

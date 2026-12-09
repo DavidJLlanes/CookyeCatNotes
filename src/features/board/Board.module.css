@@ -1,0 +1,42 @@
+.board {
+  position: relative;
+  width: 100%;
+  transition: height 0.45s var(--ease-out);
+}
+
+.measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  contain: layout style;
+}
+
+.cell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  touch-action: manipulation;
+  outline: none;
+  border-radius: var(--radius-md);
+}
+
+.cell[data-dragging] {
+  z-index: 20;
+  cursor: grabbing;
+}
+
+.cell[data-draggable] {
+  cursor: pointer;
+}
+
+.cell:focus-visible > * {
+  box-shadow: 0 0 0 2.5px var(--focus);
+}
+
+.fixed .inner,
+.fixed .inner > * {
+  height: 100%;
+}

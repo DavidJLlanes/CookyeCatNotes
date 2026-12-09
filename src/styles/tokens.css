@@ -1,0 +1,118 @@
+/* Design tokens. Components only use these variables, never raw values. */
+
+:root {
+  color-scheme: light;
+
+  --font-ui: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
+
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  --topbar-h: 64px;
+  --sidebar-w: 264px;
+  --sidebar-w-collapsed: 84px;
+
+  /* Brand: warm cookie */
+  --brand-1: #ffb35c;
+  --brand-2: #f0782f;
+  --brand-3: #c94f1c;
+  --brand-grad: linear-gradient(145deg, var(--brand-1), var(--brand-2) 55%, var(--brand-3));
+
+  /* Light surfaces */
+  --bg: #f6f2ec;
+  --bg-elevated: #fffdfa;
+  --surface: #ffffff;
+  --surface-2: #f1ece5;
+  --surface-3: #e8e1d8;
+  --glass: rgba(255, 253, 250, 0.72);
+  --text: #1f1a16;
+  --text-2: #5f5750;
+  --text-3: #958b82;
+  --line: rgba(60, 40, 20, 0.1);
+  --line-strong: rgba(60, 40, 20, 0.18);
+  --focus: #f0782f;
+  --scrim: rgba(28, 20, 12, 0.32);
+  --danger: #d9443a;
+
+  --shadow-1: 0 1px 2px rgba(60, 35, 10, 0.06), 0 2px 6px rgba(60, 35, 10, 0.05);
+  --shadow-2: 0 2px 4px rgba(60, 35, 10, 0.05), 0 8px 24px rgba(60, 35, 10, 0.1);
+  --shadow-3: 0 12px 28px rgba(60, 35, 10, 0.14), 0 32px 80px rgba(60, 35, 10, 0.18);
+  --shadow-lift: 0 18px 40px rgba(60, 35, 10, 0.22), 0 6px 14px rgba(60, 35, 10, 0.12);
+
+  /* Note palette (light) */
+  --note-default: #ffffff;
+  --note-rose: #ffd8d2;
+  --note-apricot: #ffe2c6;
+  --note-butter: #fff2b3;
+  --note-pistachio: #def2c9;
+  --note-mint: #c9eee1;
+  --note-sky: #d3e9fb;
+  --note-periwinkle: #dce0ff;
+  --note-lavender: #eadcfb;
+  --note-blush: #fbdfec;
+  --note-sand: #efe6d7;
+  --note-graphite: #e3e5e9;
+  --note-border-default: rgba(60, 40, 20, 0.12);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #121113;
+  --bg-elevated: #1b1a1d;
+  --surface: #1f1e22;
+  --surface-2: #29272c;
+  --surface-3: #343138;
+  --glass: rgba(27, 26, 29, 0.72);
+  --text: #f3eee8;
+  --text-2: #b9b1a9;
+  --text-3: #80786f;
+  --line: rgba(255, 245, 235, 0.08);
+  --line-strong: rgba(255, 245, 235, 0.16);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --danger: #ff6b5e;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.25);
+  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-3: 0 12px 28px rgba(0, 0, 0, 0.45), 0 32px 80px rgba(0, 0, 0, 0.55);
+  --shadow-lift: 0 18px 40px rgba(0, 0, 0, 0.6), 0 6px 14px rgba(0, 0, 0, 0.4);
+
+  --note-default: #1f1e22;
+  --note-rose: #5b2b2b;
+  --note-apricot: #5d3a1f;
+  --note-butter: #565018;
+  --note-pistachio: #304b23;
+  --note-mint: #1e4a3e;
+  --note-sky: #1f3c58;
+  --note-periwinkle: #2f3565;
+  --note-lavender: #44305f;
+  --note-blush: #5b2944;
+  --note-sand: #4a4034;
+  --note-graphite: #3a3d44;
+  --note-border-default: rgba(255, 245, 235, 0.12);
+}
+
+/* Spring-like CSS easings for the few things not animated in JS. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
+}

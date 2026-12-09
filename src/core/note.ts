@@ -1,0 +1,136 @@
+/**
+ * Domain model. Everything else in the app depends on these types, never the
+ * other way round. Keep this file free of React, storage or browser APIs.
+ */
+
+export const NOTE_COLORS = [
+  'default',
+  'rose',
+  'apricot',
+  'butter',
+  'pistachio',
+  'mint',
+  'sky',
+  'periwinkle',
+  'lavender',
+  'blush',
+  'sand',
+  'graphite',
+] as const;
+
+export type NoteColor = (typeof NOTE_COLORS)[number];
+
+export const REPEAT_RULES = ['none', 'daily', 'weekly', 'monthly', 'yearly'] as const;
+export type RepeatRule = (typeof REPEAT_RULES)[number];
+
+export interface Reminder {
+  /** Epoch ms of the next time the reminder must fire. */
+  at: number;
+  repeat: RepeatRule;
+  /** Epoch ms when the occurrence at `at` was delivered; null while pending. */
+  firedAt: number | null;
+}
+
+/** ProseMirror / TipTap JSON document. Stored as data, rendered without innerHTML. */
+export interface RichDoc {
+  type: 'doc';
+  content?: RichNode[];
+}
+
+export interface RichNode {
+  type: string;
+  attrs?: Record<string, unknown>;
+  content?: RichNode[];
+  text?: string;
+  marks?: { type: string; attrs?: Record<string, unknown> }[];
+}
+
+export interface Note {
+  id: string;
+  title: string;
+  doc: RichDoc;
+  /** Denormalised plain text, used for search and empty checks. */
+  text: string;
+  color: NoteColor;
+  pinned: boolean;
+  archived: boolean;
+  /** Epoch ms when moved to the trash; null when not trashed. */
+  trashedAt: number | null;
+  reminder: Reminder | null;
+  labels: string[];
+  /** Manual sort key; higher comes first. */
+  order: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface Label {
+  id: string;
+  name: string;
+  createdAt: number;
+}
+
+export type NotePatch = Partial<Omit<Note, 'id' | 'createdAt'>>;
+
+export const EMPTY_DOC: RichDoc = { type: 'doc', content: [{ type: 'paragraph' }] };
+
+export const TRASH_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function createNote(id: string, now: number, init: Partial<Note> = {}): Note {
+  return {
+    id,
+    title: '',
+    doc: EMPTY_DOC,
+    text: '',
+    color: 'default',
+    pinned: false,
+    archived: false,
+    trashedAt: null,
+    reminder: null,
+    labels: [],
+    order: now,
+    createdAt: now,
+    updatedAt: now,
+    ...init,
+  };
+}
+
+export function isNoteEmpty(note: Pick<Note, 'title' | 'text' | 'reminder' | 'doc'>): boolean {
+  return (
+    note.title.trim() === '' &&
+    note.text.trim() === '' &&
+    note.reminder === null &&
+    !docHasTasks(note.doc)
+  );
+}
+
+function docHasTasks(doc: RichDoc): boolean {
+  const stack = [...(doc.content ?? [])];
+  while (stack.length) {
+    const node = stack.pop()!;
+    if (node.type === 'taskItem') return true;
+    if (node.content) stack.push(...node.content);
+  }
+  return false;
+}
+
+/** Extracts readable plain text from a rich document (blocks joined by newlines). */
+export function docToText(doc: RichDoc): string {
+  const lines: string[] = [];
+  const walk = (node: RichNode, out: string[]): void => {
+    if (node.text) out.push(node.text);
+    node.content?.forEach((child) => walk(child, out));
+  };
+  const blockTypes = new Set(['paragraph', 'heading', 'blockquote', 'codeBlock', 'listItem', 'taskItem']);
+  const visit = (node: RichNode): void => {
+    if (blockTypes.has(node.type) && !node.content?.some((c) => blockTypes.has(c.type))) {
+      const parts: string[] = [];
+      walk(node, parts);
+      lines.push(parts.join(''));
+      return;
+    }
+    node.content?.forEach(visit);
+  };
+  doc.content?.forEach(visit);
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}

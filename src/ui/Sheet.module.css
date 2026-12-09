@@ -1,0 +1,89 @@
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+}
+
+.root[data-mobile] {
+  place-items: end stretch;
+  padding: 0;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.panel {
+  position: relative;
+  width: 100%;
+  max-height: min(86dvh, 720px);
+  display: flex;
+  flex-direction: column;
+  background: var(--sheet-tint, var(--bg-elevated));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-3);
+  outline: none;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.root[data-mobile] .panel {
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  padding-bottom: var(--safe-bottom);
+  max-height: 92dvh;
+  border-bottom: 0;
+}
+
+/* Extends the sheet below the screen so the bounce never shows a gap. */
+.root[data-mobile] .panel::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 200px;
+  background: inherit;
+}
+
+.grabber {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  cursor: grab;
+  touch-action: none;
+  flex: none;
+}
+
+.grabber span {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line-strong);
+}
+
+.title {
+  margin: 0;
+  padding: var(--space-5) var(--space-6) var(--space-2);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  touch-action: none;
+  flex: none;
+}
+
+.root[data-mobile] .title {
+  padding-top: var(--space-1);
+}
+
+.content {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3) var(--space-6) var(--space-6);
+}

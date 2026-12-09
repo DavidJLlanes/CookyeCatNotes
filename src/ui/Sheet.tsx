@@ -1,0 +1,105 @@
+import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { feedback } from '@/features/sound/feedback';
+import { spring } from './motion';
+import { useIsMobile } from './useMediaQuery';
+import styles from './Sheet.module.css';
+
+interface SheetProps {
+  open: boolean;
+  onClose(): void;
+  title?: string;
+  children: ReactNode;
+  /** Optional tint (e.g. the note colour) for the surface. */
+  tint?: string;
+  width?: number;
+}
+
+/**
+ * Responsive modal surface: a physical bottom sheet on phones (drag down to
+ * dismiss, with velocity-aware release) and a springy dialog on larger screens.
+ */
+export function Sheet({ open, onClose, title, children, tint, width = 420 }: SheetProps) {
+  const mobile = useIsMobile();
+  const titleId = useId();
+  const drag = useDragControls();
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    const prevFocus = document.activeElement as HTMLElement | null;
+    requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      prevFocus?.focus?.({ preventScroll: true });
+    };
+  }, [open, onClose]);
+
+  const onDragEnd = (_: unknown, info: PanInfo): void => {
+    if (info.offset.y > 110 || info.velocity.y > 550) {
+      feedback('soft');
+      onClose();
+    }
+  };
+
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <div className={styles.root} data-mobile={mobile || undefined}>
+          <motion.div
+            className={styles.scrim}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            onClick={onClose}
+          />
+          <motion.div
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={title ? titleId : undefined}
+            tabIndex={-1}
+            className={styles.panel}
+            style={{ ['--sheet-tint' as string]: tint, maxWidth: mobile ? undefined : width }}
+            initial={mobile ? { y: '100%' } : { opacity: 0, scale: 0.86, y: 24 }}
+            animate={mobile ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={mobile ? { y: '100%' } : { opacity: 0, scale: 0.92, y: 12 }}
+            transition={mobile ? spring.smooth : spring.bouncy}
+            drag={mobile ? 'y' : false}
+            dragListener={false}
+            dragControls={drag}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0.06, bottom: 0.9 }}
+            onDragEnd={onDragEnd}
+          >
+            {mobile && (
+              <div className={styles.grabber} onPointerDown={(e) => drag.start(e)}>
+                <span />
+              </div>
+            )}
+            {title && (
+              <h2
+                id={titleId}
+                className={styles.title}
+                onPointerDown={mobile ? (e) => drag.start(e) : undefined}
+              >
+                {title}
+              </h2>
+            )}
+            <div className={styles.content}>{children}</div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.body,
+  );
+}

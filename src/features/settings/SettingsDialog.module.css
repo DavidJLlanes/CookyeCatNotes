@@ -1,0 +1,31 @@
+.group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 18px; }
+
+.group h3 {
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  flex-wrap: wrap;
+}
+
+.label { flex: 1; font-weight: 650; min-width: 120px; }
+
+.hint { margin: 0; font-size: 13px; color: var(--text-2); }
+
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.about {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-3);
+}

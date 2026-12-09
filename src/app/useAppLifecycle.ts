@@ -1,0 +1,85 @@
+import { useEffect } from 'react';
+import { repository } from '@/data';
+import { createAndOpen } from '@/features/notes/Composer';
+import { useNotes } from '@/features/notes/notesStore';
+import { startPushSync } from '@/features/reminders/pushSync';
+import { startReminderScheduler } from '@/features/reminders/scheduler';
+import { useUi } from '@/features/shell/uiStore';
+import { unlockAudio } from '@/features/sound/soundEngine';
+
+const SNOOZE_MS = 10 * 60 * 1000;
+
+/** Handles links like ?note=<id>, ?note=<id>&action=snooze|done and ?new=1. */
+function handleDeepLink(params: URLSearchParams): void {
+  const noteId = params.get('note');
+  const action = params.get('action');
+  if (params.get('new') === '1') {
+    createAndOpen(null);
+  } else if (noteId) {
+    const note = useNotes.getState().notes[noteId];
+    if (!note) return;
+    if (action === 'snooze') {
+      useNotes.getState().update(noteId, {
+        reminder: { at: Date.now() + SNOOZE_MS, repeat: note.reminder?.repeat ?? 'none', firedAt: null },
+      });
+    } else if (action !== 'done') {
+      useUi.getState().openEditor(noteId, null);
+    }
+  }
+}
+
+/** Wires storage, reminders, audio unlock, deep links and SW messages. */
+export function useAppLifecycle(): void {
+  useEffect(() => {
+    const disconnect = useNotes.getState().connect(repository);
+    const stopScheduler = startReminderScheduler();
+    const stopPush = startPushSync();
+
+    // Deep link once data is loaded.
+    const params = new URLSearchParams(window.location.search);
+    const unsubHydrate = useNotes.subscribe((s, prev) => {
+      if (s.hydrated && !prev.hydrated) {
+        handleDeepLink(params);
+        if (params.toString()) history.replaceState(null, '', window.location.pathname);
+      }
+    });
+
+    // Notification actions forwarded by the service worker while the app is open.
+    const onMessage = (e: MessageEvent): void => {
+      const data = e.data as { type?: string; url?: string } | null;
+      if (data?.type === 'open-url' && data.url) handleDeepLink(new URL(data.url, window.location.href).searchParams);
+    };
+    navigator.serviceWorker?.addEventListener('message', onMessage);
+
+    const unlock = (): void => {
+      unlockAudio();
+      window.removeEventListener('pointerdown', unlock);
+    };
+    window.addEventListener('pointerdown', unlock);
+
+    // Global shortcut: "c" creates a note (desktop), "/" focuses search.
+    const onKey = (e: KeyboardEvent): void => {
+      const target = e.target as HTMLElement;
+      if (target.closest('input, textarea, [contenteditable="true"]') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (useUi.getState().editor || useUi.getState().dialog) return;
+      if (e.key === 'c' || e.key === 'n') {
+        e.preventDefault();
+        createAndOpen(null);
+      } else if (e.key === '/') {
+        e.preventDefault();
+        document.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+
+    return () => {
+      disconnect();
+      stopScheduler();
+      stopPush();
+      unsubHydrate();
+      navigator.serviceWorker?.removeEventListener('message', onMessage);
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+}

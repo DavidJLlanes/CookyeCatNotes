@@ -1,0 +1,134 @@
+import { AnimatePresence, motion } from 'motion/react';
+import { useCallback, useMemo } from 'react';
+import type { Note } from '@/core/note';
+import { Board, type BoardGroup } from '@/features/board/Board';
+import type { LayoutMode } from '@/features/board/layout';
+import { useSettings } from '@/features/settings/settingsStore';
+import { sectionMeta } from '@/features/shell/navigation';
+import { rectOf, useUi } from '@/features/shell/uiStore';
+import { t } from '@/i18n';
+import { Button } from '@/ui/Controls';
+import { Icon3D } from '@/ui/icons/Icon3D';
+import { spring } from '@/ui/motion';
+import { Composer } from './Composer';
+import { NoteCard } from './NoteCard';
+import { noteActions } from './noteActions';
+import { useNotes } from './notesStore';
+import { sectionKey, selectSection, timelineBucket, type TimelineBucket } from './selectors';
+import styles from './NotesView.module.css';
+
+const BUCKETS: TimelineBucket[] = ['today', 'yesterday', 'thisWeek', 'earlier'];
+
+export function NotesView() {
+  const notes = useNotes((s) => s.notes);
+  const labels = useNotes((s) => s.labels);
+  const hydrated = useNotes((s) => s.hydrated);
+  const section = useUi((s) => s.section);
+  const query = useUi((s) => s.query);
+  const editingId = useUi((s) => s.editor?.noteId);
+  const view = useSettings((s) => s.view);
+
+  const label = section.kind === 'label' ? labels.find((l) => l.id === section.labelId) : undefined;
+  const meta = sectionMeta(section, label?.name);
+  const { pinned, others } = useMemo(() => selectSection(notes, section, query), [notes, section, query]);
+
+  const groups: BoardGroup<Note>[] = useMemo(() => {
+    if (view === 'timeline') {
+      const all = [...pinned, ...others].sort((a, b) => b.updatedAt - a.updatedAt);
+      return BUCKETS.map((b) => ({
+        key: b,
+        title: t.timeline[b],
+        items: all.filter((n) => timelineBucket(n.updatedAt) === b),
+        reorderable: false,
+      }));
+    }
+    const reorderable = section.kind === 'notes' || section.kind === 'archive' || section.kind === 'label';
+    return [
+      { key: 'pinned', title: pinned.length ? t.sections.pinned : undefined, items: pinned, reorderable },
+      { key: 'others', title: pinned.length && others.length ? t.sections.others : undefined, items: others, reorderable },
+    ];
+  }, [view, pinned, others, section.kind]);
+
+  const mode: LayoutMode = view === 'timeline' ? 'list' : view;
+  const count = pinned.length + others.length;
+  const canCompose = section.kind === 'notes' || section.kind === 'label';
+
+  const renderItem = useCallback(
+    (note: Note, m: LayoutMode) => (
+      <div data-note-id={note.id} className={styles.cardWrap} data-ghost={note.id === editingId || undefined}>
+        <NoteCard note={note} mode={m} labels={labels} />
+      </div>
+    ),
+    [labels, editingId],
+  );
+
+  const renderHeader = useCallback(
+    (title: string) => <h2 className={styles.groupTitle} data-timeline={view === 'timeline' || undefined}>{title}</h2>,
+    [view],
+  );
+
+  const onOpen = useCallback((note: Note, el: HTMLElement) => {
+    useUi.getState().openEditor(note.id, rectOf(el.querySelector('[data-note-id]') ?? el));
+  }, []);
+
+  const onReorder = useCallback((_group: string, ids: string[]) => {
+    useNotes.getState().reorder(ids);
+  }, []);
+
+  return (
+    <div className={styles.view}>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={sectionKey(section)}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }}
+          transition={spring.smooth}
+        >
+          {section.kind !== 'notes' && (
+            <div className={styles.sectionHeader}>
+              <Icon3D name={meta.icon} tone={meta.tone} size={44} />
+              <h1 className={styles.sectionTitle}>{meta.title}</h1>
+            </div>
+          )}
+
+          {canCompose && !query && <Composer labelId={label?.id} />}
+
+          {section.kind === 'trash' && count > 0 && (
+            <div className={styles.trashBar}>
+              <span>{t.trash.notice}</span>
+              <Button variant="ghost" icon="trash" onClick={noteActions.emptyTrash}>
+                {t.trash.empty}
+              </Button>
+            </div>
+          )}
+
+          {hydrated && count === 0 ? (
+            <EmptyState icon={meta.icon} tone={meta.tone} text={query ? t.search.noResults : meta.empty} />
+          ) : (
+            <Board groups={groups} mode={mode} renderItem={renderItem} renderHeader={renderHeader} onOpen={onOpen} onReorder={onReorder} />
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function EmptyState({ icon, tone, text }: { icon: ReturnType<typeof sectionMeta>['icon']; tone: ReturnType<typeof sectionMeta>['tone']; text: string }) {
+  return (
+    <motion.div
+      className={styles.empty}
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={spring.bouncy}
+    >
+      <motion.div
+        animate={{ y: [0, -10, 0], rotate: [0, -3, 0] }}
+        transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+      >
+        <Icon3D name={icon} tone={tone} size={96} />
+      </motion.div>
+      <p>{text}</p>
+    </motion.div>
+  );
+}

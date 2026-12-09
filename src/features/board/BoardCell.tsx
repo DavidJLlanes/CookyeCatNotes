@@ -1,0 +1,240 @@
+import { animate, motion, useMotionValue, useSpring } from 'motion/react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { feedback } from '@/features/sound/feedback';
+import { spring } from '@/ui/motion';
+import type { Placement } from './layout';
+import styles from './Board.module.css';
+
+interface BoardCellProps {
+  cellKey: string;
+  placement: Placement;
+  isHeader: boolean;
+  fixedHeight?: number;
+  dragging: boolean;
+  draggable: boolean;
+  containerRef: RefObject<HTMLDivElement | null>;
+  onMeasure(entries: [string, number][]): void;
+  onTap(el: HTMLElement): void;
+  onDragStart(key: string): boolean;
+  onDragMove(localX: number, localY: number): void;
+  onDragEnd(): void;
+  children: ReactNode;
+}
+
+const LONG_PRESS_MS = 320;
+const SLOP_PX = 8;
+const EDGE_PX = 84;
+
+/**
+ * One positioned card. Position lives in motion values (GPU transforms), so
+ * layout changes glide on springs and dragging tracks the finger 1:1 with a
+ * velocity-based tilt for a sense of inertia.
+ */
+export function BoardCell(props: BoardCellProps) {
+  const { cellKey, placement, isHeader, fixedHeight, dragging, draggable, children } = props;
+  const ref = useRef<HTMLDivElement>(null);
+  const x = useMotionValue(placement.x);
+  const y = useMotionValue(placement.y);
+  const lift = useMotionValue(1);
+  const tilt = useSpring(0, { stiffness: 300, damping: 20 });
+  const cb = useRef(props);
+  cb.current = props;
+
+  // Glide to the new slot whenever the layout changes (except while held).
+  useEffect(() => {
+    if (dragging) return;
+    const ax = animate(x, placement.x, spring.bouncy);
+    const ay = animate(y, placement.y, spring.bouncy);
+    return () => {
+      ax.stop();
+      ay.stop();
+    };
+  }, [placement.x, placement.y, dragging, x, y]);
+
+  // Report real height changes (content edits, fonts, images).
+  useLayoutEffect(() => {
+    const el = ref.current?.firstElementChild as HTMLElement | null;
+    if (!el || fixedHeight) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const h = entry?.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight;
+      cb.current.onMeasure([[cellKey, h]]);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [cellKey, fixedHeight]);
+
+  // Gesture state lives in a ref: it changes at pointer rate and must not re-render.
+  const g = useRef({
+    active: false,
+    suppressClick: false,
+    timer: 0 as number | undefined,
+    startX: 0,
+    startY: 0,
+    startScroll: 0,
+    originX: 0,
+    originY: 0,
+    lastX: 0,
+    lastY: 0,
+    lastT: 0,
+    raf: 0,
+  });
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !draggable) return;
+    const block = (e: Event): void => {
+      if (g.current.active) e.preventDefault();
+    };
+    const noMenu = (e: Event): void => {
+      if ((e as PointerEvent).pointerType !== 'mouse') e.preventDefault();
+    };
+    el.addEventListener('touchmove', block, { passive: false });
+    el.addEventListener('contextmenu', noMenu);
+    return () => {
+      el.removeEventListener('touchmove', block);
+      el.removeEventListener('contextmenu', noMenu);
+    };
+  }, [draggable]);
+
+  const follow = (clientX: number, clientY: number): void => {
+    const s = g.current;
+    const dx = clientX - s.startX;
+    const dy = clientY - s.startY + (window.scrollY - s.startScroll);
+    x.set(s.originX + dx);
+    y.set(s.originY + dy);
+    const now = performance.now();
+    const dt = Math.max(1, now - s.lastT);
+    const vx = (clientX - s.lastX) / dt;
+    tilt.set(Math.max(-9, Math.min(9, vx * 6)));
+    s.lastX = clientX;
+    s.lastY = clientY;
+    s.lastT = now;
+    const rect = cb.current.containerRef.current?.getBoundingClientRect();
+    if (rect) cb.current.onDragMove(clientX - rect.left, clientY - rect.top);
+  };
+
+  const autoScroll = (): void => {
+    const s = g.current;
+    if (!s.active) return;
+    const vh = window.innerHeight;
+    let speed = 0;
+    if (s.lastY < EDGE_PX) speed = -((EDGE_PX - s.lastY) / EDGE_PX) * 18;
+    else if (s.lastY > vh - EDGE_PX) speed = ((s.lastY - (vh - EDGE_PX)) / EDGE_PX) * 18;
+    if (speed) {
+      window.scrollBy(0, speed);
+      follow(s.lastX, s.lastY);
+    }
+    s.raf = requestAnimationFrame(autoScroll);
+  };
+
+  const activate = (clientX: number, clientY: number): void => {
+    const s = g.current;
+    if (!cb.current.onDragStart(cellKey)) return;
+    s.active = true;
+    s.suppressClick = true;
+    s.startX = clientX;
+    s.startY = clientY;
+    s.startScroll = window.scrollY;
+    s.originX = x.get();
+    s.originY = y.get();
+    s.lastX = clientX;
+    s.lastY = clientY;
+    s.lastT = performance.now();
+    feedback('pick');
+    animate(lift, 1.06, spring.jelly);
+    s.raf = requestAnimationFrame(autoScroll);
+  };
+
+  const finish = (): void => {
+    const s = g.current;
+    window.clearTimeout(s.timer);
+    cancelAnimationFrame(s.raf);
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    if (s.active) {
+      s.active = false;
+      animate(lift, 1, spring.bouncy);
+      tilt.set(0);
+      feedback('drop');
+      cb.current.onDragEnd();
+    }
+  };
+
+  function onMove(e: PointerEvent): void {
+    const s = g.current;
+    if (s.active) {
+      follow(e.clientX, e.clientY);
+      return;
+    }
+    const moved = Math.hypot(e.clientX - s.startX, e.clientY - s.startY);
+    if (moved < SLOP_PX) return;
+    if (e.pointerType === 'mouse') activate(s.startX, s.startY);
+    else finish(); // A finger that moves before the long-press is a scroll.
+    if (g.current.active) follow(e.clientX, e.clientY);
+  }
+  function onUp(): void {
+    finish();
+  }
+  function onCancel(): void {
+    finish();
+  }
+
+  const onPointerDown = (e: React.PointerEvent): void => {
+    if (!draggable || e.button !== 0) return;
+    const s = g.current;
+    s.startX = e.clientX;
+    s.startY = e.clientY;
+    s.suppressClick = false;
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    if (e.pointerType !== 'mouse') {
+      s.timer = window.setTimeout(() => activate(s.startX, s.startY), LONG_PRESS_MS);
+    }
+  };
+
+  useEffect(() => () => finish(), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <motion.div
+      ref={ref}
+      className={[styles.cell, draggable ? 'no-callout' : '', fixedHeight ? styles.fixed : ''].join(' ')}
+      data-dragging={dragging || undefined}
+      data-draggable={draggable || undefined}
+      role={isHeader ? undefined : 'button'}
+      tabIndex={isHeader ? undefined : 0}
+      style={{ x, y, width: placement.width, height: fixedHeight, scale: lift, rotate: tilt }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.22 } }}
+      transition={{ duration: 0.2 }}
+      onPointerDown={onPointerDown}
+      onClick={() => {
+        if (isHeader) return;
+        if (g.current.suppressClick) {
+          g.current.suppressClick = false;
+          return;
+        }
+        feedback('tap');
+        cb.current.onTap(ref.current!);
+      }}
+      onKeyDown={(e) => {
+        if (!isHeader && (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
+          e.preventDefault();
+          cb.current.onTap(ref.current!);
+        }
+      }}
+    >
+      <motion.div
+        className={styles.inner}
+        initial={{ scale: 0.86 }}
+        animate={{ scale: 1 }}
+        exit={{ scale: 0.72 }}
+        transition={spring.jelly}
+      >
+        {children}
+      </motion.div>
+    </motion.div>
+  );
+}

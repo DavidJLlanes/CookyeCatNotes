@@ -1,0 +1,62 @@
+.picker { display: flex; flex-direction: column; gap: 10px; }
+
+.input {
+  height: 48px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  outline: none;
+}
+
+.input:focus { border-color: var(--brand-2); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-2) 20%, transparent); }
+
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 46px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  text-align: left;
+}
+
+.row:hover { background: color-mix(in oklab, var(--text) 6%, transparent); }
+
+.check {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 2px solid var(--line-strong);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.check[data-on] { background: var(--brand-grad); border-color: transparent; }
+
+.empty { margin: 0; color: var(--text-3); font-size: 14px; text-align: center; padding: 8px; }
+
+.addRow { display: flex; gap: 8px; align-items: center; }
+.addRow .input { flex: 1; }
+
+.editRow { display: flex; align-items: center; gap: 6px; overflow: hidden; }
+
+.inlineInput {
+  flex: 1;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-weight: 600;
+  outline: none;
+}
+
+.inlineInput:hover { background: color-mix(in oklab, var(--text) 5%, transparent); }
+.inlineInput:focus { border-color: var(--brand-2); background: var(--surface); }

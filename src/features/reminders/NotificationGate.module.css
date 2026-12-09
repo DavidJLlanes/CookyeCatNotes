@@ -1,0 +1,24 @@
+.gate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, #8d64f5 12%, var(--surface));
+  border: 1px solid color-mix(in oklab, #8d64f5 25%, transparent);
+  flex-wrap: wrap;
+}
+
+.text {
+  flex: 1;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.text strong {
+  font-size: 14.5px;
+  color: var(--text);
+}

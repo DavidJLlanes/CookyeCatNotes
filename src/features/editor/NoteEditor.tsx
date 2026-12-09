@@ -1,0 +1,372 @@
+import { EditorContent, useEditor } from '@tiptap/react';
+import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { isNoteEmpty, type Note, type Reminder } from '@/core/note';
+import { isReminderPending } from '@/core/reminder';
+import { LabelPicker } from '@/features/labels/LabelPicker';
+import { noteActions } from '@/features/notes/noteActions';
+import { useNotes } from '@/features/notes/notesStore';
+import { ReminderPicker } from '@/features/reminders/ReminderPicker';
+import { reminderSetMessage } from '@/features/reminders/scheduler';
+import { useUi, type OriginRect } from '@/features/shell/uiStore';
+import { feedback } from '@/features/sound/feedback';
+import { formatFull, formatWhen, t } from '@/i18n';
+import { IconButton } from '@/ui/IconButton';
+import { Icon } from '@/ui/icons/Icon';
+import { spring } from '@/ui/motion';
+import { Sheet } from '@/ui/Sheet';
+import { useIsMobile } from '@/ui/useMediaQuery';
+import { ColorPicker } from './ColorPicker';
+import { createExtensions } from './extensions';
+import { FormatBar } from './FormatBar';
+import { useKeyboardInset } from './useKeyboardInset';
+import styles from './NoteEditor.module.css';
+
+type Panel = 'color' | 'reminder' | 'labels' | 'more' | null;
+
+export function NoteEditorHost() {
+  const state = useUi((s) => s.editor);
+  return state ? <NoteEditor key={state.noteId} noteId={state.noteId} origin={state.origin} isNew={state.isNew} /> : null;
+}
+
+function cardRect(noteId: string): OriginRect | null {
+  const el = document.querySelector(`[data-note-id="${CSS.escape(noteId)}"]`);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > window.innerHeight) return null;
+  return { x: r.left, y: r.top, width: r.width, height: r.height, radius: 18 };
+}
+
+interface NoteEditorProps {
+  noteId: string;
+  origin: OriginRect | null;
+  isNew: boolean;
+}
+
+function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
+  const note = useNotes((s) => s.notes[noteId]);
+  const labels = useNotes((s) => s.labels);
+  const store = useNotes.getState();
+  const mobile = useIsMobile();
+  const keyboard = useKeyboardInset();
+  const [panel, setPanel] = useState<Panel>(null);
+  const [showFormat, setShowFormat] = useState(() => localStorage.getItem('ccn.formatbar') === '1');
+  const closing = useRef(false);
+
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const sx = useMotionValue(1);
+  const sy = useMotionValue(1);
+  const contentOpacity = useMotionValue(origin ? 0 : 1);
+  const scrim = useMotionValue(0);
+
+  const editor = useEditor({
+    extensions: createExtensions(t.note.bodyPlaceholder),
+    content: note?.doc,
+    immediatelyRender: true,
+    shouldRerenderOnTransaction: false,
+    editorProps: { attributes: { class: styles.prose!, spellcheck: 'true' } },
+    onUpdate: ({ editor: e }) => useNotes.getState().setDoc(noteId, e.getJSON() as Note['doc']),
+  });
+
+  // FLIP open: start exactly over the card (or button) and spring to full size.
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    void animate(scrim, 1, { duration: 0.28 });
+    if (origin) {
+      const r = el.getBoundingClientRect();
+      x.set(origin.x - r.left);
+      y.set(origin.y - r.top);
+      sx.set(origin.width / r.width);
+      sy.set(origin.height / r.height);
+      void animate(x, 0, spring.smooth);
+      void animate(y, 0, spring.smooth);
+      void animate(sx, 1, spring.smooth);
+      void animate(sy, 1, spring.smooth);
+      void animate(contentOpacity, 1, { duration: 0.22, delay: 0.06 });
+    } else {
+      sx.set(0.92);
+      sy.set(0.92);
+      void animate(sx, 1, spring.bouncy);
+      void animate(sy, 1, spring.bouncy);
+      void animate(contentOpacity, 1, { duration: 0.2 });
+    }
+    if (isNew) editor?.commands.focus('end', { scrollIntoView: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const finishClose = useCallback(async () => {
+    if (closing.current) return;
+    closing.current = true;
+    editor?.commands.blur();
+    const current = useNotes.getState().notes[noteId];
+    const discard = current && isNoteEmpty(current);
+    if (discard) {
+      useNotes.getState().deleteForever([noteId]);
+      if (!isNew) useUi.getState().toast(t.toast.emptyDiscarded);
+    }
+    void useNotes.getState().flush();
+    feedback('soft');
+
+    const el = panelRef.current;
+    const target = discard ? null : cardRect(noteId);
+    void animate(scrim, 0, { duration: 0.25 });
+    void animate(contentOpacity, 0, { duration: 0.12 });
+    if (el && target) {
+      const r = el.getBoundingClientRect();
+      const cur = { x: x.get(), y: y.get() };
+      // r already includes the current transform; compute against the untransformed box.
+      const baseLeft = r.left - cur.x;
+      const baseTop = r.top - cur.y;
+      const baseW = r.width / sx.get();
+      const baseH = r.height / sy.get();
+      await Promise.all([
+        animate(x, target.x - baseLeft, spring.smooth),
+        animate(y, target.y - baseTop, spring.smooth),
+        animate(sx, target.width / baseW, spring.smooth),
+        animate(sy, target.height / baseH, spring.smooth),
+      ]);
+    } else {
+      await Promise.all([animate(sx, 0.9, spring.snappy), animate(sy, 0.9, spring.snappy), animate(scrim, 0, { duration: 0.2 })]);
+    }
+    useUi.getState().closeEditor();
+  }, [editor, isNew, noteId, contentOpacity, scrim, sx, sy, x, y]);
+
+  // Android/desktop back button closes the editor instead of leaving the app.
+  const finishCloseRef = useRef(finishClose);
+  finishCloseRef.current = finishClose;
+  useEffect(() => {
+    if ((history.state as { ccnEditor?: string } | null)?.ccnEditor !== noteId) {
+      history.pushState({ ccnEditor: noteId }, '');
+    }
+    const onPop = (): void => void finishCloseRef.current();
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [noteId]);
+
+  const close = useCallback(() => {
+    if ((history.state as { ccnEditor?: string } | null)?.ccnEditor === noteId) history.back();
+    else void finishClose();
+  }, [noteId, finishClose]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape' && !panel) close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [close, panel]);
+
+  // Autosize the title.
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = '0px';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [note?.title, mobile]);
+
+  // The note can disappear (deleted elsewhere): close gracefully.
+  useEffect(() => {
+    if (!note && !closing.current) useUi.getState().closeEditor();
+  }, [note]);
+
+  if (!note || !editor) return null;
+
+  const toggleFormat = (): void => {
+    feedback('toggle');
+    setShowFormat((v) => {
+      localStorage.setItem('ccn.formatbar', v ? '0' : '1');
+      return !v;
+    });
+  };
+
+  const setReminder = (reminder: Reminder | null): void => {
+    store.update(noteId, { reminder });
+    setPanel(null);
+    if (reminder) useUi.getState().toast(reminderSetMessage(reminder.at));
+  };
+
+  const afterLeave = (fn: () => void) => () => {
+    setPanel(null);
+    fn();
+    close();
+  };
+
+  const trashed = note.trashedAt !== null;
+  const noteLabels = labels.filter((l) => note.labels.includes(l.id));
+  const reminder = note.reminder;
+
+  return createPortal(
+    <div className={styles.root} data-mobile={mobile || undefined}>
+      <motion.div className={styles.scrim} style={{ opacity: scrim }} onClick={close} />
+      <motion.div
+        ref={panelRef}
+        className={styles.panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label={note.title || t.composer.newNote}
+        data-color={note.color}
+        style={{
+          x,
+          y,
+          scaleX: sx,
+          scaleY: sy,
+          ['--note-bg' as string]: `var(--note-${note.color})`,
+          ['--kb' as string]: `${keyboard}px`,
+        }}
+      >
+        <motion.div className={styles.inner} style={{ opacity: contentOpacity }}>
+          <header className={styles.header}>
+            {mobile && <IconButton icon="back" label={t.common.back} onClick={close} />}
+            <span className={styles.headerSpacer} />
+            {!trashed && (
+              <IconButton
+                icon={note.pinned ? 'pinFilled' : 'pin'}
+                label={note.pinned ? t.note.unpin : t.note.pin}
+                active={note.pinned}
+                sound={null}
+                onClick={() => noteActions.togglePin(noteId)}
+              />
+            )}
+          </header>
+
+          <div className={styles.scroll}>
+            <textarea
+              ref={titleRef}
+              className={styles.title}
+              rows={1}
+              placeholder={t.note.titlePlaceholder}
+              value={note.title}
+              readOnly={trashed}
+              onChange={(e) => store.update(noteId, { title: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  editor.commands.focus('start');
+                }
+              }}
+            />
+            <EditorContent editor={editor} className={styles.body} />
+
+            <AnimatePresence initial={false}>
+              {(reminder || noteLabels.length > 0) && (
+                <motion.div
+                  className={styles.chips}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={spring.bouncy}
+                >
+                  {reminder && (
+                    <motion.button
+                      type="button"
+                      className={styles.chip}
+                      data-overdue={(isReminderPending(reminder) && reminder.at < Date.now()) || undefined}
+                      whileTap={{ scale: 0.94 }}
+                      onClick={() => setPanel('reminder')}
+                    >
+                      <Icon name={reminder.repeat !== 'none' ? 'repeat' : 'bell'} size={15} strokeWidth={2.2} />
+                      {formatWhen(reminder.at)}
+                    </motion.button>
+                  )}
+                  {noteLabels.map((l) => (
+                    <motion.button
+                      key={l.id}
+                      type="button"
+                      className={styles.chip}
+                      whileTap={{ scale: 0.94 }}
+                      onClick={() => setPanel('labels')}
+                    >
+                      {l.name}
+                    </motion.button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <p className={styles.meta} title={`${t.note.created} ${formatFull(note.createdAt)}`}>
+              {t.note.edited} {formatWhen(note.updatedAt)}
+            </p>
+          </div>
+
+          <div className={styles.dock}>
+            <AnimatePresence initial={false}>
+              {showFormat && !trashed && (
+                <motion.div
+                  className={styles.formatWrap}
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={spring.smooth}
+                >
+                  <FormatBar editor={editor} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <div className={styles.toolbar}>
+              {trashed ? (
+                <>
+                  <IconButton icon="restore" label={t.note.restore} onClick={afterLeave(() => noteActions.restore(noteId))} />
+                  <IconButton icon="trash" label={t.note.deleteForever} sound={null} onClick={afterLeave(() => noteActions.deleteForever(noteId))} />
+                </>
+              ) : (
+                <>
+                  <IconButton icon="format" label={t.format.open} active={showFormat} sound={null} onClick={toggleFormat} />
+                  <IconButton icon="bellPlus" label={t.note.remind} active={!!reminder} onClick={() => setPanel('reminder')} />
+                  <IconButton icon="palette" label={t.note.color} onClick={() => setPanel('color')} />
+                  <IconButton icon="label" label={t.note.labels} onClick={() => setPanel('labels')} />
+                  <IconButton
+                    icon={note.archived ? 'unarchive' : 'archive'}
+                    label={note.archived ? t.note.unarchive : t.note.archive}
+                    sound={null}
+                    onClick={afterLeave(() => (note.archived ? noteActions.unarchive(noteId) : noteActions.archive(noteId)))}
+                  />
+                  <IconButton icon="more" label={t.note.more} onClick={() => setPanel('more')} />
+                </>
+              )}
+              <span className={styles.headerSpacer} />
+              {!mobile && (
+                <motion.button type="button" className={styles.done} whileTap={{ scale: 0.94 }} onClick={close}>
+                  {t.note.close}
+                </motion.button>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+
+      <Sheet open={panel === 'color'} onClose={() => setPanel(null)} title={t.note.color}>
+        <ColorPicker value={note.color} onChange={(color) => store.update(noteId, { color })} />
+      </Sheet>
+      <Sheet open={panel === 'reminder'} onClose={() => setPanel(null)} title={t.reminder.title}>
+        <ReminderPicker value={reminder} onSave={setReminder} />
+      </Sheet>
+      <Sheet open={panel === 'labels'} onClose={() => setPanel(null)} title={t.note.labels}>
+        <LabelPicker noteId={noteId} />
+      </Sheet>
+      <Sheet open={panel === 'more'} onClose={() => setPanel(null)} title={t.note.more} width={360}>
+        <div className={styles.menu}>
+          <button
+            type="button"
+            className={styles.menuItem}
+            onClick={() => {
+              feedback('pop');
+              const copy = store.duplicate(noteId);
+              setPanel(null);
+              if (copy) useUi.getState().toast(t.note.duplicate);
+            }}
+          >
+            <Icon name="copy" /> {t.note.duplicate}
+          </button>
+          <button type="button" className={styles.menuItem} data-danger onClick={afterLeave(() => noteActions.trash(noteId))}>
+            <Icon name="trash" /> {t.note.trash}
+          </button>
+        </div>
+      </Sheet>
+    </div>,
+    document.body,
+  );
+}

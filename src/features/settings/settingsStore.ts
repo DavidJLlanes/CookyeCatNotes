@@ -1,0 +1,34 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+export type ThemePreference = 'system' | 'light' | 'dark';
+export type ViewMode = 'masonry' | 'grid' | 'list' | 'timeline';
+export const VIEW_MODES: readonly ViewMode[] = ['masonry', 'grid', 'list', 'timeline'];
+
+interface SettingsState {
+  theme: ThemePreference;
+  view: ViewMode;
+  sounds: boolean;
+  haptics: boolean;
+  reducedMotion: boolean;
+  sidebarCollapsed: boolean;
+}
+
+interface SettingsActions {
+  set<K extends keyof SettingsState>(key: K, value: SettingsState[K]): void;
+}
+
+export const useSettings = create<SettingsState & SettingsActions>()(
+  persist(
+    (set) => ({
+      theme: 'system',
+      view: 'masonry',
+      sounds: true,
+      haptics: true,
+      reducedMotion: false,
+      sidebarCollapsed: false,
+      set: (key, value) => set({ [key]: value } as Partial<SettingsState>),
+    }),
+    { name: 'ccn.settings', version: 1 },
+  ),
+);

@@ -1,0 +1,32 @@
+.button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--radius-pill);
+  color: var(--text-2);
+  transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+
+.button[data-size='sm'] { width: 34px; height: 34px; }
+.button[data-size='md'] { width: 42px; height: 42px; }
+.button[data-size='lg'] { width: 50px; height: 50px; }
+
+.button:hover { color: var(--text); background: color-mix(in oklab, var(--text) 7%, transparent); }
+
+.button[data-variant='soft'] { background: color-mix(in oklab, var(--text) 6%, transparent); }
+
+.button[data-variant='solid'] {
+  color: #fff;
+  background: var(--brand-grad);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 6px 16px -6px rgba(240, 120, 47, 0.7);
+}
+
+.button[data-active] {
+  color: var(--brand-3);
+  background: color-mix(in oklab, var(--brand-2) 16%, transparent);
+}
+
+:root[data-theme='dark'] .button[data-active] { color: var(--brand-1); }
+
+.button:disabled { opacity: 0.35; pointer-events: none; }

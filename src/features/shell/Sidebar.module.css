@@ -1,0 +1,105 @@
+.rail {
+  position: sticky;
+  top: var(--topbar-h);
+  align-self: flex-start;
+  height: calc(100dvh - var(--topbar-h));
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 8px 12px 24px;
+  flex: none;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 52px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  font-weight: 650;
+  font-size: 14.5px;
+  color: var(--text-2);
+  text-align: left;
+  white-space: nowrap;
+  transition: color 0.2s var(--ease-out);
+}
+
+.item:hover { color: var(--text); }
+.item:hover:not([data-active]) { background: color-mix(in oklab, var(--text) 5%, transparent); }
+.item[data-active] { color: var(--text); }
+
+.activeBg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--brand-2) 15%, var(--surface));
+  box-shadow: var(--shadow-1);
+}
+
+:root[data-theme='dark'] .activeBg {
+  background: color-mix(in oklab, var(--brand-2) 18%, var(--surface));
+}
+
+.item > :not(.activeBg) { position: relative; }
+
+.itemLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drawerRoot {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+}
+
+.drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(320px, 86vw);
+  padding: calc(var(--safe-top) + 12px) 12px calc(var(--safe-bottom) + 16px);
+  overflow-y: auto;
+  background: var(--bg-elevated);
+  border-radius: 0 var(--radius-xl) var(--radius-xl) 0;
+  box-shadow: var(--shadow-3);
+}
+
+/* Bleed so the elastic overscroll never shows a gap. */
+.drawer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 200px;
+  background: inherit;
+}
+
+.drawerHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 16px;
+}
+
+.brand {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}

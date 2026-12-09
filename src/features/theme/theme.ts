@@ -1,0 +1,51 @@
+import { useEffect } from 'react';
+import { flushSync } from 'react-dom';
+import { useSettings, type ThemePreference } from '@/features/settings/settingsStore';
+import { useMediaQuery } from '@/ui/useMediaQuery';
+
+export type ResolvedTheme = 'light' | 'dark';
+
+const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#F6F2EC', dark: '#121113' };
+
+export function useResolvedTheme(): ResolvedTheme {
+  const pref = useSettings((s) => s.theme);
+  const systemDark = useMediaQuery('(prefers-color-scheme: dark)');
+  return pref === 'system' ? (systemDark ? 'dark' : 'light') : pref;
+}
+
+/** Applies the resolved theme to <html> and the browser chrome colour. */
+export function useApplyTheme(): void {
+  const theme = useResolvedTheme();
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', THEME_COLOR[theme]));
+  }, [theme]);
+}
+
+/**
+ * Switches theme with a circular reveal that grows from (x, y), using the
+ * View Transitions API where available and an instant swap elsewhere.
+ */
+export function switchTheme(next: ThemePreference, origin?: { x: number; y: number }): void {
+  const apply = (): void => {
+    flushSync(() => useSettings.getState().set('theme', next));
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = next === 'system' ? (systemDark ? 'dark' : 'light') : next;
+  };
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches || useSettings.getState().reducedMotion;
+  if (!doc.startViewTransition || reduce) {
+    apply();
+    return;
+  }
+  const x = origin?.x ?? window.innerWidth / 2;
+  const y = origin?.y ?? 0;
+  const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  const transition = doc.startViewTransition(apply);
+  void transition.ready.then(() => {
+    document.documentElement.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 560, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' },
+    );
+  });
+}

@@ -1,0 +1,146 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 12px;
+  border-radius: var(--radius-md);
+  background: var(--note-bg);
+  border: 1px solid color-mix(in oklab, var(--note-bg) 82%, #000 18%);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+  transition:
+    box-shadow 0.35s var(--ease-out),
+    background-color 0.45s var(--ease-out),
+    border-color 0.45s var(--ease-out),
+    transform 0.35s var(--ease-out);
+}
+
+:root[data-theme='dark'] .card {
+  border-color: color-mix(in oklab, var(--note-bg) 80%, #fff 20%);
+}
+
+.card[data-color='default'] {
+  border-color: var(--note-border-default);
+}
+
+/* Paper sheen: a soft diagonal light across the card. */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.38), transparent 42%);
+  opacity: 0.7;
+}
+
+:root[data-theme='dark'] .card::before {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.06), transparent 42%);
+}
+
+@media (hover: hover) {
+  :global([role='button']):hover .card {
+    box-shadow: var(--shadow-2);
+    transform: translateY(-2px);
+  }
+
+  :global([role='button']):hover .card .actions,
+  :global([role='button']):focus-within .card .actions {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+:global([data-dragging]) .card {
+  box-shadow: var(--shadow-lift) !important;
+}
+
+.card[data-mode='grid'] {
+  height: 216px;
+}
+
+.body[data-overflow] {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent);
+}
+
+.card[data-mode='masonry'] .body { max-height: 420px; }
+.card[data-mode='grid'] .body { flex: 1; min-height: 0; }
+.card[data-mode='list'] .body { max-height: 220px; overflow: hidden; }
+
+.body {
+  position: relative;
+  overflow: hidden;
+}
+
+.title {
+  position: relative;
+  margin: 0;
+  padding-right: 22px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.placeholder {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 15px;
+}
+
+.chips {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  background: color-mix(in oklab, var(--text) 8%, transparent);
+  white-space: nowrap;
+}
+
+.chip[data-state='pending'] { color: var(--text); }
+.chip[data-state='overdue'] { color: var(--danger); background: color-mix(in oklab, var(--danger) 14%, transparent); }
+.chip[data-state='done'] { text-decoration: line-through; opacity: 0.7; }
+
+.pinBadge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  color: var(--text-2);
+}
+
+.actions {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--note-bg) 86%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--text) 6%, transparent);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s var(--ease-out), transform 0.3s var(--ease-out);
+}
+
+/* Touch devices: actions live in the editor; keep cards clean. */
+@media (hover: none) {
+  .actions { display: none; }
+}

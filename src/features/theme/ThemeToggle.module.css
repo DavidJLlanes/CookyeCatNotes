@@ -1,0 +1,15 @@
+.toggle {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-pill);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--text-2);
+}
+
+.toggle:hover { background: color-mix(in oklab, var(--text) 7%, transparent); }
+
+.glyph { display: grid; place-items: center; }
+.glyph[data-theme='light'] { color: #e8932a; }
+.glyph[data-theme='dark'] { color: #b9a6ff; }
