@@ -1,0 +1,16 @@
+import { resolve } from 'node:path';
+
+/** All settings come from environment variables (see ../README.md). */
+export const config = {
+  port: Number(process.env.PORT ?? 8787),
+  host: process.env.HOST ?? '127.0.0.1',
+  /** Public path prefix the reverse proxy forwards, e.g. /notas-api. */
+  basePath: (process.env.BASE_PATH ?? '/notas-api').replace(/\/$/, ''),
+  dataDir: resolve(process.env.DATA_DIR ?? './data'),
+  /** Contact for push services (required by the VAPID spec). */
+  subject: process.env.VAPID_SUBJECT ?? 'mailto:admin@djl.com.es',
+  /** Allowed browser origin for CORS (only needed if the API is on another origin). */
+  allowOrigin: process.env.ALLOW_ORIGIN ?? 'https://djl.com.es',
+  tickMs: Number(process.env.TICK_MS ?? 10_000),
+  maxBodyBytes: 512 * 1024,
+};

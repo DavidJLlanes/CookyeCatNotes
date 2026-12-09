@@ -1,5 +1,6 @@
 import { isReminderPending } from '@/core/reminder';
 import { useNotes } from '@/features/notes/notesStore';
+import { PERMISSION_GRANTED_EVENT } from './notifications';
 
 /**
  * Optional Web Push bridge so reminders arrive with the app fully closed
@@ -65,8 +66,14 @@ export function startPushSync(): () => void {
     clearTimeout(timer);
     timer = setTimeout(() => void sync().catch((e) => console.warn('[push]', e)), 1500);
   });
+  const syncNow = (): void => void sync().catch((e) => console.warn('[push]', e));
+  // Subscribe as soon as permission is granted, and refresh on every launch.
+  window.addEventListener(PERMISSION_GRANTED_EVENT, syncNow);
+  const initial = setTimeout(syncNow, 3000);
   return () => {
     unsub();
     clearTimeout(timer);
+    clearTimeout(initial);
+    window.removeEventListener(PERMISSION_GRANTED_EVENT, syncNow);
   };
 }

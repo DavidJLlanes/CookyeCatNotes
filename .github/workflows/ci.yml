@@ -18,6 +18,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          VITE_PUSH_API: /notas-api
+      - name: Test push server
+        working-directory: server
+        run: npm ci && npm test
       - uses: actions/upload-artifact@v4
         with:
           name: dist

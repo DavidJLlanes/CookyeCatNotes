@@ -1,6 +1,12 @@
 import type { Note } from '@/core/note';
 import { t } from '@/i18n';
 
+/** True when a push backend is configured: it owns system notifications, so local ones replace silently. */
+const pushConfigured = Boolean(import.meta.env.VITE_PUSH_API);
+
+/** Fired on window when the user grants notification permission. */
+export const PERMISSION_GRANTED_EVENT = 'ccn:notifications-granted';
+
 export type NotificationStatus = 'granted' | 'denied' | 'default' | 'unsupported' | 'ios-needs-install';
 
 export function isIos(): boolean {
@@ -26,7 +32,9 @@ export async function requestNotificationPermission(): Promise<NotificationStatu
   } catch {
     /* Older Safari: callback form only. */
   }
-  return notificationStatus();
+  const status = notificationStatus();
+  if (status === 'granted') window.dispatchEvent(new Event(PERMISSION_GRANTED_EVENT));
+  return status;
 }
 
 const base = import.meta.env.BASE_URL;
@@ -43,7 +51,7 @@ export async function showReminderNotification(note: Note): Promise<void> {
   const options: NotificationOptions & { actions?: { action: string; title: string }[]; vibrate?: number[]; renotify?: boolean } = {
     body,
     tag: `reminder-${note.id}`,
-    renotify: true,
+    renotify: !pushConfigured,
     requireInteraction: true,
     icon: `${base}icons/icon-192.png`,
     badge: `${base}icons/badge-96.png`,

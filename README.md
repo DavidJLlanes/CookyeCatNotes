@@ -88,9 +88,6 @@ Servidor:
 
 ## Recordatorios con la app cerrada (Web Push)
 
-Mientras la app está abierta o en segundo plano, los avisos saltan a su hora exacta, y al volver a abrirla se ponen al día. Para recibirlos con la app totalmente cerrada (obligatorio en iPhone, donde además hay que instalarla en la pantalla de inicio), se activa un backend de push con `VITE_PUSH_API` en el build. El backend debe ofrecer:
+Mientras la app está abierta o en segundo plano, los avisos saltan a su hora exacta, y al volver a abrirla se ponen al día. Para recibirlos con la app totalmente cerrada (obligatorio en iPhone, donde además hay que instalarla en la pantalla de inicio), está el servidor de `server/`: un servicio Node que se instala con un solo comando y escucha en `/notas-api`. Las instrucciones están en [server/README.md](server/README.md).
 
-- `GET {api}/vapid-public-key`: devuelve la clave pública VAPID en texto plano.
-- `PUT {api}/reminders` con `{ subscription, reminders: [{ id, at, repeat, title, body }] }`: guarda los recordatorios del dispositivo y envía un push `{ id, title, body }` cuando llega cada `at`.
-
-El cliente (`features/reminders/pushSync.ts`) y el service worker ya están preparados.
+La build de producción (CI) se compila con `VITE_PUSH_API=/notas-api`. Si el servidor aún no está instalado, la app sigue funcionando con los avisos locales.

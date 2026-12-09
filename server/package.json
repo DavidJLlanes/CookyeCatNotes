@@ -1,0 +1,16 @@
+{
+  "name": "cookyecatnotes-push",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Web Push reminders backend for CookyeCat Notes",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "web-push": "^4.0.0"
+  }
+}
