@@ -1,5 +1,4 @@
-import { useRef, type ReactNode } from 'react';
-import { repository, type BackupFile } from '@/data';
+import { type ReactNode } from 'react';
 import { NotificationSettings } from '@/features/reminders/NotificationSettings';
 import { useUi } from '@/features/shell/uiStore';
 import { lockEnabled, useLock } from '@/features/lock/lockStore';
@@ -9,6 +8,7 @@ import { Button, Segmented } from '@/ui/Controls';
 import { Icon3D, type IconTone } from '@/ui/icons/Icon3D';
 import type { GlyphName } from '@/ui/icons/glyphs';
 import { Sheet } from '@/ui/Sheet';
+import { DataSettings } from './DataSettings';
 import { FeedbackSettings } from './FeedbackSettings';
 import { useSettings, type ThemePreference } from './settingsStore';
 import styles from './SettingsDialog.module.css';
@@ -26,30 +26,8 @@ function Row({ icon, tone, label, children }: { icon: GlyphName; tone: IconTone;
 export function SettingsDialog() {
   const open = useUi((s) => s.dialog === 'settings');
   const s = useSettings();
-  const fileRef = useRef<HTMLInputElement>(null);
   const close = (): void => useUi.getState().openDialog(null);
   const lockOn = open && lockEnabled();
-
-  const exportBackup = async (): Promise<void> => {
-    const backup = await repository.exportAll();
-    const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `cookyecat-notas-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    useUi.getState().toast(t.toast.exported);
-  };
-
-  const importBackup = async (file: File): Promise<void> => {
-    try {
-      const data = JSON.parse(await file.text()) as BackupFile;
-      await repository.importAll(data);
-      useUi.getState().toast(t.toast.imported);
-    } catch {
-      useUi.getState().toast(t.toast.importFailed);
-    }
-  };
 
   return (
     <Sheet open={open} onClose={close} title={t.settings.title} width={480}>
@@ -127,25 +105,7 @@ export function SettingsDialog() {
 
       <section className={styles.group}>
         <h3>{t.settings.data}</h3>
-        <div className={styles.actions}>
-          <Button icon="download" onClick={() => void exportBackup()}>
-            {t.settings.export}
-          </Button>
-          <Button icon="upload" onClick={() => fileRef.current?.click()}>
-            {t.settings.import}
-          </Button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void importBackup(f);
-              e.target.value = '';
-            }}
-          />
-        </div>
+        {open && <DataSettings />}
       </section>
 
       <p className={styles.about}>{fmt(t.settings.about, { version: __APP_VERSION__ })}</p>

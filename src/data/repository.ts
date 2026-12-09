@@ -37,7 +37,10 @@ export interface NotesRepository {
   putLabel(label: Label): Promise<void>;
   deleteLabel(id: string): Promise<void>;
   exportAll(): Promise<BackupFile>;
-  importAll(backup: BackupFile): Promise<void>;
+  /** Adds what the backup has and this device lacks (or has older). Returns how many notes were written. */
+  importAll(backup: BackupFile): Promise<number>;
+  /** How many notes are stored on this device. */
+  countNotes(): Promise<number>;
 }
 
 /** One record as exchanged with the sync server (before encryption). */
@@ -63,6 +66,10 @@ export interface SyncAdapter {
   applyRemote(changes: SyncChange[]): Promise<void>;
   /** Queues every existing record, e.g. when a device joins a sync space. */
   markAllChanged(): Promise<void>;
+  /** Local changes not uploaded yet. */
+  pendingCount(): Promise<number>;
+  /** True when this device holds nothing at all (fresh or wiped storage). */
+  isEmpty(): Promise<boolean>;
   onLocalChange(listener: () => void): () => void;
 }
 
@@ -324,6 +331,18 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
     });
   }
 
+  pendingCount(): Promise<number> {
+    return this.db.outbox.count();
+  }
+
+  async isEmpty(): Promise<boolean> {
+    return (await this.db.revs.count()) === 0 && (await this.db.notes.count()) === 0;
+  }
+
+  countNotes(): Promise<number> {
+    return this.db.notes.count();
+  }
+
   async exportAll(): Promise<BackupFile> {
     return this.db.transaction('r', [this.db.notes, this.db.labels, this.db.mediaParts], async () => ({
       app: 'cookyecatnotes' as const,
@@ -335,21 +354,41 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
     }));
   }
 
-  async importAll(backup: BackupFile): Promise<void> {
-    if (backup.app !== 'cookyecatnotes' || ![1, 2].includes(backup.version)) throw new Error('invalid-backup');
-    await this.tx(async () => {
-      const parts = backup.mediaParts ?? [];
+  async importAll(backup: BackupFile): Promise<number> {
+    if (backup.app !== 'cookyecatnotes' || ![1, 2].includes(backup.version) || !Array.isArray(backup.notes))
+      throw new Error('invalid-backup');
+    return this.tx(async () => {
+      // Photos and voice: only the pieces this device lacks (no re-upload of the rest).
+      const incoming = backup.mediaParts ?? [];
+      const haveParts = await this.db.mediaParts.bulkGet(incoming.map((p) => p.id));
+      const parts = incoming.filter((_, i) => !haveParts[i]);
       if (parts.length) await this.db.mediaParts.bulkPut(parts);
-      await this.db.labels.bulkPut(backup.labels);
+      // Labels: names are unique, so a label recreated since keeps its new id.
+      const existing = await this.db.labels.toArray();
+      const byName = new Map(existing.map((l) => [l.name, l.id]));
+      const byId = new Set(existing.map((l) => l.id));
+      const relabel = new Map<string, string>();
+      const labels = (backup.labels ?? []).filter((l) => {
+        if (byId.has(l.id)) return false;
+        const other = byName.get(l.name);
+        if (other) return void relabel.set(l.id, other), false;
+        byName.set(l.name, l.id);
+        return true;
+      });
+      if (labels.length) await this.db.labels.bulkPut(labels);
       // Restoring an old backup must never roll back notes edited since.
       const current = await this.db.notes.bulkGet(backup.notes.map((n) => n.id));
-      const notes = backup.notes.filter((n, i) => !current[i] || current[i]!.updatedAt < n.updatedAt);
+      const notes = backup.notes
+        .filter((n, i) => !current[i] || current[i]!.updatedAt < n.updatedAt)
+        .map((n) => (relabel.size ? { ...n, labels: n.labels.map((id) => relabel.get(id) ?? id) } : n));
       await this.db.notes.bulkPut(notes);
       await this.track([
         ...notes.map((n) => `n:${n.id}` as const),
-        ...backup.labels.map((l) => `l:${l.id}` as const),
+        ...labels.map((l) => `l:${l.id}` as const),
         ...parts.map((p) => `m:${p.id}` as const),
       ]);
+      return notes.length;
     });
   }
+
 }

@@ -1,6 +1,6 @@
 import type { AssetPart } from '@/core/media';
 import type { Label, Note } from '@/core/note';
-import type { SyncAdapter, SyncChange } from '@/data';
+import type { BackupFile, SyncAdapter, SyncChange } from '@/data';
 import type { SyncKey } from '@/data/db';
 import { useUi } from '@/features/shell/uiStore';
 import { t } from '@/i18n';
@@ -120,6 +120,10 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
         space = await deriveSpace(code);
         spaceCode = code;
       }
+      // Storage wiped under us (browser cleared site data, Safari evicted
+      // IndexedDB) but the cursor survived: start over, or the notes already
+      // on the server would never come back to this device.
+      if (useSync.getState().cursor > 0 && (await adapter.isEmpty())) useSync.getState().setCursor(0);
       if (useSync.getState().needsFullUpload) {
         // Joining: take what the other devices already have first, then offer
         // ours without making old copies look newer than theirs.
@@ -168,6 +172,66 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
     document.removeEventListener('visibilitychange', onVisible);
     window.removeEventListener('online', onVisible);
   };
+}
+
+// --- Daily server copies --------------------------------------------------
+
+export interface BackupStatus {
+  count: number;
+  last: string | null;
+  lastAt: number | null;
+}
+
+/** How many daily copies the server keeps and when the last one was taken (null = no answer). */
+export async function fetchBackupStatus(): Promise<BackupStatus | null> {
+  if (!API) return null;
+  try {
+    const res = await fetch(`${API}/backups`, { cache: 'no-store' });
+    return res.ok ? ((await res.json()) as BackupStatus) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Days (YYYY-MM-DD, newest first) whose server copy holds these notes. */
+export async function fetchBackupDays(): Promise<string[]> {
+  const { code } = useSync.getState();
+  if (!API || !code) return [];
+  const s = await deriveSpace(code);
+  const res = await fetch(`${API}/backups/${s.spaceId}`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`backups ${res.status}`);
+  return ((await res.json()) as { days: string[] }).days;
+}
+
+/**
+ * Reads that day's copy of the notes (decrypted here, as in a normal sync) in
+ * the same shape as an exported file, ready for importAll: notes deleted
+ * since come back, nothing newer is overwritten.
+ */
+export async function loadServerBackup(day: string): Promise<BackupFile> {
+  const { code } = useSync.getState();
+  if (!API || !code) throw new Error('no-sync');
+  const s = await deriveSpace(code);
+  const out: BackupFile = { app: 'cookyecatnotes', version: 2, exportedAt: Date.now(), notes: [], labels: [], mediaParts: [] };
+  let since = 0;
+  for (;;) {
+    const res = await fetch(`${API}/backups/${s.spaceId}/${day}?since=${since}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`backup ${res.status}`);
+    const page = (await res.json()) as { seq: number; more: boolean; items: WireItem[] };
+    for (const item of page.items) {
+      if (!item.blob) continue;
+      try {
+        const data = await open<Note & Label & AssetPart>(s.key, item.key, item.blob);
+        if (item.key.startsWith('n:')) out.notes.push(data);
+        else if (item.key.startsWith('l:')) out.labels.push(data);
+        else out.mediaParts!.push(data);
+      } catch {
+        console.warn('[backup] skipped undecryptable record', item.key);
+      }
+    }
+    if (!page.more || page.seq <= since) return out;
+    since = page.seq;
+  }
 }
 
 /** Link to join from another device. The code travels in the #hash, never to the server. */

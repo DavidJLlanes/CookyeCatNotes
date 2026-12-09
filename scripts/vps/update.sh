@@ -43,6 +43,21 @@ harden() {
   mkdir -p "$(dirname "$DROPIN")" && install -m 644 "$HARDEN" "$DROPIN" && systemctl daemon-reload && echo "changed"
 }
 
+DATA_DIR="/var/lib/cookyecat-push"
+# Copia de los datos (contraseña y notas cifradas) antes de tocar el servidor.
+# Las 5 últimas en $BACKUP_DIR/datos-*.tar.gz. Nunca se borra $DATA_DIR.
+backup_data() {
+  [ -d "$DATA_DIR" ] || return 0
+  mkdir -p "$BACKUP_DIR" && chmod 700 "$BACKUP_DIR"
+  tar -czf "$BACKUP_DIR/datos-$(date +%Y%m%d-%H%M%S).tar.gz" -C "$DATA_DIR" --exclude=./backups . \
+    && echo "✓ Copia de los datos en $BACKUP_DIR" || echo "! No pude copiar $DATA_DIR (sigo)"
+  ls -1t "$BACKUP_DIR"/datos-*.tar.gz 2>/dev/null | tail -n +6 | xargs -r rm -f
+  # Carpeta de las copias diarias que hace el propio servicio.
+  if id -u cookyecat >/dev/null 2>&1; then
+    mkdir -p /var/backups/cookyecat-push && chown cookyecat:cookyecat /var/backups/cookyecat-push && chmod 700 /var/backups/cookyecat-push
+  fi
+}
+
 if ! systemctl cat "$SERVICE" >/dev/null 2>&1; then
   echo "! El servicio $SERVICE no está instalado; solo se actualiza la web."
   echo "  Para instalarlo: curl -fsSL https://raw.githubusercontent.com/$REPO/main/server/install.sh | sudo bash"
@@ -50,6 +65,7 @@ elif [ "$(git_ rev-parse "$OLD:server")" = "$(git_ rev-parse "$NEW:server")" ] &
   echo "✓ Servidor sin cambios"
 else
   echo "→ Actualizando el servidor ($(git_ rev-parse --short "$OLD") → $(git_ rev-parse --short "$NEW"))"
+  backup_data
   install_deps
   harden >/dev/null || echo "! No pude aplicar el aislamiento del servicio; sigo sin él."
   systemctl restart "$SERVICE"

@@ -1,4 +1,4 @@
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
 /**
  * Repeating reminders ("every day at 9:00") are rolled forward with local
@@ -14,6 +14,12 @@ export const config = {
   /** Public path prefix the reverse proxy forwards, e.g. /notas-api. */
   basePath: (process.env.BASE_PATH ?? '/notas-api').replace(/\/$/, ''),
   dataDir: resolve(process.env.DATA_DIR ?? './data'),
+  /**
+   * Daily copies of the data. On the VPS BACKUP_DIR=/var/backups/cookyecat-push
+   * (outside DATA_DIR); if it can't be written, DATA_DIR/backups is used.
+   */
+  backupDirs: [process.env.BACKUP_DIR, join(resolve(process.env.DATA_DIR ?? './data'), 'backups')].filter(Boolean),
+  backupKeep: Number(process.env.BACKUP_KEEP ?? 14),
   /** Contact for push services (required by the VAPID spec). */
   subject: process.env.VAPID_SUBJECT ?? 'mailto:admin@djl.com.es',
   /** Allowed browser origin for CORS (only needed if the API is on another origin). */
