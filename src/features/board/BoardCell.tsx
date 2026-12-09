@@ -17,6 +17,12 @@ interface BoardCellProps {
   fixedHeight?: number;
   /** Stagger delay for the first appearance (seconds). */
   enterDelay?: number;
+  /**
+   * Part of the board's first appearance on launch. Cards then only fade and
+   * rise into place, at their real size: a scale pop on load reads as the card
+   * resizing itself (a glitch), not as an entrance.
+   */
+  launch?: boolean;
   dragging: boolean;
   /** This (dragged) card is hovering a merge target: it shrinks like a magnet pulls it. */
   merging?: boolean;
@@ -50,6 +56,7 @@ export function BoardCell(props: BoardCellProps) {
     isHeader,
     fixedHeight,
     enterDelay = 0,
+    launch = false,
     dragging,
     merging,
     mergeTarget,
@@ -383,8 +390,13 @@ export function BoardCell(props: BoardCellProps) {
         <motion.div
           className={styles.inner}
           variants={{
-            hidden: { scale: 0.86, y: 26 },
-            shown: { scale: 1, y: 0, transition: { ...spring.jelly, delay: enterDelay } },
+            // Section titles never scale: text that grows looks like a font glitch.
+            hidden: launch || isHeader ? { scale: 1, y: isHeader ? 0 : 14 } : { scale: 0.86, y: 26 },
+            shown: {
+              scale: 1,
+              y: 0,
+              transition: { ...(launch || isHeader ? spring.smooth : spring.jelly), delay: enterDelay },
+            },
             magnet: { scale: 1.06, y: 0, transition: spring.jelly },
             gone: () => {
               const kind = exitHints.get(cellKey);
