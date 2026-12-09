@@ -254,7 +254,8 @@ export function Board<T extends { id: string }>({
           const now = performance.now();
           firstItemsAt.current ??= now;
           const splashLeft = Math.max(0, 900 - now) / 1000;
-          const enterDelay = now - firstItemsAt.current < 500 ? splashLeft + Math.min(index, 14) * 0.045 : 0;
+          const launch = now - firstItemsAt.current < 500;
+          const enterDelay = launch ? splashLeft + Math.min(index, 14) * 0.045 : 0;
           return (
             <BoardCell
               key={r.key}
@@ -263,6 +264,7 @@ export function Board<T extends { id: string }>({
               isHeader={!!r.header}
               fixedHeight={mode === 'grid' && !r.header ? p.height : undefined}
               enterDelay={enterDelay}
+              launch={launch}
               swipe={r.header ? undefined : swipeFor?.(byId.get(r.key)!)}
               dragging={drag?.key === r.key}
               merging={drag?.key === r.key && Boolean(drag.merge)}

@@ -16,7 +16,15 @@ export function Splash() {
     // reflows from fallback to Fraunces/Jakarta in front of the user.
     // A 2 s cap keeps a slow font request from holding the app hostage.
     let alive = true;
-    const fonts = document.fonts?.ready ?? Promise.resolve();
+    // Ask for the faces the board uses explicitly: `fonts.ready` alone resolves
+    // early when nothing on the splash has requested them yet.
+    const fonts = document.fonts
+      ? Promise.all([
+          document.fonts.load('600 1em "Fraunces Variable"', 'Ab'),
+          document.fonts.load('400 1em "Plus Jakarta Sans Variable"', 'Ab'),
+          document.fonts.load('600 1em "Plus Jakarta Sans Variable"', 'Ab'),
+        ]).then(() => document.fonts.ready)
+      : Promise.resolve();
     void Promise.all([
       new Promise((r) => setTimeout(r, MIN_MS)),
       Promise.race([fonts, new Promise((r) => setTimeout(r, 2000))]),
