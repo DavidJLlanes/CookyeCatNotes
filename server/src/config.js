@@ -13,4 +13,6 @@ export const config = {
   allowOrigin: process.env.ALLOW_ORIGIN ?? 'https://djl.com.es',
   tickMs: Number(process.env.TICK_MS ?? 10_000),
   maxBodyBytes: 512 * 1024,
+  /** Keep below the reverse proxy limit (nginx default client_max_body_size is 1 MB). */
+  maxSyncBodyBytes: 1024 * 1024,
 };

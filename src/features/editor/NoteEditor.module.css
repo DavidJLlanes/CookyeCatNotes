@@ -193,8 +193,34 @@
 
 .prose :global(ul[data-type='taskList'] li[data-checked='true'] > div) {
   color: var(--text-3);
-  text-decoration: line-through;
   transition: color 0.3s;
+}
+
+/* Hand-drawn strike that draws itself across the task. */
+.prose :global(ul[data-type='taskList'] li[data-checked='true'] > div > p) {
+  width: fit-content;
+  background: var(--strike) repeat-y 0 0 / 100% 1lh;
+  animation: strike 0.45s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+@keyframes strike {
+  from { background-size: 0% 1lh; }
+  to { background-size: 100% 1lh; }
+}
+
+/* Live ink: each new letter soaks in. */
+.prose :global(.ink) {
+  animation: ink 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes ink {
+  from { opacity: 0; filter: blur(2.5px); color: var(--brand-2); }
+  45% { opacity: 1; }
+  to { opacity: 1; filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prose :global(.ink) { animation: none; }
 }
 
 .prose :global(ul[data-type='taskList'] input[type='checkbox']) {
@@ -336,3 +362,23 @@
 
 .menuItem:hover { background: color-mix(in oklab, var(--text) 6%, transparent); }
 .menuItem[data-danger] { color: var(--danger); }
+
+/* ---- Focus mode ---------------------------------------------------------- */
+.scrim { transition: backdrop-filter 0.6s var(--ease-out), -webkit-backdrop-filter 0.6s var(--ease-out); }
+.header,
+.dock,
+.meta,
+.chips { transition: opacity 0.5s var(--ease-out), filter 0.5s var(--ease-out); }
+.prose { transition: font-size 0.5s var(--ease-out), line-height 0.5s var(--ease-out); }
+
+.root[data-focus] .scrim {
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+.root[data-focus] .header,
+.root[data-focus] .meta,
+.root[data-focus] .chips { opacity: 0.18; filter: blur(0.5px); }
+.root[data-focus]:not([data-mobile]) .dock { opacity: 0.25; }
+.root[data-focus] .dock:hover,
+.root[data-focus] .header:hover { opacity: 1; filter: none; }
+.root[data-focus] .prose { font-size: 17.5px; line-height: 1.72; }

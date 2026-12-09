@@ -99,8 +99,8 @@ export function Button({ children, onClick, variant = 'soft', icon, type = 'butt
       whileTap={{ scale: 0.95 }}
       whileHover={{ y: -1 }}
       transition={spring.snappy}
-      onClick={() => {
-        feedback(variant === 'primary' ? 'pop' : 'tap');
+      onClick={(e) => {
+        feedback(variant === 'primary' ? 'pop' : 'tap', e.currentTarget);
         onClick?.();
       }}
     >

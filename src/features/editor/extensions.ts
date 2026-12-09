@@ -4,6 +4,7 @@ import { Placeholder } from '@tiptap/extensions';
 import StarterKit from '@tiptap/starter-kit';
 import Typography from '@tiptap/extension-typography';
 import type { Extensions } from '@tiptap/react';
+import { Ink } from './inkExtension';
 
 export function createExtensions(placeholder: string): Extensions {
   return [
@@ -22,5 +23,6 @@ export function createExtensions(placeholder: string): Extensions {
       openSingleQuote: '“',
       closeSingleQuote: '”',
     }),
+    Ink,
   ];
 }

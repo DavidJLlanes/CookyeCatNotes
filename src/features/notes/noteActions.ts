@@ -2,6 +2,7 @@ import { t } from '@/i18n';
 import { feedback } from '@/features/sound/feedback';
 import { useUi } from '@/features/shell/uiStore';
 import { hintExit } from '@/features/board/exitHints';
+import { docToText, mergeDocs } from '@/core/note';
 import { useNotes } from './notesStore';
 
 /**
@@ -64,6 +65,27 @@ export const noteActions = {
     hintExit(id, 'trash');
     useNotes.getState().deleteForever([id]);
     useUi.getState().toast(t.toast.deleted);
+  },
+
+  /** Dropping one note onto another: the target absorbs it, the source goes to the trash. */
+  merge(sourceId: string, targetId: string): void {
+    const store = useNotes.getState();
+    const source = store.notes[sourceId];
+    const target = store.notes[targetId];
+    if (!source || !target || source.locked || target.locked) return;
+    const before = { doc: target.doc, text: target.text, labels: target.labels };
+    const doc = mergeDocs(target.doc, source.title, source.doc);
+    feedback('drop');
+    hintExit(sourceId, 'merge');
+    store.update(targetId, { doc, text: docToText(doc), labels: [...new Set([...target.labels, ...source.labels])] });
+    store.trash(sourceId);
+    useUi.getState().toast(t.merge.done, {
+      label: t.toast.undo,
+      run: () => {
+        useNotes.getState().update(targetId, before);
+        useNotes.getState().restore(sourceId);
+      },
+    });
   },
 
   emptyTrash(): void {

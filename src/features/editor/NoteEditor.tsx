@@ -17,6 +17,7 @@ import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
 import { burst } from '@/ui/burst';
 import { Sheet } from '@/ui/Sheet';
+import { usePrivacy, useUnlocked } from '@/features/privacy/privacyStore';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { ColorPicker } from './ColorPicker';
 import { createExtensions } from './extensions';
@@ -28,7 +29,24 @@ type Panel = 'color' | 'reminder' | 'labels' | 'more' | null;
 
 export function NoteEditorHost() {
   const state = useUi((s) => s.editor);
-  return state ? <NoteEditor key={state.noteId} noteId={state.noteId} origin={state.origin} isNew={state.isNew} /> : null;
+  const locked = useNotes((s) => (state ? Boolean(s.notes[state.noteId]?.locked) : false));
+  const unlocked = useUnlocked();
+  const needsUnlock = Boolean(state) && locked && !unlocked;
+
+  // Private note: ask Face ID / fingerprint first; give up closes the request.
+  useEffect(() => {
+    if (!needsUnlock) return;
+    let alive = true;
+    void usePrivacy.getState().unlock().then((ok) => {
+      if (alive && !ok) useUi.getState().closeEditor();
+    });
+    return () => {
+      alive = false;
+    };
+  }, [needsUnlock, state?.noteId]);
+
+  if (!state || needsUnlock) return null;
+  return <NoteEditor key={state.noteId} noteId={state.noteId} origin={state.origin} isNew={state.isNew} />;
 }
 
 function cardRect(noteId: string): OriginRect | null {
@@ -258,6 +276,23 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     if (reminder) useUi.getState().toast(reminderSetMessage(reminder.at));
   };
 
+  // Focus mode: while you type, everything but the words steps back.
+  const [focusMode, setFocusMode] = useState(false);
+  const moveFrom = useRef<{ x: number; y: number } | null>(null);
+  const onFocusKey = (e: React.KeyboardEvent): void => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Escape' || e.key === 'Tab') return;
+    if (!(e.target as HTMLElement).closest('.ProseMirror, textarea')) return;
+    if (!focusMode) {
+      moveFrom.current = null;
+      setFocusMode(true);
+    }
+  };
+  const exitFocusOnMove = (e: React.PointerEvent): void => {
+    if (!focusMode || e.pointerType !== 'mouse') return;
+    moveFrom.current ??= { x: e.clientX, y: e.clientY };
+    if (Math.hypot(e.clientX - moveFrom.current.x, e.clientY - moveFrom.current.y) > 24) setFocusMode(false);
+  };
+
   const afterLeave = (fn: () => void) => () => {
     setPanel(null);
     fn();
@@ -272,6 +307,12 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     <div
       className={styles.root}
       data-mobile={mobile || undefined}
+      data-focus={focusMode || undefined}
+      onKeyDownCapture={onFocusKey}
+      onPointerMove={exitFocusOnMove}
+      onPointerDownCapture={(e) => {
+        if (!(e.target as HTMLElement).closest('.ProseMirror, textarea')) setFocusMode(false);
+      }}
       style={{ ['--note-bg' as string]: `var(--note-${note.color})` }}
     >
       <motion.div className={styles.scrim} style={{ opacity: scrim }} onClick={close} />
@@ -437,6 +478,24 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
             }}
           >
             <Icon name="copy" /> {t.note.duplicate}
+          </button>
+          <button
+            type="button"
+            className={styles.menuItem}
+            onClick={() => {
+              const makePrivate = !note.locked;
+              const apply = (): void => {
+                feedback('toggle');
+                store.update(noteId, { locked: makePrivate }, { touch: false });
+                setPanel(null);
+                useUi.getState().toast(makePrivate ? t.privacy.nowPrivate : t.privacy.nowPublic);
+              };
+              // Making a note private sets up / checks Face ID first, so it can be opened again.
+              if (makePrivate) void usePrivacy.getState().unlock().then((ok) => ok && apply());
+              else apply();
+            }}
+          >
+            <Icon name={note.locked ? 'lockOpen' : 'lock'} /> {note.locked ? t.privacy.unlock : t.privacy.lock}
           </button>
           <button type="button" className={styles.menuItem} data-danger onClick={afterLeave(() => noteActions.trash(noteId))}>
             <Icon name="trash" /> {t.note.trash}

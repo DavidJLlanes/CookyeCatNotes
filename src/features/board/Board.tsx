@@ -1,5 +1,6 @@
 import { AnimatePresence } from 'motion/react';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { feedback } from '@/features/sound/feedback';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { BoardCell } from './BoardCell';
 import type { SwipeActions } from './swipe';
@@ -22,18 +23,26 @@ interface BoardProps<T extends { id: string }> {
   onReorder(groupKey: string, ids: string[]): void;
   /** Touch swipe actions for an item, if any. */
   swipeFor?(item: T): SwipeActions | undefined;
+  /** Enables drop-onto-card merging. */
+  onMerge?(sourceId: string, targetId: string): void;
 }
+
+/** Time a dragged card must rest on another's centre before they "magnet" together. */
+const MERGE_DWELL_MS = 420;
+/** Short grace so passing over an edge on the way to the centre doesn't reorder. */
+const REORDER_DWELL_MS = 180;
 
 const HEADER_PREFIX = '§';
 
-export function Board<T extends { id: string }>({ groups, mode, renderItem, renderHeader, onOpen, onReorder, swipeFor }: BoardProps<T>) {
+export function Board<T extends { id: string }>({ groups, mode, renderItem, renderHeader, onOpen, onReorder, swipeFor, onMerge }: BoardProps<T>) {
   const mobile = useIsMobile();
   const containerRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [heights, setHeights] = useState<Map<string, number>>(() => new Map());
   const firstItemsAt = useRef<number | null>(null);
-  const [drag, setDrag] = useState<{ key: string; group: string; order: string[] } | null>(null);
+  const [drag, setDrag] = useState<{ key: string; group: string; order: string[]; merge: string | null } | null>(null);
+  const pendingRef = useRef<{ target: string; kind: 'merge' | 'reorder'; timer: number } | null>(null);
 
   const options: LayoutOptions = useMemo(
     () => ({
@@ -128,29 +137,72 @@ export function Board<T extends { id: string }>({ groups, mode, renderItem, rend
       const row = flat.find((r) => r.key === key);
       const group = groups.find((g) => g.key === row?.group);
       if (!row || !group?.reorderable) return false;
-      setDrag({ key, group: group.key, order: group.items.map((i) => i.id) });
+      setDrag({ key, group: group.key, order: group.items.map((i) => i.id), merge: null });
       return true;
     },
     [flat, groups],
   );
 
-  const moveDrag = useCallback((localX: number, localY: number) => {
-    const d = dragRef.current;
-    if (!d) return;
-    const target = hitTest(layoutRef.current.placements, d.order, localX, localY);
-    if (target && target !== d.key) {
-      const order = moveKey(d.order, d.key, target);
-      if (order.join() !== d.order.join()) setDrag({ ...d, order });
-    }
-  }, []);
+  const clearPending = (): void => {
+    if (pendingRef.current) window.clearTimeout(pendingRef.current.timer);
+    pendingRef.current = null;
+  };
+
+  const canMerge = Boolean(onMerge);
+  const moveDrag = useCallback(
+    (localX: number, localY: number) => {
+      const d = dragRef.current;
+      if (!d) return;
+      const target = hitTest(layoutRef.current.placements, d.order, localX, localY);
+      if (!target || target === d.key) {
+        clearPending();
+        if (d.merge) setDrag({ ...d, merge: null });
+        return;
+      }
+      const reorder = (cur: NonNullable<typeof d>): void => {
+        const order = moveKey(cur.order, cur.key, target);
+        if (order.join() !== cur.order.join() || cur.merge) setDrag({ ...cur, order, merge: null });
+      };
+      if (!canMerge) return reorder(d);
+
+      // Centre of a card = merge (after a short rest); edges = reorder.
+      const p = layoutRef.current.placements.get(target);
+      const fx = p ? (localX - p.x) / p.width : 0;
+      const fy = p ? (localY - p.y) / p.height : 0;
+      const kind = fx > 0.22 && fx < 0.78 && fy > 0.18 && fy < 0.82 ? 'merge' : 'reorder';
+      if (d.merge === target && kind === 'merge') return;
+      if (d.merge && (d.merge !== target || kind !== 'merge')) setDrag({ ...d, merge: null });
+      if (pendingRef.current?.target === target && pendingRef.current.kind === kind) return;
+      clearPending();
+      pendingRef.current = {
+        target,
+        kind,
+        timer: window.setTimeout(
+          () => {
+            pendingRef.current = null;
+            const cur = dragRef.current;
+            if (!cur) return;
+            if (kind === 'merge') {
+              setDrag({ ...cur, merge: target });
+              feedback('pick');
+            } else reorder(cur);
+          },
+          kind === 'merge' ? MERGE_DWELL_MS : REORDER_DWELL_MS,
+        ),
+      };
+    },
+    [canMerge],
+  );
 
   const endDrag = useCallback(() => {
     const d = dragRef.current;
+    clearPending();
     if (!d) return;
     setDrag(null);
+    if (d.merge && onMerge) return onMerge(d.key, d.merge);
     const original = groups.find((g) => g.key === d.group)?.items.map((i) => i.id).join();
     if (original !== d.order.join()) onReorder(d.group, d.order);
-  }, [groups, onReorder]);
+  }, [groups, onReorder, onMerge]);
 
   return (
     <div ref={containerRef} className={styles.board} style={{ height: layout.height }}>
@@ -180,6 +232,8 @@ export function Board<T extends { id: string }>({ groups, mode, renderItem, rend
             enterDelay={enterDelay}
             swipe={r.header ? undefined : swipeFor?.(byId.get(r.key)!)}
             dragging={drag?.key === r.key}
+            merging={drag?.key === r.key && Boolean(drag.merge)}
+            mergeTarget={drag?.merge === r.key}
             draggable={!r.header && !!groups.find((g) => g.key === r.group)?.reorderable}
             containerRef={containerRef}
             onMeasure={commitHeights}

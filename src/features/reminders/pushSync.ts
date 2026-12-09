@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { isReminderPending } from '@/core/reminder';
 import { useNotes } from '@/features/notes/notesStore';
 import { PERMISSION_GRANTED_EVENT } from './notifications';
@@ -42,7 +43,7 @@ async function sync(): Promise<void> {
       at: n.reminder!.at,
       repeat: n.reminder!.repeat,
       title: n.title,
-      body: n.text.slice(0, 180),
+      body: n.locked ? t.privacy.locked : n.text.slice(0, 180),
     }));
   await fetch(`${API}/reminders`, {
     method: 'PUT',

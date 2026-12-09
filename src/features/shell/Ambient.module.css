@@ -57,3 +57,9 @@
 @media (prefers-reduced-motion: reduce) {
   .blobA, .blobB { animation: none; }
 }
+
+/* Where the light comes from: -1 = left, 1 = right; --sun-len = shadow length. */
+:global(:root[data-daypart='morning']) { --sun-x: -1; --sun-len: 1.15; }
+:global(:root[data-daypart='afternoon']) { --sun-x: 0.4; --sun-len: 0.85; }
+:global(:root[data-daypart='evening']) { --sun-x: 1; --sun-len: 1.35; }
+:global(:root[data-daypart='night']) { --sun-x: 0; --sun-len: 0.7; }

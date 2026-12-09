@@ -16,7 +16,8 @@ interface CookieCatProps {
 
 /**
  * The living mascot: blinks at random, flicks an ear now and then and hops
- * happily when tapped. Same artwork as the app icon (cookie-cat.svg).
+ * happily when tapped. An illustration of David's ginger-and-white exotic
+ * shorthair; same artwork as the app icon (cookie-cat.svg).
  */
 export function CookieCat({ size = 120, scene = 'idle', interactive = true, float = true }: CookieCatProps) {
   const raw = useId().replace(/:/g, '');
@@ -71,87 +72,113 @@ export function CookieCat({ size = 120, scene = 'idle', interactive = true, floa
     >
       <motion.svg viewBox="0 0 512 512" width={size} height={size} animate={body} style={{ originY: 1, overflow: 'visible' }} aria-hidden="true">
         <defs>
-          <linearGradient id={id('dough')} x1="120" y1="90" x2="390" y2="450" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#F7C277" />
-            <stop offset="0.55" stopColor="#E39445" />
-            <stop offset="1" stopColor="#B8652A" />
+          <linearGradient id={id('fur')} x1="256" y1="120" x2="256" y2="460" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#FFFFFF" />
+            <stop offset="1" stopColor="#F1E4D8" />
           </linearGradient>
-          <radialGradient id={id('shine')} cx="200" cy="210" r="190" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#FFF3D6" stopOpacity="0.85" />
-            <stop offset="0.45" stopColor="#FFE2B0" stopOpacity="0.25" />
-            <stop offset="1" stopColor="#FFE2B0" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id={id('rim')} cx="256" cy="250" r="235" gradientUnits="userSpaceOnUse">
-            <stop offset="0.62" stopColor="#7A3C12" stopOpacity="0" />
-            <stop offset="1" stopColor="#7A3C12" stopOpacity="0.35" />
-          </radialGradient>
-          <linearGradient id={id('chip')} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#6E3F22" />
-            <stop offset="1" stopColor="#3E2112" />
+          <linearGradient id={id('ginger')} x1="150" y1="100" x2="360" y2="360" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#F4A75A" />
+            <stop offset="0.6" stopColor="#E3893A" />
+            <stop offset="1" stopColor="#C96E26" />
           </linearGradient>
+          <radialGradient id={id('iris')} cx="0.45" cy="0.38" r="0.62">
+            <stop offset="0" stopColor="#FFD57A" />
+            <stop offset="0.55" stopColor="#F0A43A" />
+            <stop offset="1" stopColor="#B96A1C" />
+          </radialGradient>
+          <radialGradient id={id('shine')} cx="196" cy="190" r="200" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={id('rim')} cx="256" cy="270" r="215" gradientUnits="userSpaceOnUse">
+            <stop offset="0.7" stopColor="#7A4A22" stopOpacity="0" />
+            <stop offset="1" stopColor="#7A4A22" stopOpacity="0.22" />
+          </radialGradient>
           <clipPath id={id('head')}>
-            <circle cx="256" cy="292" r="166" />
+            <ellipse cx="256" cy="290" rx="182" ry="160" />
           </clipPath>
           <filter id={id('drop')} x="-20%" y="-20%" width="140%" height="150%">
-            <feDropShadow dx="0" dy="14" stdDeviation="14" floodColor="#6B300A" floodOpacity="0.3" />
+            <feDropShadow dx="0" dy="14" stdDeviation="14" floodColor="#7A3E10" floodOpacity="0.28" />
           </filter>
         </defs>
 
         <g filter={`url(#${id('drop')})`}>
-          <motion.g animate={leftEar} style={{ originX: '183px', originY: '190px' }}>
-            <path d="M128 214 L150 92 L238 158 Z" fill={`url(#${id('dough')})`} stroke={`url(#${id('dough')})`} strokeWidth="34" strokeLinejoin="round" />
-            <path d="M160 180 L168 128 L208 158 Z" fill="#F9D29A" opacity="0.75" />
+          {/* Small, rounded ears set wide, like an exotic shorthair's */}
+          <motion.g animate={leftEar} style={{ originX: '150px', originY: '200px' }}>
+            <path d="M100 222 L122 128 L204 168 Z" fill={`url(#${id('ginger')})`} stroke={`url(#${id('ginger')})`} strokeWidth="44" strokeLinejoin="round" />
+            <path d="M128 196 L136 146 L180 170 Z" fill="#F6B9AE" stroke="#F6B9AE" strokeWidth="14" strokeLinejoin="round" />
+            <path d="M140 190 l8 -20 M148 194 l12 -16" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.9" />
           </motion.g>
-          <motion.g animate={rightEar} style={{ originX: '329px', originY: '190px' }}>
-            <path d="M384 214 L362 92 L274 158 Z" fill={`url(#${id('dough')})`} stroke={`url(#${id('dough')})`} strokeWidth="34" strokeLinejoin="round" />
-            <path d="M352 180 L344 128 L304 158 Z" fill="#F9D29A" opacity="0.75" />
+          <motion.g animate={rightEar} style={{ originX: '362px', originY: '200px' }}>
+            <path d="M412 222 L390 128 L308 168 Z" fill={`url(#${id('ginger')})`} stroke={`url(#${id('ginger')})`} strokeWidth="44" strokeLinejoin="round" />
+            <path d="M384 196 L376 146 L332 170 Z" fill="#F6B9AE" stroke="#F6B9AE" strokeWidth="14" strokeLinejoin="round" />
+            <path d="M372 190 l-8 -20 M364 194 l-12 -16" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.9" />
           </motion.g>
-          <circle cx="256" cy="292" r="166" fill={`url(#${id('dough')})`} />
+          <ellipse cx="256" cy="290" rx="182" ry="160" fill={`url(#${id('fur')})`} />
           <g clipPath={`url(#${id('head')})`}>
+            {/* Ginger cap with the white blaze down the forehead */}
+            <path
+              fill={`url(#${id('ginger')})`}
+              d="M40 120 H472 V352 C440 346 404 340 372 330 C346 322 326 306 312 286 C298 266 284 240 274 210 C268 190 264 176 256 168 C248 176 244 190 238 210 C228 240 214 266 200 286 C186 306 166 322 140 330 C108 340 72 346 40 352 Z"
+            />
+            <g fill="none" stroke="#C96E26" strokeWidth="9" strokeLinecap="round" opacity="0.55">
+              <path d="M214 150 q-8 22 -2 44 M188 160 q-12 22 -8 46 M298 150 q8 22 2 44 M324 160 q12 22 8 46" />
+            </g>
             <rect width="512" height="512" fill={`url(#${id('shine')})`} />
             <rect width="512" height="512" fill={`url(#${id('rim')})`} />
           </g>
         </g>
 
-        <g fill={`url(#${id('chip')})`}>
-          <path d="M244 196c8-8 22-6 25 4s-5 18-15 18-16-12-10-22z" />
-          <path d="M150 262c6-6 18-4 20 4s-5 13-13 12-12-9-7-16z" />
-          <path d="M346 258c8-5 19 0 19 9s-9 14-17 11-9-15-2-20z" />
-          <path d="M190 378c6-12 24-12 30-2s-2 24-16 24-20-10-14-22z" />
-          <path d="M306 384c10-8 26-4 28 8s-10 20-22 18-14-18-6-26z" />
-          <path d="M250 412c6-6 18-4 20 4s-6 14-14 13-12-10-6-17z" />
-        </g>
-
         {scene === 'sleep' && !happy ? (
-          <g fill="none" stroke="#4A2614" strokeWidth="10" strokeLinecap="round">
-            <path d="M198 292 q16 14 32 0" />
-            <path d="M282 292 q16 14 32 0" />
+          <g fill="none" stroke="#6A3812" strokeWidth="9" strokeLinecap="round">
+            <path d="M162 292 q28 18 56 0" />
+            <path d="M294 292 q28 18 56 0" />
           </g>
         ) : happy || scene === 'clean' ? (
-          <g fill="none" stroke="#4A2614" strokeWidth="11" strokeLinecap="round">
-            <path d="M196 300 q18 -20 36 0" />
-            <path d="M280 300 q18 -20 36 0" />
+          <g fill="none" stroke="#6A3812" strokeWidth="10" strokeLinecap="round">
+            <path d="M164 296 q26 -30 52 0" />
+            <path d="M296 296 q26 -30 52 0" />
           </g>
         ) : (
-          <motion.g animate={eyes} style={{ originY: '294px' }}>
-            <ellipse cx="214" cy="294" rx="15" ry="19" fill="#3A1D0E" />
-            <ellipse cx="298" cy="294" rx="15" ry="19" fill="#3A1D0E" />
-            <circle cx="219" cy="287" r="5.5" fill="#fff" />
-            <circle cx="303" cy="287" r="5.5" fill="#fff" />
+          <motion.g animate={eyes} style={{ originY: '286px' }}>
+            <circle cx="190" cy="286" r="38" fill="#6A3812" />
+            <circle cx="322" cy="286" r="38" fill="#6A3812" />
+            <circle cx="190" cy="286" r="34" fill={`url(#${id('iris')})`} />
+            <circle cx="322" cy="286" r="34" fill={`url(#${id('iris')})`} />
+            <ellipse cx="192" cy="289" rx="14" ry="20" fill="#1E1008" />
+            <ellipse cx="320" cy="289" rx="14" ry="20" fill="#1E1008" />
+            <circle cx="202" cy="274" r="9" fill="#fff" />
+            <circle cx="332" cy="274" r="9" fill="#fff" />
+            <circle cx="180" cy="300" r="4" fill="#fff" opacity="0.7" />
+            <circle cx="312" cy="300" r="4" fill="#fff" opacity="0.7" />
           </motion.g>
         )}
-        <path d="M244 326 h24 l-12 12 z" fill="#F07A88" stroke="#F07A88" strokeWidth="6" strokeLinejoin="round" />
-        <path d="M238 346 q9 12 18 0 q9 12 18 0" fill="none" stroke="#4A2614" strokeWidth="9" strokeLinecap="round" />
-        <g fill="#FF8FA0" opacity="0.55">
-          <ellipse cx="178" cy="336" rx="20" ry="12" />
-          <ellipse cx="334" cy="336" rx="20" ry="12" />
+
+        {/* Flat face: little nose high between the eyes, puffy muzzle */}
+        <ellipse cx="232" cy="346" rx="28" ry="22" fill="#fff" />
+        <ellipse cx="280" cy="346" rx="28" ry="22" fill="#fff" />
+        <ellipse cx="256" cy="372" rx="22" ry="9" fill="#EBD9CC" opacity="0.6" />
+        <path d="M242 316 q14 -6 28 0 q2 8 -14 16 q-16 -8 -14 -16z" fill="#EFA2A8" stroke="#D9878F" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M256 332 v12 M238 350 q9 8 18 -6 q9 14 18 6" fill="none" stroke="#9A6A55" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+        <g fill="#FF9FA8" opacity="0.4">
+          <ellipse cx="150" cy="350" rx="24" ry="13" />
+          <ellipse cx="362" cy="350" rx="24" ry="13" />
         </g>
-        <g stroke="#FFF1DC" strokeWidth="5" strokeLinecap="round" opacity="0.85">
-          <path d="M140 318 l-42 -8" />
-          <path d="M142 340 l-40 6" />
-          <path d="M372 318 l42 -8" />
-          <path d="M370 340 l40 6" />
+        <g fill="#C9A898">
+          <circle cx="222" cy="340" r="2.6" />
+          <circle cx="214" cy="350" r="2.6" />
+          <circle cx="226" cy="354" r="2.6" />
+          <circle cx="290" cy="340" r="2.6" />
+          <circle cx="298" cy="350" r="2.6" />
+          <circle cx="286" cy="354" r="2.6" />
         </g>
+        <path
+          d="M200 344 q-56 -12 -114 -6 M202 354 q-56 0 -110 14 M312 344 q56 -12 114 -6 M310 354 q56 0 110 14"
+          stroke="#D7C7BC"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          fill="none"
+        />
         <SceneProps scene={scene} />
       </motion.svg>
     </motion.div>

@@ -1,0 +1,28 @@
+.badge {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: color 0.3s;
+}
+.badge[data-status='synced'] { color: color-mix(in oklab, #3aa6d8 70%, var(--text-2)); }
+.badge[data-status='offline'],
+.badge[data-status='error'] { color: var(--text-3); }
+.mini {
+  position: absolute;
+  right: 14%;
+  bottom: 16%;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
+  color: var(--brand-2);
+}
+.mini[data-ok] { background: #2fb37a; color: #fff; }

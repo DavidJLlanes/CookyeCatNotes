@@ -47,7 +47,7 @@ export function noteUrl(noteId: string): string {
 export async function showReminderNotification(note: Note): Promise<void> {
   if (notificationStatus() !== 'granted') return;
   const title = note.title.trim() || t.reminder.title;
-  const body = note.text.trim().slice(0, 180) || t.reminder.notificationFallbackBody;
+  const body = (note.locked ? t.privacy.locked : note.text.trim().slice(0, 180)) || t.reminder.notificationFallbackBody;
   const options: NotificationOptions & { actions?: { action: string; title: string }[]; vibrate?: number[]; renotify?: boolean } = {
     body,
     tag: `reminder-${note.id}`,

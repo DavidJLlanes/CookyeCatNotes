@@ -1,6 +1,6 @@
 import { liveQuery } from 'dexie';
 import type { Label, Note } from '@/core/note';
-import { NotesDatabase } from './db';
+import { NotesDatabase, type SyncKey } from './db';
 
 export interface Snapshot {
   notes: Note[];
@@ -27,8 +27,54 @@ export interface NotesRepository {
   importAll(backup: BackupFile): Promise<void>;
 }
 
-export class DexieNotesRepository implements NotesRepository {
+/** One record as exchanged with the sync server (before encryption). */
+export interface SyncChange {
+  key: SyncKey;
+  rev: number;
+  /** Current record, or null when deleted. */
+  data: Note | Label | null;
+}
+
+/**
+ * Change feed used by the sync engine. Local writes are recorded in an
+ * outbox in the same transaction, so nothing is lost if the app closes.
+ */
+export interface SyncAdapter {
+  pendingChanges(limit: number): Promise<SyncChange[]>;
+  /** Removes outbox entries that were uploaded (unless rewritten meanwhile). */
+  ackChanges(changes: Pick<SyncChange, 'key' | 'rev'>[]): Promise<void>;
+  /** Applies server changes; stale ones (older than what we know) are skipped. */
+  applyRemote(changes: SyncChange[]): Promise<void>;
+  /** Queues every existing record, e.g. when a device joins a sync space. */
+  markAllChanged(): Promise<void>;
+  onLocalChange(listener: () => void): () => void;
+}
+
+export class DexieNotesRepository implements NotesRepository, SyncAdapter {
+  private readonly listeners = new Set<() => void>();
+
   constructor(private readonly db: NotesDatabase = new NotesDatabase()) {}
+
+  /** Records local changes; must run inside a transaction that includes outbox + revs. */
+  private async track(keys: SyncKey[]): Promise<void> {
+    if (!keys.length) return;
+    const known = await this.db.revs.bulkGet(keys);
+    const now = Date.now();
+    const entries = keys.map((key, i) => ({ key, rev: Math.max(now, (known[i]?.rev ?? 0) + 1) }));
+    await this.db.revs.bulkPut(entries);
+    await this.db.outbox.bulkPut(entries);
+  }
+
+  private changed(): void {
+    queueMicrotask(() => this.listeners.forEach((l) => l()));
+  }
+
+  private tx<T>(fn: () => Promise<T>): Promise<T> {
+    return this.db.transaction('rw', [this.db.notes, this.db.labels, this.db.outbox, this.db.revs], fn).then((r) => {
+      this.changed();
+      return r;
+    });
+  }
 
   subscribe(listener: (snapshot: Snapshot) => void): () => void {
     const sub = liveQuery(async () => ({
@@ -38,29 +84,93 @@ export class DexieNotesRepository implements NotesRepository {
     return () => sub.unsubscribe();
   }
 
-  async putNotes(notes: Note[]): Promise<void> {
-    await this.db.notes.bulkPut(notes);
+  putNotes(notes: Note[]): Promise<void> {
+    return this.tx(async () => {
+      await this.db.notes.bulkPut(notes);
+      await this.track(notes.map((n) => `n:${n.id}` as const));
+    });
   }
 
-  async deleteNotes(ids: string[]): Promise<void> {
-    await this.db.notes.bulkDelete(ids);
+  deleteNotes(ids: string[]): Promise<void> {
+    return this.tx(async () => {
+      await this.db.notes.bulkDelete(ids);
+      await this.track(ids.map((id) => `n:${id}` as const));
+    });
   }
 
-  async putLabel(label: Label): Promise<void> {
-    await this.db.labels.put(label);
+  putLabel(label: Label): Promise<void> {
+    return this.tx(async () => {
+      await this.db.labels.put(label);
+      await this.track([`l:${label.id}`]);
+    });
   }
 
-  async deleteLabel(id: string): Promise<void> {
-    await this.db.transaction('rw', this.db.notes, this.db.labels, async () => {
+  deleteLabel(id: string): Promise<void> {
+    return this.tx(async () => {
       await this.db.labels.delete(id);
+      const touched: SyncKey[] = [];
       await this.db.notes
         .where('labels')
         .equals(id)
         .modify((n) => {
           n.labels = n.labels.filter((l) => l !== id);
+          touched.push(`n:${n.id}`);
         });
+      await this.track([`l:${id}`, ...touched]);
     });
   }
+
+  // --- SyncAdapter -------------------------------------------------------
+
+  onLocalChange(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  async pendingChanges(limit: number): Promise<SyncChange[]> {
+    const entries = await this.db.outbox.limit(limit).toArray();
+    return Promise.all(
+      entries.map(async ({ key, rev }) => {
+        const id = key.slice(2);
+        const data = key.startsWith('n:') ? await this.db.notes.get(id) : await this.db.labels.get(id);
+        return { key, rev, data: data ?? null };
+      }),
+    );
+  }
+
+  async ackChanges(changes: Pick<SyncChange, 'key' | 'rev'>[]): Promise<void> {
+    await this.db.transaction('rw', this.db.outbox, async () => {
+      const current = await this.db.outbox.bulkGet(changes.map((c) => c.key));
+      const done = changes.filter((c, i) => current[i]?.rev === c.rev).map((c) => c.key);
+      await this.db.outbox.bulkDelete(done);
+    });
+  }
+
+  async applyRemote(changes: SyncChange[]): Promise<void> {
+    if (!changes.length) return;
+    await this.db.transaction('rw', [this.db.notes, this.db.labels, this.db.outbox, this.db.revs], async () => {
+      const known = await this.db.revs.bulkGet(changes.map((c) => c.key));
+      const fresh = changes.filter((c, i) => c.rev > (known[i]?.rev ?? 0));
+      if (!fresh.length) return;
+      for (const c of fresh) {
+        const id = c.key.slice(2);
+        const table = c.key.startsWith('n:') ? this.db.notes : this.db.labels;
+        if (c.data) await (table as typeof this.db.notes).put(c.data as Note);
+        else await table.delete(id);
+      }
+      await this.db.revs.bulkPut(fresh.map(({ key, rev }) => ({ key, rev })));
+      // A remote revision newer than our pending one wins: drop the stale upload.
+      await this.db.outbox.bulkDelete(fresh.map((c) => c.key));
+    });
+  }
+
+  async markAllChanged(): Promise<void> {
+    await this.tx(async () => {
+      const [notes, labels] = await Promise.all([this.db.notes.toCollection().primaryKeys(), this.db.labels.toCollection().primaryKeys()]);
+      await this.track([...notes.map((id) => `n:${id}` as const), ...labels.map((id) => `l:${id}` as const)]);
+    });
+  }
+
 
   async exportAll(): Promise<BackupFile> {
     const [notes, labels] = await Promise.all([this.db.notes.toArray(), this.db.labels.toArray()]);
@@ -69,9 +179,10 @@ export class DexieNotesRepository implements NotesRepository {
 
   async importAll(backup: BackupFile): Promise<void> {
     if (backup.app !== 'cookyecatnotes' || backup.version !== 1) throw new Error('invalid-backup');
-    await this.db.transaction('rw', this.db.notes, this.db.labels, async () => {
+    await this.tx(async () => {
       await this.db.labels.bulkPut(backup.labels);
       await this.db.notes.bulkPut(backup.notes);
+      await this.track([...backup.notes.map((n) => `n:${n.id}` as const), ...backup.labels.map((l) => `l:${l.id}` as const)]);
     });
   }
 }

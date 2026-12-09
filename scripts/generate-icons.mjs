@@ -45,7 +45,7 @@ render(icon({ rounded: true, scale: 0.9 }), 64, 'favicon-64.png');
 // Monochrome silhouette for the Android status-bar badge.
 const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <g fill="#fff" stroke="#fff" stroke-width="34" stroke-linejoin="round">
-    <path d="M128 214 L150 92 L238 158 Z"/><path d="M384 214 L362 92 L274 158 Z"/><circle cx="256" cy="292" r="150"/>
+    <path d="M100 222 L122 128 L204 168 Z"/><path d="M412 222 L390 128 L308 168 Z"/><ellipse cx="256" cy="290" rx="170" ry="148"/>
   </g></svg>`;
 render(badge, 96, 'badge-96.png');
 

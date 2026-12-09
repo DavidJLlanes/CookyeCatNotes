@@ -5,6 +5,8 @@ import type { LayoutMode } from '@/features/board/layout';
 import { formatRelative, formatWhen, t } from '@/i18n';
 import { IconButton } from '@/ui/IconButton';
 import { Icon } from '@/ui/icons/Icon';
+import { LockedPreview } from '@/features/privacy/LockedPreview';
+import { useUnlocked } from '@/features/privacy/privacyStore';
 import { noteActions } from './noteActions';
 import { Highlight, RichPreview } from './RichPreview';
 import styles from './NoteCard.module.css';
@@ -27,7 +29,9 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
   const noteLabels = labels.filter((l) => note.labels.includes(l.id));
   const trashed = note.trashedAt !== null;
   const hasBody = Boolean(note.text) || Boolean(note.doc.content?.some((n) => n.type === 'taskList'));
-  const overflow = useOverflow(hasBody);
+  const unlocked = useUnlocked();
+  const hidden = Boolean(note.locked) && !unlocked;
+  const overflow = useOverflow(hasBody && !hidden);
 
   return (
     <article
@@ -41,7 +45,9 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
           <Highlight text={note.title} query={highlight} />
         </h3>
       )}
-      {hasBody ? (
+      {hidden ? (
+        <LockedPreview />
+      ) : hasBody ? (
         <div className={styles.body} ref={overflow.ref} data-overflow={overflow.value || undefined}>
           <RichPreview doc={note.doc} maxBlocks={mode === 'list' ? 8 : 16} highlight={highlight} />
         </div>
@@ -66,6 +72,12 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
       )}
 
       {showTime && <span className={styles.time}>{formatRelative(note.updatedAt)}</span>}
+
+      {note.locked && unlocked && (
+        <span className={styles.lockBadge} aria-label={t.privacy.locked}>
+          <Icon name="lockOpen" size={14} strokeWidth={2.2} />
+        </span>
+      )}
 
       {note.pinned && (
         <span className={styles.pinBadge} aria-label={t.sections.pinned}>

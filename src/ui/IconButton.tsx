@@ -38,7 +38,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       whileHover={{ scale: 1.06 }}
       transition={spring.snappy}
       onClick={(e) => {
-        if (sound) feedback(sound);
+        if (sound) feedback(sound, e.currentTarget);
         onClick?.(e);
       }}
       {...rest}

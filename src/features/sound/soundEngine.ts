@@ -117,7 +117,17 @@ const SOUNDS: Record<SoundName, (a: { ctx: AudioContext; out: GainNode }) => voi
   },
 };
 
-export function playSound(name: SoundName): void {
+/**
+ * Plays a sound, optionally placed in the stereo field (-1 left … 1 right)
+ * so a tap on the left of the screen is heard a little to the left.
+ */
+export function playSound(name: SoundName, pan = 0): void {
   const a = audio();
-  if (a) SOUNDS[name](a);
+  if (!a) return;
+  if (!pan || typeof a.ctx.createStereoPanner !== 'function') return SOUNDS[name](a);
+  const panner = a.ctx.createStereoPanner();
+  panner.pan.value = Math.max(-1, Math.min(1, pan));
+  panner.connect(a.out);
+  SOUNDS[name]({ ctx: a.ctx, out: panner as unknown as GainNode });
+  setTimeout(() => panner.disconnect(), 1500);
 }

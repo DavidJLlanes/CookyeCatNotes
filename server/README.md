@@ -13,6 +13,10 @@ curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/se
 
 El script clona el repo en `/opt/cookyecatnotes`, crea el usuario de sistema `cookyecat`, guarda los datos en `/var/lib/cookyecat-push` y deja el servicio `cookyecat-push` escuchando en `127.0.0.1:8787`. Para actualizar, vuelve a ejecutarlo.
 
+### Sincronización cifrada
+
+El mismo servicio guarda la sincronización entre dispositivos en `/var/lib/cookyecat-push/sync/`. Cada nota llega cifrada (AES-256-GCM) con una clave derivada del código secreto, que nunca sale de tus dispositivos: el servidor solo ve datos ilegibles. Las peticiones de subida se mantienen por debajo de 1 MB, el límite por defecto de nginx (`client_max_body_size`).
+
 Después hay que enrutar `/notas-api/` desde el servidor web:
 
 **nginx** (dentro del `server { }` de djl.com.es):

@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import type { Note } from '@/core/note';
 import { Board, type BoardGroup } from '@/features/board/Board';
 import type { SwipeActions } from '@/features/board/swipe';
 import type { LayoutMode } from '@/features/board/layout';
+import { usePinchViews } from '@/features/board/usePinchViews';
 import { useSettings } from '@/features/settings/settingsStore';
 import { sectionMeta } from '@/features/shell/navigation';
 import { rectOf, useUi } from '@/features/shell/uiStore';
@@ -28,6 +29,8 @@ export function NotesView() {
   const hydrated = useNotes((s) => s.hydrated);
   const section = useUi((s) => s.section);
   const query = useUi((s) => s.query);
+  const pinchRef = useRef<HTMLDivElement>(null);
+  const pinch = usePinchViews(pinchRef);
   const editingId = useUi((s) => s.editor?.noteId);
   const view = useSettings((s) => s.view);
 
@@ -92,7 +95,11 @@ export function NotesView() {
   }, []);
 
   return (
-    <div className={styles.view}>
+    <motion.div
+      ref={pinchRef}
+      className={styles.view}
+      style={{ scale: pinch.scale, originX: pinch.originX, originY: pinch.originY }}
+    >
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={sectionKey(section)}
@@ -132,12 +139,13 @@ export function NotesView() {
               renderHeader={renderHeader}
               onOpen={onOpen}
               onReorder={onReorder}
+              onMerge={section.kind === 'trash' ? undefined : noteActions.merge}
               swipeFor={swipeFor}
             />
           )}
         </motion.div>
       </AnimatePresence>
-    </div>
+    </motion.div>
   );
 }
 

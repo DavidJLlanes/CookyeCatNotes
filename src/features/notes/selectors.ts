@@ -34,7 +34,8 @@ function normalize(s: string): string {
 export function matchesQuery(note: Note, query: string): boolean {
   const q = normalize(query.trim());
   if (!q) return true;
-  const haystack = normalize(`${note.title}\n${note.text}`);
+  // Private notes are only searchable by title.
+  const haystack = normalize(note.locked ? note.title : `${note.title}\n${note.text}`);
   return q.split(/\s+/).every((word) => haystack.includes(word));
 }
 

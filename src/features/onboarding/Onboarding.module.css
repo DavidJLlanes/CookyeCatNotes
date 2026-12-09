@@ -1,0 +1,62 @@
+.wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: 4px; }
+.stage {
+  position: relative;
+  width: 100%;
+  height: 190px;
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 90% at 20% 0%, color-mix(in oklab, var(--brand-2) 16%, transparent), transparent 60%),
+    var(--surface-2, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.cat { position: absolute; left: 12px; top: 10px; z-index: 2; }
+.demo { position: absolute; inset: 0; display: grid; place-items: center; }
+.copy { text-align: center; min-height: 82px; }
+.copy h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
+.copy p { margin: 0; color: var(--text-2); line-height: 1.5; font-size: 14.5px; }
+.dots { display: flex; gap: 6px; }
+.dots span { height: 7px; border-radius: 99px; background: var(--brand-2); }
+.actions { display: flex; gap: 10px; width: 100%; justify-content: space-between; }
+
+.card {
+  width: 128px;
+  padding: 14px 12px;
+  border-radius: 16px;
+  display: grid;
+  gap: 7px;
+  box-shadow: 0 10px 24px -12px rgb(60 30 10 / 0.35), inset 0 0 0 1px rgb(0 0 0 / 0.05);
+}
+.card span { height: 7px; border-radius: 4px; background: rgb(60 40 20 / 0.18); }
+
+.swipe { position: relative; width: 128px; display: grid; }
+.swipe > * { grid-area: 1 / 1; }
+.swipe > :last-child { position: relative; z-index: 1; }
+.card { box-sizing: border-box; }
+.revealRight,
+.revealLeft {
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  color: #fff;
+}
+.revealRight { background: linear-gradient(90deg, #2fc7a6, #129478); }
+.revealLeft { background: linear-gradient(270deg, #f4646f, #cf3745); justify-content: flex-end; clip-path: inset(0 0 0 50%); }
+.revealRight { clip-path: inset(0 50% 0 0); }
+
+.merge { position: relative; display: flex; gap: 22px; align-items: center; }
+.mergeTarget { border-radius: 16px; }
+.mergeSource { z-index: 1; }
+
+.pinch { position: relative; width: 190px; display: grid; place-items: center; }
+.pinchGrid { display: grid; gap: 8px; width: 100%; }
+.pinchCell { height: 34px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.05); }
+.finger {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--text) 22%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in oklab, var(--text) 8%, transparent);
+}

@@ -62,6 +62,8 @@ export interface Note {
   order: number;
   createdAt: number;
   updatedAt: number;
+  /** Private note: content hidden until the device owner verifies (Face ID / fingerprint). */
+  locked?: boolean;
 }
 
 export interface Label {
@@ -134,4 +136,19 @@ export function docToText(doc: RichDoc): string {
   };
   doc.content?.forEach(visit);
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/**
+ * Appends `source` to the end of `target`: its title becomes a bold line,
+ * then all of its blocks. Empty paragraphs at the seam are dropped.
+ */
+export function mergeDocs(target: RichDoc, sourceTitle: string, source: RichDoc): RichDoc {
+  const isEmptyPara = (n: RichNode): boolean => n.type === 'paragraph' && !n.content?.length;
+  const head = (target.content ?? []).filter((n, i, all) => !(isEmptyPara(n) && i === all.length - 1));
+  const title = sourceTitle.trim();
+  const tail = (source.content ?? []).filter((n) => !isEmptyPara(n));
+  const titleBlock: RichNode[] = title
+    ? [{ type: 'paragraph', content: [{ type: 'text', text: title, marks: [{ type: 'bold' }] }] }]
+    : [];
+  return { type: 'doc', content: [...head, ...titleBlock, ...tail] };
 }

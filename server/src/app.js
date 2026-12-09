@@ -1,26 +1,29 @@
 import { createServer } from 'node:http';
 import { sanitizeReminders, collectDue } from './schedule.js';
+import { SPACE_RE } from './sync.js';
 
 /**
  * HTTP API + delivery loop.
  *   GET  {base}/vapid-public-key → text/plain
  *   PUT  {base}/reminders        → { subscription, reminders[] }
  *   GET  {base}/health           → ok
+ *   GET  {base}/sync/:space?since=N → { seq, more, items[] }   (encrypted blobs)
+ *   POST {base}/sync/:space         → { items[] } → { seq }
  * `send(subscription, payload)` is injected so tests don't hit push services.
  */
-export function createApp({ config, store, publicKey, send, now = () => Date.now() }) {
+export function createApp({ config, store, sync, publicKey, send, now = () => Date.now() }) {
   const json = (res, status, body) => {
     res.writeHead(status, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(body));
   };
 
-  const readBody = (req) =>
+  const readBody = (req, limit = config.maxBodyBytes) =>
     new Promise((resolve, reject) => {
       let size = 0;
       const chunks = [];
       req.on('data', (c) => {
         size += c.length;
-        if (size > config.maxBodyBytes) {
+        if (size > limit) {
           reject(Object.assign(new Error('too large'), { status: 413 }));
           req.destroy();
         } else chunks.push(c);
@@ -33,7 +36,7 @@ export function createApp({ config, store, publicKey, send, now = () => Date.now
     const origin = req.headers.origin;
     if (origin && origin === config.allowOrigin) {
       res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, OPTIONS');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, POST, OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
       res.setHeader('Vary', 'Origin');
     }
@@ -54,6 +57,20 @@ export function createApp({ config, store, publicKey, send, now = () => Date.now
         const reminders = sanitizeReminders(body.reminders);
         await store.upsert({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, reminders, now());
         return json(res, 200, { ok: true, count: reminders.length });
+      }
+      const syncMatch = /^\/sync\/([^/]+)$/.exec(path);
+      if (syncMatch && sync) {
+        const space = syncMatch[1];
+        if (!SPACE_RE.test(space)) return json(res, 400, { error: 'invalid space' });
+        if (req.method === 'GET') {
+          const since = Number(new URL(req.url ?? '/', 'http://x').searchParams.get('since') ?? 0);
+          res.setHeader('Cache-Control', 'no-store');
+          return json(res, 200, await sync.pull(space, Number.isFinite(since) ? since : 0));
+        }
+        if (req.method === 'POST') {
+          const body = JSON.parse(await readBody(req, config.maxSyncBodyBytes));
+          return json(res, 200, { seq: await sync.push(space, body?.items) });
+        }
       }
       json(res, 404, { error: 'not found' });
     } catch (e) {

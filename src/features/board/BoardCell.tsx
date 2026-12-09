@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { feedback } from '@/features/sound/feedback';
 import { spring } from '@/ui/motion';
 import { Icon } from '@/ui/icons/Icon';
+import { t } from '@/i18n';
 import { exitHints } from './exitHints';
 import { rubberBand, type SwipeActions } from './swipe';
 import type { Placement } from './layout';
@@ -16,6 +17,10 @@ interface BoardCellProps {
   /** Stagger delay for the first appearance (seconds). */
   enterDelay?: number;
   dragging: boolean;
+  /** This (dragged) card is hovering a merge target: it shrinks like a magnet pulls it. */
+  merging?: boolean;
+  /** Another card is about to be dropped into this one. */
+  mergeTarget?: boolean;
   draggable: boolean;
   swipe?: SwipeActions;
   containerRef: RefObject<HTMLDivElement | null>;
@@ -37,7 +42,7 @@ const EDGE_PX = 84;
  * velocity-based tilt for a sense of inertia.
  */
 export function BoardCell(props: BoardCellProps) {
-  const { cellKey, placement, isHeader, fixedHeight, enterDelay = 0, dragging, draggable, swipe, children } = props;
+  const { cellKey, placement, isHeader, fixedHeight, enterDelay = 0, dragging, merging, mergeTarget, draggable, swipe, children } = props;
   const ref = useRef<HTMLDivElement>(null);
   const x = useMotionValue(placement.x);
   const y = useMotionValue(placement.y);
@@ -62,6 +67,12 @@ export function BoardCell(props: BoardCellProps) {
       ay.stop();
     };
   }, [placement.x, placement.y, dragging, x, y]);
+
+  // Magnet: the held card shrinks toward the target; release springs it back.
+  useEffect(() => {
+    if (!dragging) return;
+    void animate(lift, merging ? 0.78 : 1.06, spring.jelly);
+  }, [merging, dragging, lift]);
 
   // Report real height changes (content edits, fonts, images).
   useLayoutEffect(() => {
@@ -154,7 +165,7 @@ export function BoardCell(props: BoardCellProps) {
     s.lastX = clientX;
     s.lastY = clientY;
     s.lastT = performance.now();
-    feedback('pick');
+    feedback('pick', clientX);
     animate(lift, 1.06, spring.jelly);
     s.raf = requestAnimationFrame(autoScroll);
   };
@@ -170,7 +181,7 @@ export function BoardCell(props: BoardCellProps) {
       s.active = false;
       animate(lift, 1, spring.bouncy);
       tilt.set(0);
-      feedback('drop');
+      feedback('drop', s.lastX);
       cb.current.onDragEnd();
     }
     if (s.swiping) {
@@ -200,7 +211,7 @@ export function BoardCell(props: BoardCellProps) {
     const armed = Boolean(allowed) && Math.abs(dx) >= threshold;
     if (armed !== s.swipeArmed) {
       s.swipeArmed = armed;
-      feedback(armed ? 'pick' : 'soft');
+      feedback(armed ? 'pick' : 'soft', clientX);
     }
   };
 
@@ -259,6 +270,7 @@ export function BoardCell(props: BoardCellProps) {
       ref={ref}
       className={[styles.cell, draggable ? 'no-callout' : '', fixedHeight ? styles.fixed : ''].join(' ')}
       data-dragging={dragging || undefined}
+      data-merge-target={mergeTarget || undefined}
       data-draggable={draggable || undefined}
       role={isHeader ? undefined : 'button'}
       tabIndex={isHeader ? undefined : 0}
@@ -274,7 +286,7 @@ export function BoardCell(props: BoardCellProps) {
           g.current.suppressClick = false;
           return;
         }
-        feedback('tap');
+        feedback('tap', ref.current);
         cb.current.onTap(ref.current!);
       }}
       onKeyDown={(e) => {
@@ -303,6 +315,7 @@ export function BoardCell(props: BoardCellProps) {
         variants={{
           hidden: { scale: 0.86, y: 26 },
           shown: { scale: 1, y: 0, transition: { ...spring.jelly, delay: enterDelay } },
+          magnet: { scale: 1.06, y: 0, transition: spring.jelly },
           gone: () => {
             const kind = exitHints.get(cellKey);
             if (kind === 'trash') {
@@ -315,6 +328,9 @@ export function BoardCell(props: BoardCellProps) {
                 transition: { duration: 0.5, ease: [0.5, 0, 0.75, 0] },
               };
             }
+            if (kind === 'merge') {
+              return { scale: 0.3, opacity: 0, transition: { duration: 0.28, ease: [0.4, 0, 1, 1] } };
+            }
             if (kind === 'archive') {
               return { scale: 0.4, y: -90, rotate: -4, transition: { duration: 0.42, ease: [0.4, 0, 0.2, 1] } };
             }
@@ -322,11 +338,22 @@ export function BoardCell(props: BoardCellProps) {
           },
         }}
         initial="hidden"
-        animate="shown"
+        animate={mergeTarget ? 'magnet' : 'shown'}
         exit="gone"
         whileTap={isHeader ? undefined : { scale: 0.975, transition: spring.snappy }}
       >
         {children}
+        {mergeTarget && (
+          <motion.span
+            className={styles.mergeHint}
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={spring.jelly}
+          >
+            <Icon name="merge" size={15} strokeWidth={2.2} />
+            {t.merge.hint}
+          </motion.span>
+        )}
       </motion.div>
       </motion.div>
     </motion.div>

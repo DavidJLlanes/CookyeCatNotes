@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
-import { repository } from '@/data';
+import { repository, syncAdapter } from '@/data';
+import { startDeviceTilt } from '@/features/board/deviceTilt';
+import { startSyncEngine } from '@/features/sync/syncEngine';
 import { createAndOpen } from '@/features/notes/Composer';
 import { useNotes } from '@/features/notes/notesStore';
 import { startPushSync } from '@/features/reminders/pushSync';
@@ -35,6 +37,8 @@ export function useAppLifecycle(): void {
     const disconnect = useNotes.getState().connect(repository);
     const stopScheduler = startReminderScheduler();
     const stopPush = startPushSync();
+    const stopSync = startSyncEngine(syncAdapter);
+    const stopTilt = startDeviceTilt();
 
     // Deep link once data is loaded.
     const params = new URLSearchParams(window.location.search);
@@ -77,6 +81,8 @@ export function useAppLifecycle(): void {
       disconnect();
       stopScheduler();
       stopPush();
+      stopSync();
+      stopTilt();
       unsubHydrate();
       navigator.serviceWorker?.removeEventListener('message', onMessage);
       window.removeEventListener('pointerdown', unlock);

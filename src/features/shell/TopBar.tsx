@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/
 import { useRef, useState } from 'react';
 import { useSettings, VIEW_MODES, type ViewMode } from '@/features/settings/settingsStore';
 import { feedback } from '@/features/sound/feedback';
+import { SyncBadge } from '@/features/sync/SyncBadge';
 import { ThemeToggle } from '@/features/theme/ThemeToggle';
 import { t } from '@/i18n';
 import { Segmented } from '@/ui/Controls';
@@ -151,6 +152,7 @@ export function TopBar() {
           onChange={(v) => useSettings.getState().set('view', v)}
           options={VIEW_MODES.map((v) => ({ value: v, label: t.views[v], icon: VIEW_ICONS[v] }))}
         />
+        <SyncBadge onClick={() => useUi.getState().openDialog('settings')} />
         <ThemeToggle />
         <IconButton icon="settings" label={t.nav.settings} onClick={() => useUi.getState().openDialog('settings')} />
       </div>

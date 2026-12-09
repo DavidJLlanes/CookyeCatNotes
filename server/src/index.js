@@ -2,6 +2,7 @@ import * as webpush from 'web-push';
 import { createApp } from './app.js';
 import { config } from './config.js';
 import { Store } from './store.js';
+import { SyncStore } from './sync.js';
 import { loadVapidKeys } from './vapid.js';
 
 const store = new Store(config.dataDir);
@@ -12,6 +13,7 @@ webpush.setVapidDetails(config.subject, keys.publicKey, keys.privateKey);
 const { server, tick } = createApp({
   config,
   store,
+  sync: new SyncStore(config.dataDir),
   publicKey: keys.publicKey,
   send: (subscription, payload) => webpush.sendNotification(subscription, payload, { TTL: 6 * 60 * 60, urgency: 'high' }),
 });

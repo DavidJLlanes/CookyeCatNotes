@@ -14,6 +14,10 @@ interface SettingsState {
   sidebarCollapsed: boolean;
   /** Optional first name for the greeting. */
   name: string;
+  /** Cards follow the phone's tilt (gyroscope). */
+  tilt: boolean;
+  /** The welcome tour has been seen. */
+  onboarded: boolean;
 }
 
 interface SettingsActions {
@@ -30,6 +34,8 @@ export const useSettings = create<SettingsState & SettingsActions>()(
       reducedMotion: false,
       sidebarCollapsed: false,
       name: '',
+      tilt: true,
+      onboarded: false,
       set: (key, value) => set({ [key]: value } as Partial<SettingsState>),
     }),
     { name: 'ccn.settings', version: 1 },

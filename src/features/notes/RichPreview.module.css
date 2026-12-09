@@ -49,7 +49,8 @@
 
 .tasks { list-style: none; padding-left: 0 !important; }
 .tasks li { display: flex; gap: 8px; align-items: flex-start; }
-.tasks li[data-checked] > div { color: var(--text-3); text-decoration: line-through; }
+.tasks li[data-checked] > div { color: var(--text-3); }
+.tasks li[data-checked] > div > p { width: fit-content; background: var(--strike) repeat-y 0 0 / 100% 1lh; }
 
 .box {
   flex: none;

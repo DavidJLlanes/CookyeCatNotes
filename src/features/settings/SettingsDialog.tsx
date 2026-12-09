@@ -2,6 +2,10 @@ import { useRef, useState, type ReactNode } from 'react';
 import { repository, type BackupFile } from '@/data';
 import { notificationStatus, requestNotificationPermission } from '@/features/reminders/notifications';
 import { useUi } from '@/features/shell/uiStore';
+import { requestTiltPermission, tiltSupported } from '@/features/board/deviceTilt';
+import { useLock } from '@/features/lock/lockStore';
+import { passwordState } from '@/features/lock/password';
+import { SyncSection } from '@/features/sync/SyncSection';
 import { switchTheme } from '@/features/theme/theme';
 import { fmt, t } from '@/i18n';
 import { Button, Segmented, Switch } from '@/ui/Controls';
@@ -27,6 +31,7 @@ export function SettingsDialog() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [perm, setPerm] = useState(() => notificationStatus());
   const close = (): void => useUi.getState().openDialog(null);
+  const lockOn = open && passwordState() === 'on';
 
   const exportBackup = async (): Promise<void> => {
     const backup = await repository.exportAll();
@@ -92,6 +97,18 @@ export function SettingsDialog() {
         <Row icon="sparkle" tone="violet" label={t.settings.haptics}>
           <Switch label={t.settings.haptics} checked={s.haptics} onChange={(v) => s.set('haptics', v)} />
         </Row>
+        {tiltSupported && (
+          <Row icon="sparkle" tone="teal" label={t.settings.tilt}>
+            <Switch
+              label={t.settings.tilt}
+              checked={s.tilt}
+              onChange={(v) => {
+                if (!v) return s.set('tilt', false);
+                void requestTiltPermission().then((ok) => s.set('tilt', ok));
+              }}
+            />
+          </Row>
+        )}
       </section>
 
       <section className={styles.group}>
@@ -105,6 +122,30 @@ export function SettingsDialog() {
         </Row>
         {perm === 'ios-needs-install' && <p className={styles.hint}>{t.reminder.iosInstall}</p>}
         {perm === 'denied' && <p className={styles.hint}>{t.reminder.permissionDenied}</p>}
+      </section>
+
+      <section className={styles.group}>
+        <h3>{t.lock.settingsTitle}</h3>
+        <Row icon="lock" tone="rose" label={lockOn ? t.lock.settingsOn : t.lock.settingsOff}>
+          {lockOn ? (
+            <div className={styles.actions}>
+              <Button onClick={() => (close(), useLock.getState().go('locked'))}>{t.lock.lockNow}</Button>
+              <Button onClick={() => (close(), useLock.getState().go('change', true))}>{t.lock.change}</Button>
+              <Button variant="ghost" onClick={() => (close(), useLock.getState().go('remove', true))}>
+                {t.lock.remove}
+              </Button>
+            </div>
+          ) : (
+            <Button variant="primary" onClick={() => (close(), useLock.getState().go('setup', true))}>
+              {t.lock.enable}
+            </Button>
+          )}
+        </Row>
+      </section>
+
+      <section className={styles.group}>
+        <h3>{t.sync.title}</h3>
+        <SyncSection />
       </section>
 
       <section className={styles.group}>

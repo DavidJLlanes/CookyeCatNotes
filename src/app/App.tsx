@@ -1,6 +1,9 @@
-import { MotionConfig } from 'motion/react';
+import { AnimatePresence, MotionConfig } from 'motion/react';
 import { NoteEditorHost } from '@/features/editor/NoteEditor';
+import { LockScreen } from '@/features/lock/LockScreen';
+import { useLock } from '@/features/lock/lockStore';
 import { LabelsEditor } from '@/features/labels/LabelsEditor';
+import { Onboarding } from '@/features/onboarding/Onboarding';
 import { NotesView } from '@/features/notes/NotesView';
 import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { useSettings } from '@/features/settings/settingsStore';
@@ -18,21 +21,29 @@ export function App() {
   useApplyTheme();
   useAppLifecycle();
   const reducedMotion = useSettings((s) => s.reducedMotion);
+  // While locked, the notes are not rendered at all (nothing to peek at in the DOM).
+  const open = useLock((s) => s.mode === 'open');
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
       <Ambient />
-      <TopBar />
-      <div className={styles.body}>
-        <Sidebar />
-        <main className={styles.main}>
-          <NotesView />
-        </main>
-      </div>
-      <TabBar />
-      <NoteEditorHost />
-      <SettingsDialog />
-      <LabelsEditor />
+      {open && (
+        <>
+          <TopBar />
+          <div className={styles.body}>
+            <Sidebar />
+            <main className={styles.main}>
+              <NotesView />
+            </main>
+          </div>
+          <TabBar />
+          <NoteEditorHost />
+          <SettingsDialog />
+          <LabelsEditor />
+          <Onboarding />
+        </>
+      )}
+      <AnimatePresence>{!open && <LockScreen key="lock" />}</AnimatePresence>
       <Toaster />
       <Splash />
     </MotionConfig>
