@@ -15,6 +15,9 @@ import { SPACE_RE } from './sync.js';
  *   POST {base}/sync/:space         → { items[] } → { seq }
  *   GET  {base}/auth                → { configured, salt? }
  *   POST {base}/auth/{setup|login|change|vault|remove}  (see auth.js)
+ *   GET  {base}/backups                       → { count, last, lastAt }  (daily copies)
+ *   GET  {base}/backups/:space                → { days[] }  copies holding that space
+ *   GET  {base}/backups/:space/:day?since=N   → { seq, more, items[] }  (old copy, encrypted)
  *   POST {base}/update { authKey } → 202   (asks the VPS to install the latest
  *        release; needs the app password, see requestUpdate in index.js)
  * `send(subscription, payload)` is injected so tests don't hit push services.
@@ -74,7 +77,7 @@ export const MAX_DEVICES = 200;
 /** Delayed test notifications waiting at once. */
 const MAX_PENDING_TESTS = 20;
 
-export function createApp({ config, store, sync, auth, publicKey, send, requestUpdate, now = () => Date.now() }) {
+export function createApp({ config, store, sync, auth, backups, publicKey, send, requestUpdate, now = () => Date.now() }) {
   const lastTest = new Map();
   let pendingTests = 0;
   const pushHosts = config.pushHosts ?? DEFAULT_PUSH_HOSTS;
@@ -199,6 +202,7 @@ export function createApp({ config, store, sync, auth, publicKey, send, requestU
       if (auth && authMatch && req.method === 'POST') {
         const body = JSON.parse(await readBody(req)) ?? {};
         const action = authMatch[1];
+        if (action !== 'login') await backups?.maybe();
         if (action === 'setup') await auth.setup(body);
         else if (action === 'login') return json(res, 200, await auth.login(body, ip));
         else if (action === 'change') await auth.change(body, ip);
@@ -211,6 +215,16 @@ export function createApp({ config, store, sync, auth, publicKey, send, requestU
         await auth.verify(body.authKey, ip);
         await requestUpdate();
         return json(res, 202, { ok: true });
+      }
+      const backupMatch = /^\/backups(?:\/([a-f0-9]{64})(?:\/(\d{4}-\d{2}-\d{2}))?)?$/.exec(path);
+      if (backups && backupMatch && req.method === 'GET') {
+        res.setHeader('Cache-Control', 'no-store');
+        const [, space, day] = backupMatch;
+        if (!space) return json(res, 200, await backups.status());
+        if (!day) return json(res, 200, { days: await backups.daysFor(space) });
+        const since = Number(new URL(req.url ?? '/', 'http://x').searchParams.get('since') ?? 0);
+        const page = await backups.pull(space, day, Number.isFinite(since) ? since : 0);
+        return page ? json(res, 200, page) : json(res, 404, { error: 'no such backup' });
       }
       const syncMatch = /^\/sync\/([^/]+)$/.exec(path);
       if (syncMatch && sync) {
@@ -228,6 +242,8 @@ export function createApp({ config, store, sync, auth, publicKey, send, requestU
         }
         if (req.method === 'POST') {
           const body = JSON.parse(await readBody(req, config.maxSyncBodyBytes));
+          // The day's copy is taken BEFORE its first change lands.
+          await backups?.maybe();
           return json(res, 200, { seq: await sync.push(space, body?.items) });
         }
       }

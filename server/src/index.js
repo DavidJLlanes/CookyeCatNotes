@@ -7,6 +7,7 @@ import { Store } from './store.js';
 import { SyncStore } from './sync.js';
 import { AuthStore } from './auth.js';
 import { loadVapidKeys } from './vapid.js';
+import { Backups } from './backup.js';
 
 const store = new Store(config.dataDir);
 await store.load();
@@ -30,11 +31,17 @@ const requestUpdate = async () => {
   await writeFile(join(config.dataDir, 'update-request'), `${new Date().toISOString()}\n`);
 };
 
+const backups = new Backups(config.dataDir, config.backupDirs, { keep: config.backupKeep });
+// Today's copy as soon as the service starts (later ones after the first write of each day).
+await backups.maybe();
+if (backups.dir) console.log(`[backup] copias diarias en ${backups.dir}`);
+
 const { server, tick } = createApp({
   config,
   store,
   sync: new SyncStore(config.dataDir),
   auth,
+  backups,
   publicKey: keys.publicKey,
   requestUpdate,
   send: (subscription, payload) => webpush.sendNotification(subscription, payload, { TTL: 6 * 60 * 60, urgency: 'high' }),

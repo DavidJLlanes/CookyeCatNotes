@@ -34,6 +34,10 @@ id -u cookyecat >/dev/null 2>&1 || useradd --system --no-create-home --shell /us
 mkdir -p "$DATA_DIR"
 chown cookyecat:cookyecat "$DATA_DIR"
 chmod 700 "$DATA_DIR"
+# Copias diarias automáticas (las hace el propio servicio, sin cron).
+mkdir -p /var/backups/cookyecat-push
+chown cookyecat:cookyecat /var/backups/cookyecat-push
+chmod 700 /var/backups/cookyecat-push
 
 NODE_BIN="$(command -v node)"
 cat > "/etc/systemd/system/$SERVICE.service" <<UNIT
@@ -51,6 +55,7 @@ Environment=PORT=$PORT
 Environment=HOST=127.0.0.1
 Environment=BASE_PATH=/notas-api
 Environment=DATA_DIR=$DATA_DIR
+Environment=BACKUP_DIR=/var/backups/cookyecat-push
 Environment=VAPID_SUBJECT=$VAPID_SUBJECT
 Environment=TZ=Europe/Madrid
 Restart=always
@@ -58,7 +63,7 @@ RestartSec=3
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=$DATA_DIR
+ReadWritePaths=$DATA_DIR /var/backups/cookyecat-push
 PrivateTmp=true
 
 [Install]

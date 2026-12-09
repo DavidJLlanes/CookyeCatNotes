@@ -188,4 +188,24 @@ describe('copias de seguridad', () => {
     expect(notes.find((n) => n.id === 'a')?.text).toBe('después');
     expect(notes.find((n) => n.id === 'b')?.text).toBe('borrada');
   });
+
+  it('restaurar una copia con una etiqueta recreada no falla y devuelve cuántas notas repuso', async () => {
+    const { repo } = setup();
+    expect(await repo.isEmpty()).toBe(true);
+    await repo.putLabel({ id: 'nueva', name: 'Casa', createdAt: 1 });
+    expect(await repo.isEmpty()).toBe(false);
+    const n = await repo.importAll({
+      app: 'cookyecatnotes',
+      version: 2,
+      exportedAt: 1,
+      labels: [{ id: 'vieja', name: 'Casa', createdAt: 1 }],
+      notes: [createNote('x', 1, { labels: ['vieja'] })],
+    });
+    expect(n).toBe(1);
+    const all = await repo.exportAll();
+    expect(all.labels).toHaveLength(1);
+    expect(all.notes[0]?.labels).toEqual(['nueva']);
+    expect(await repo.countNotes()).toBe(1);
+    expect(await repo.pendingCount()).toBeGreaterThan(0);
+  });
 });
