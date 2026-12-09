@@ -59,7 +59,7 @@ npm run icons      # regenera los iconos PNG desde src/ui/brand/cookie-cat.svg
 
 ## Despliegue
 
-Cada versión se publica como release de GitHub con la web ya compilada (`cookyecatnotes-dist.tar.gz`). Para crear una nueva, sube la versión en `package.json` y crea la etiqueta: `git tag v1.0.1 && git push --tags`. El workflow compila, prueba y publica la release.
+Cada versión se publica como release de GitHub con la web ya compilada (`cookyecatnotes-dist.tar.gz`). Para publicar una nueva, sube la versión en `package.json` y haz push a `main`: el workflow compila, prueba y crea la release `vX.Y.Z` automáticamente.
 
 En el servidor, para instalar o actualizar a la última versión:
 
