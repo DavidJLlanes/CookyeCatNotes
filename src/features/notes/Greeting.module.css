@@ -21,8 +21,17 @@
 
 .word:last-child { margin-right: 0; }
 
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+.line:has(> :only-child) { justify-content: center; }
+
 .summary {
-  margin: 8px 0 0;
+  margin: 0;
   font-size: 14.5px;
   font-weight: 550;
   color: var(--text-2);
@@ -30,4 +39,5 @@
 
 @media (max-width: 720px) {
   .greeting { margin: 10px auto 18px; text-align: left; padding: 0 6px; }
+  .line, .line:has(> :only-child) { justify-content: space-between; min-height: 36px; }
 }

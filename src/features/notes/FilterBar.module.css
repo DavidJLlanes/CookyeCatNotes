@@ -169,3 +169,52 @@
   color: var(--brand-3);
   background: color-mix(in oklab, var(--brand-2) 14%, transparent);
 }
+
+/* ── Phone: a quiet pill next to the greeting ─────────────────────────── */
+.trigger {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 10px;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-2);
+  background: color-mix(in oklab, var(--bg-elevated) 70%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 0 0 1px var(--line);
+  transition: color 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.trigger[data-on] {
+  color: var(--brand-3);
+  background: color-mix(in oklab, var(--brand-2) 14%, transparent);
+}
+:root[data-theme='dark'] .trigger { box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-theme='dark'] .trigger[data-on] { color: var(--brand-1); }
+.trigger .dot { top: 4px; right: 4px; }
+
+.sheet {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 6px;
+}
+.sheetOptions {
+  display: grid;
+  gap: 16px;
+}
+.sheet .tag { position: relative; height: 36px; padding: 0 14px; font-size: 14px; }
+.sheet .tag[aria-pressed='true'] { background: none; box-shadow: none; }
+.tagPill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--brand-grad);
+  box-shadow: 0 6px 14px -6px color-mix(in oklab, var(--brand-2) 70%, transparent);
+}

@@ -7,7 +7,27 @@ import { rectOf, useUi } from '@/features/shell/uiStore';
 import { clock, prepareAudio, preparePhoto } from './assets';
 import styles from './Media.module.css';
 
-export function Capture({ noteId, labelId }: { noteId?: string; labelId?: string }) {
+export interface CaptureRequest {
+  kind: 'photo' | 'audio';
+  /** Bumped on every request so asking twice for the same kind reopens it. */
+  n: number;
+}
+
+/**
+ * Photo / voice capture. `bare` hides its own buttons for callers that
+ * trigger it from elsewhere (the island's + menu) through `ask`.
+ */
+export function Capture({
+  noteId,
+  labelId,
+  bare = false,
+  ask,
+}: {
+  noteId?: string;
+  labelId?: string;
+  bare?: boolean;
+  ask?: CaptureRequest | null;
+}) {
   const [kind, setKind] = useState<'photo' | 'audio' | null>(null);
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -119,26 +139,33 @@ export function Capture({ noteId, labelId }: { noteId?: string; labelId?: string
     setError('');
     setKind(next);
   };
+  useEffect(() => {
+    if (ask) open(ask.kind);
+  }, [ask]);
   return (
-    <div ref={origin} className={styles.capture}>
-      <button
-        type="button"
-        className={styles.icon}
-        title="Añadir foto"
-        aria-label="Añadir foto"
-        onClick={() => open('photo')}
-      >
-        <Icon name="camera" size={20} />
-      </button>
-      <button
-        type="button"
-        className={styles.icon}
-        title="Añadir audio"
-        aria-label="Añadir audio"
-        onClick={() => open('audio')}
-      >
-        <Icon name="mic" size={20} />
-      </button>
+    <div ref={origin} className={styles.capture} data-bare={bare || undefined}>
+      {!bare && (
+        <>
+          <button
+            type="button"
+            className={styles.icon}
+            title="Añadir foto"
+            aria-label="Añadir foto"
+            onClick={() => open('photo')}
+          >
+            <Icon name="camera" size={20} />
+          </button>
+          <button
+            type="button"
+            className={styles.icon}
+            title="Añadir audio"
+            aria-label="Añadir audio"
+            onClick={() => open('audio')}
+          >
+            <Icon name="mic" size={20} />
+          </button>
+        </>
+      )}
       <Sheet
         open={kind !== null}
         onClose={() => {

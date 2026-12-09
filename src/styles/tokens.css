@@ -5,8 +5,8 @@
   /* "only": the light theme is final; Safari's adaptive dark mode must not recolour it. */
   color-scheme: light only;
 
-  --font-ui: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Geist Variable', system-ui, sans-serif;
+  --font-ui: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
 
   --radius-xs: 8px;
@@ -34,24 +34,24 @@
   --sidebar-w-collapsed: 84px;
 
   /* Brand: warm cookie */
-  --brand-1: #5279fc;
-  --brand-2: #305cde;
-  --brand-3: #2349bd;
+  --brand-1: #ffb35c;
+  --brand-2: #f0782f;
+  --brand-3: #c94f1c;
   --brand-grad: linear-gradient(145deg, var(--brand-1), var(--brand-2) 55%, var(--brand-3));
 
   /* Light surfaces */
-  --bg: #f8f8f5;
+  --bg: #f6f2ec;
   --bg-elevated: #fffdfa;
   --surface: #ffffff;
-  --surface-2: #eeefec;
-  --surface-3: #e3e5e3;
+  --surface-2: #f1ece5;
+  --surface-3: #e8e1d8;
   --glass: rgba(255, 253, 250, 0.72);
   --text: #1f1a16;
   --text-2: #5f5750;
   --text-3: #958b82;
   --line: rgba(60, 40, 20, 0.1);
   --line-strong: rgba(60, 40, 20, 0.18);
-  --focus: #305cde;
+  --focus: #f0782f;
   --scrim: rgba(28, 20, 12, 0.32);
   --danger: #d9443a;
 
@@ -79,7 +79,7 @@
   --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(70, 45, 20, 0.07);
   --card-shadow-tint: rgba(90, 55, 25, 0.16);
   --card-glow: rgba(255, 255, 255, 0.55);
-  --grain-opacity: 0;
+  --grain-opacity: 0.06;
   --grain-blend: multiply;
 }
 
@@ -87,7 +87,7 @@
   --strike: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24' preserveAspectRatio='none'%3E%3Cpath d='M1 13.5c14-3 26 2 40-.5s27-3.5 40-.5 26 1.5 38-1' fill='none' stroke='%23f0c9a8' stroke-opacity='.75' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   color-scheme: dark only;
 
-  --bg: #101114;
+  --bg: #121113;
   --bg-elevated: #1b1a1d;
   --surface: #1f1e22;
   --surface-2: #29272c;
@@ -123,7 +123,7 @@
   --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 0 0 1px rgba(255, 255, 255, 0.055);
   --card-shadow-tint: rgba(0, 0, 0, 0.5);
   --card-glow: rgba(255, 255, 255, 0.06);
-  --grain-opacity: 0;
+  --grain-opacity: 0.08;
   --grain-blend: overlay;
 }
 
@@ -160,9 +160,4 @@
 
 :root {
   --editor-width: min(47vw, 600px);
-}
-:root[data-theme='dark'] {
-  --brand-2: #7595ff;
-  --brand-3: #a7baff;
-  --focus: #91abff;
 }
