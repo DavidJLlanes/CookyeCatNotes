@@ -80,10 +80,6 @@
   outline: 2px solid var(--brand-2);
   outline-offset: 3px;
 }
-.card[data-current] {
-  outline: 1px solid var(--brand-2);
-  outline-offset: 2px;
-}
 /* Selection check: a small badge hanging off the card's top-left corner,
    outside the content (never over list checkboxes, photos or text). */
 .select {
