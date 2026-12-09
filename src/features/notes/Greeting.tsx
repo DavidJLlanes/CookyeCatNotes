@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { isReminderPending } from '@/core/reminder';
 import { useSettings } from '@/features/settings/settingsStore';
 import { useDaypart } from '@/features/shell/daypart';
@@ -9,7 +9,7 @@ import { useNotes } from './notesStore';
 import styles from './Greeting.module.css';
 
 /** "Buenos días, David" plus a one-line summary of the day. */
-export function Greeting() {
+export function Greeting({ aside }: { aside?: ReactNode }) {
   const part = useDaypart();
   const name = useSettings((s) => s.name.trim());
   const notes = useNotes((s) => s.notes);
@@ -44,14 +44,17 @@ export function Greeting() {
           </motion.span>
         ))}
       </h1>
-      <motion.p
-        className={styles.summary}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.35, duration: 0.5 }}
-      >
-        {summary}
-      </motion.p>
+      <div className={styles.line}>
+        <motion.p
+          className={styles.summary}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.35, duration: 0.5 }}
+        >
+          {summary}
+        </motion.p>
+        {aside}
+      </div>
     </header>
   );
 }
