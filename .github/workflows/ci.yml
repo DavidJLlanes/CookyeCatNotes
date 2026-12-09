@@ -15,14 +15,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # Sin scripts de instalación: nada de lo que se publica los necesita
+      # (onnxruntime-node/sharp son la parte Node de la transcripción, que en
+      # la web corre con WebAssembly) y así una dependencia comprometida no
+      # ejecuta código al instalarse.
+      - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
         env:
           VITE_PUSH_API: /notas-api
       - name: Test push server
         working-directory: server
-        run: npm ci && npm test
+        run: npm ci --ignore-scripts && npm test
       - uses: actions/upload-artifact@v4
         with:
           name: dist
