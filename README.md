@@ -81,15 +81,17 @@ Cada versión se publica como release de GitHub con la web ya compilada (`cookye
 
 ### Automático (recomendado)
 
-Con el despliegue automático configurado, cada release nueva se instala sola en el VPS: GitHub Actions entra por SSH y ejecuta `/usr/local/sbin/cookyecat-update`, que actualiza primero el servidor de sincronización (solo si cambió `server/`, y vuelve atrás si no arranca) y después la web en `/var/www/djl.com.es/notas`. No hay ningún servicio nuevo en el VPS: la clave de GitHub solo puede ejecutar ese comando y nada más. Los móviles y navegadores con la app abierta detectan la versión nueva al volver a la app y la cargan solos.
+Con la actualización automática activada, el VPS instala solo cada release nueva. No hay ningún servicio nuevo ni nada que configurar en GitHub: una línea en `/etc/cron.d/cookyecatnotes` ejecuta cada 5 minutos `/usr/local/sbin/cookyecat-update --auto`, que mira cuál es la última release y, solo si es nueva, actualiza primero el servidor de sincronización (solo si cambió `server/`, y vuelve atrás si no arranca) y después la web en `/var/www/djl.com.es/notas`. Si una versión falla 3 veces seguidas deja de intentarlo hasta que lo lances a mano. Los móviles y navegadores con la app abierta detectan la versión nueva al volver a la app y la cargan solos.
 
-Configuración, una sola vez, en el VPS:
+Activarlo, una sola vez, en el VPS:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/setup-autodeploy.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/install-autoupdate.sh | sudo bash
 ```
 
-El script crea el usuario `cookyecat-deploy` (sin contraseña), una regla de `sudo` limitada a ese comando y una clave SSH, e imprime los valores que hay que pegar en GitHub → Settings → Secrets and variables → Actions: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PORT`, `DEPLOY_HOST_KEY` y `DEPLOY_SSH_KEY`. Para probarlo sin subir versión: Actions → "CI & deploy" → "Run workflow".
+- Registro: `sudo tail -n 40 /var/log/cookyecat-update.log`
+- Forzar ahora: `sudo cookyecat-update` (o `sudo cookyecat-update v1.6.2` para una versión concreta)
+- Desactivar: `sudo rm /etc/cron.d/cookyecatnotes`
 
 Las 5 copias más recientes de la web anterior quedan en `/var/backups/cookyecatnotes/`.
 

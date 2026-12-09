@@ -31,16 +31,13 @@ jobs:
           include-hidden-files: true
 
   # Each new package.json version pushed to main becomes a GitHub release
-  # (tag vX.Y.Z) with the built site, consumed by deploy.sh on the server.
+  # (tag vX.Y.Z) with the built site, installed on the server by scripts/vps/cookyecat-update (cron) or deploy.sh.
   release:
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    outputs:
-      tag: ${{ steps.version.outputs.tag }}
-      created: ${{ steps.version.outputs.exists == 'false' }}
     steps:
       - uses: actions/checkout@v4
       - name: Read version
@@ -68,46 +65,3 @@ jobs:
             --title "CookyeCat Notes ${TAG#v}" \
             --generate-notes
 
-  # Actualiza el VPS (servidor de sincronización + web) cuando se publica una
-  # versión nueva, o a mano con "Run workflow". Entra por SSH con una clave que
-  # solo puede ejecutar /usr/local/sbin/cookyecat-update (ver
-  # scripts/vps/setup-autodeploy.sh). Sin los secretos DEPLOY_* no hace nada.
-  deploy:
-    needs: release
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (needs.release.outputs.created == 'true' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    concurrency:
-      group: deploy-vps
-      cancel-in-progress: false
-    env:
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER || 'cookyecat-deploy' }}
-      DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-      DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
-      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-      TAG: ${{ needs.release.outputs.tag }}
-    steps:
-      - name: Update the VPS
-        run: |
-          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_KEY" ]; then
-            echo "::notice::Despliegue automático sin configurar (faltan secretos DEPLOY_*). Ver scripts/vps/setup-autodeploy.sh."
-            exit 0
-          fi
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          install -m 600 /dev/null ~/.ssh/deploy_key
-          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
-          if [ -n "$DEPLOY_HOST_KEY" ]; then
-            printf '%s\n' "$DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
-          else
-            ssh-keyscan -p "$DEPLOY_PORT" "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null
-          fi
-          # The server ignores any command but the version, which it validates.
-          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" \
-            -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            -o ConnectTimeout=20 -o ServerAliveInterval=15 \
-            "$DEPLOY_USER@$DEPLOY_HOST" "$TAG"
-      - name: Forget the key
-        if: always()
-        run: rm -f ~/.ssh/deploy_key
