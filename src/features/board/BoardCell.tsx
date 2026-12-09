@@ -2,6 +2,7 @@ import { animate, motion, useMotionValue, useSpring } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { feedback } from '@/features/sound/feedback';
 import { spring } from '@/ui/motion';
+import { exitHints } from './exitHints';
 import type { Placement } from './layout';
 import styles from './Board.module.css';
 
@@ -10,6 +11,8 @@ interface BoardCellProps {
   placement: Placement;
   isHeader: boolean;
   fixedHeight?: number;
+  /** Stagger delay for the first appearance (seconds). */
+  enterDelay?: number;
   dragging: boolean;
   draggable: boolean;
   containerRef: RefObject<HTMLDivElement | null>;
@@ -31,7 +34,7 @@ const EDGE_PX = 84;
  * velocity-based tilt for a sense of inertia.
  */
 export function BoardCell(props: BoardCellProps) {
-  const { cellKey, placement, isHeader, fixedHeight, dragging, draggable, children } = props;
+  const { cellKey, placement, isHeader, fixedHeight, enterDelay = 0, dragging, draggable, children } = props;
   const ref = useRef<HTMLDivElement>(null);
   const x = useMotionValue(placement.x);
   const y = useMotionValue(placement.y);
@@ -207,8 +210,8 @@ export function BoardCell(props: BoardCellProps) {
       style={{ x, y, width: placement.width, height: fixedHeight, scale: lift, rotate: tilt }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.22 } }}
-      transition={{ duration: 0.2 }}
+      exit={{ opacity: 0, transition: { duration: 0.3, delay: 0.12 } }}
+      transition={{ duration: 0.25, delay: enterDelay }}
       onPointerDown={onPointerDown}
       onClick={() => {
         if (isHeader) return;
@@ -228,10 +231,31 @@ export function BoardCell(props: BoardCellProps) {
     >
       <motion.div
         className={styles.inner}
-        initial={{ scale: 0.86 }}
-        animate={{ scale: 1 }}
-        exit={{ scale: 0.72 }}
-        transition={spring.jelly}
+        variants={{
+          hidden: { scale: 0.86, y: 26 },
+          shown: { scale: 1, y: 0, transition: { ...spring.jelly, delay: enterDelay } },
+          gone: () => {
+            const kind = exitHints.get(cellKey);
+            if (kind === 'trash') {
+              // Crumple, tip over and drop.
+              return {
+                scaleX: [1, 0.82, 0.5],
+                scaleY: [1, 0.9, 0.42],
+                rotate: [0, -6, 14],
+                y: [0, -14, 140],
+                transition: { duration: 0.5, ease: [0.5, 0, 0.75, 0] },
+              };
+            }
+            if (kind === 'archive') {
+              return { scale: 0.4, y: -90, rotate: -4, transition: { duration: 0.42, ease: [0.4, 0, 0.2, 1] } };
+            }
+            return { scale: 0.72, transition: spring.snappy };
+          },
+        }}
+        initial="hidden"
+        animate="shown"
+        exit="gone"
+        whileTap={isHeader ? undefined : { scale: 0.975, transition: spring.snappy }}
       >
         {children}
       </motion.div>

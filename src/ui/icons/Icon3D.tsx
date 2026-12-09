@@ -1,8 +1,7 @@
 import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
-import type { PointerEvent } from 'react';
+import { useId, type PointerEvent } from 'react';
 import { spring } from '@/ui/motion';
-import type { GlyphName } from './glyphs';
-import { Icon } from './Icon';
+import { glyphs, type GlyphName } from './glyphs';
 import styles from './Icon3D.module.css';
 
 export type IconTone = 'amber' | 'violet' | 'teal' | 'rose' | 'blue' | 'slate' | 'green' | 'pink' | 'gold';
@@ -28,6 +27,8 @@ export function Icon3D({ name, tone, size = 40, interactive = true, active = fal
   const ry = useSpring(useTransform(px, [-0.5, 0.5], [-14, 14]), spring.snappy);
   const shineX = useTransform(px, [-0.5, 0.5], ['20%', '80%']);
   const shineY = useTransform(py, [-0.5, 0.5], ['10%', '60%']);
+  const glyphX = useSpring(useTransform(px, [-0.5, 0.5], [-1.5, 1.5]), spring.snappy);
+  const glyphY = useSpring(useTransform(py, [-0.5, 0.5], [-1.5, 1.5]), spring.snappy);
 
   const onMove = (e: PointerEvent<HTMLSpanElement>): void => {
     if (!interactive || e.pointerType !== 'mouse') return;
@@ -59,10 +60,39 @@ export function Icon3D({ name, tone, size = 40, interactive = true, active = fal
           className={styles.shine}
           style={{ ['--sx' as string]: shineX, ['--sy' as string]: shineY }}
         />
-        <span className={styles.glyph}>
-          <Icon name={name} size={Math.round(size * 0.54)} strokeWidth={2.2} />
-        </span>
+        <span className={styles.gloss} />
+        <motion.span className={styles.glyph} style={{ x: glyphX, y: glyphY }}>
+          <ModeledGlyph name={name} size={Math.round(size * 0.56)} />
+        </motion.span>
       </motion.span>
     </span>
+  );
+}
+
+/**
+ * The glyph as a small sculpted object: a dark extruded "side" offset down and
+ * to the right (light comes from the top-left), then the face with a
+ * white-to-tint gradient and a crisp top highlight.
+ */
+function ModeledGlyph({ name, size }: { name: GlyphName; size: number }) {
+  const gid = `g${useId().replace(/:/g, '')}`;
+  const glyph = glyphs[name];
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="1" style={{ stopColor: 'var(--face-end)' }} />
+        </linearGradient>
+      </defs>
+      {/* Extrusion / contact shadow */}
+      <g strokeWidth={2.6} style={{ stroke: 'var(--side)', color: 'var(--side)' }} transform="translate(0.55 0.9)" opacity={0.85}>
+        {glyph}
+      </g>
+      {/* Face */}
+      <g stroke={`url(#${gid})`} strokeWidth={2.4} color="#fff">
+        {glyph}
+      </g>
+    </svg>
   );
 }

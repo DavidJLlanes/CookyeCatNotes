@@ -18,10 +18,12 @@
   transform-style: preserve-3d;
   will-change: transform;
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.5) inset,
-    0 -2px 0 rgba(0, 0, 0, 0.16) inset,
-    0 6px 14px -4px var(--glow),
-    0 2px 3px rgba(0, 0, 0, 0.12);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.18),
+    inset -2px -2px 4px rgba(0, 0, 0, 0.06),
+    0 8px 16px -6px var(--glow),
+    0 2px 3px rgba(0, 0, 0, 0.14);
   transition: box-shadow 0.3s var(--ease-out), filter 0.3s var(--ease-out);
 }
 
@@ -52,13 +54,26 @@
   pointer-events: none;
 }
 
+/* Glassy reflection on the upper half (light from the top-left). */
+.gloss {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 4%;
+  height: 46%;
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.04));
+  pointer-events: none;
+}
+
 .glyph {
   position: relative;
   display: grid;
   place-items: center;
-  color: #fff;
   transform: translateZ(14px);
-  filter: drop-shadow(0 1.5px 0 rgba(0, 0, 0, 0.18)) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.18));
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.16));
+  --face-end: color-mix(in oklab, var(--c1) 45%, #fff);
+  --side: color-mix(in oklab, var(--c3) 85%, #000);
 }
 
 .tile[data-tone='amber'] { --c1: #ffd27d; --c2: #f7993a; --c3: #db6420; --glow: rgba(240, 120, 47, 0.5); }

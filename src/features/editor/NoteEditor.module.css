@@ -34,8 +34,11 @@
   transition: background-color 0.45s var(--ease-out);
 }
 
-.panel[data-color='default'] {
-  background: var(--bg-elevated);
+.panel {
+  background:
+    radial-gradient(120% 70% at 0% 0%, var(--card-glow), transparent 60%),
+    var(--note-bg);
+  box-shadow: var(--card-edge), var(--shadow-3);
 }
 
 .root[data-mobile] .panel {
@@ -70,7 +73,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 24px 16px;
+  padding: 4px 32px 20px;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -88,10 +91,12 @@
   resize: none;
   overflow: hidden;
   background: transparent;
-  font-size: 22px;
-  font-weight: 750;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  font-variation-settings: 'opsz' 72, 'SOFT' 50;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   color: var(--text);
 }
 
@@ -102,16 +107,16 @@
 .prose {
   outline: none;
   min-height: 120px;
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: 16.5px;
+  line-height: 1.68;
   color: var(--text);
   caret-color: var(--brand-2);
   overflow-wrap: anywhere;
 }
 
 .prose :global(p) { margin: 0 0 2px; }
-.prose :global(h1) { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; margin: 14px 0 6px; }
-.prose :global(h2) { font-size: 19px; font-weight: 750; letter-spacing: -0.01em; line-height: 1.3; margin: 12px 0 4px; }
+.prose :global(h1) { font-family: var(--font-display); font-size: 25px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; margin: 14px 0 6px; }
+.prose :global(h2) { font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; margin: 12px 0 4px; }
 .prose > :global(*:first-child) { margin-top: 0; }
 
 .prose :global(ul),

@@ -59,19 +59,26 @@
   --shadow-lift: 0 18px 40px rgba(60, 35, 10, 0.22), 0 6px 14px rgba(60, 35, 10, 0.12);
 
   /* Note palette (light) */
-  --note-default: #ffffff;
-  --note-rose: #ffd8d2;
-  --note-apricot: #ffe2c6;
-  --note-butter: #fff2b3;
-  --note-pistachio: #def2c9;
-  --note-mint: #c9eee1;
-  --note-sky: #d3e9fb;
-  --note-periwinkle: #dce0ff;
-  --note-lavender: #eadcfb;
-  --note-blush: #fbdfec;
-  --note-sand: #efe6d7;
-  --note-graphite: #e3e5e9;
+  --note-default: #fffdfa;
+  --note-rose: #f8dcd5;
+  --note-apricot: #f9e3ce;
+  --note-butter: #f7edc4;
+  --note-pistachio: #e2eed3;
+  --note-mint: #d6ede3;
+  --note-sky: #d9e7f4;
+  --note-periwinkle: #dee1f7;
+  --note-lavender: #e8def5;
+  --note-blush: #f7dee7;
+  --note-sand: #efe7da;
+  --note-graphite: #e4e6ea;
   --note-border-default: rgba(60, 40, 20, 0.12);
+
+  /* Card material: top light edge, hairline, tinted two-layer shadow. */
+  --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(70, 45, 20, 0.07);
+  --card-shadow-tint: rgba(90, 55, 25, 0.16);
+  --card-glow: rgba(255, 255, 255, 0.55);
+  --grain-opacity: 0.06;
+  --grain-blend: multiply;
 }
 
 :root[data-theme='dark'] {
@@ -96,19 +103,25 @@
   --shadow-3: 0 12px 28px rgba(0, 0, 0, 0.45), 0 32px 80px rgba(0, 0, 0, 0.55);
   --shadow-lift: 0 18px 40px rgba(0, 0, 0, 0.6), 0 6px 14px rgba(0, 0, 0, 0.4);
 
-  --note-default: #1f1e22;
-  --note-rose: #5b2b2b;
-  --note-apricot: #5d3a1f;
-  --note-butter: #565018;
-  --note-pistachio: #304b23;
-  --note-mint: #1e4a3e;
-  --note-sky: #1f3c58;
-  --note-periwinkle: #2f3565;
-  --note-lavender: #44305f;
-  --note-blush: #5b2944;
-  --note-sand: #4a4034;
-  --note-graphite: #3a3d44;
+  --note-default: #1d1c20;
+  --note-rose: #3e2a2a;
+  --note-apricot: #3f3024;
+  --note-butter: #3c3822;
+  --note-pistachio: #2c3826;
+  --note-mint: #23372f;
+  --note-sky: #233245;
+  --note-periwinkle: #2a2e48;
+  --note-lavender: #342a45;
+  --note-blush: #3e2735;
+  --note-sand: #38332b;
+  --note-graphite: #2e3036;
   --note-border-default: rgba(255, 245, 235, 0.12);
+
+  --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 0 0 1px rgba(255, 255, 255, 0.055);
+  --card-shadow-tint: rgba(0, 0, 0, 0.5);
+  --card-glow: rgba(255, 255, 255, 0.06);
+  --grain-opacity: 0.08;
+  --grain-blend: overlay;
 }
 
 /* Spring-like CSS easings for the few things not animated in JS. */

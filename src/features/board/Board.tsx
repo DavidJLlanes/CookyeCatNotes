@@ -29,14 +29,15 @@ export function Board<T extends { id: string }>({ groups, mode, renderItem, rend
   const measureRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [heights, setHeights] = useState<Map<string, number>>(() => new Map());
+  const firstItemsAt = useRef<number | null>(null);
   const [drag, setDrag] = useState<{ key: string; group: string; order: string[] } | null>(null);
 
   const options: LayoutOptions = useMemo(
     () => ({
       width,
       mode,
-      gap: mobile ? 10 : 16,
-      minColumnWidth: mobile ? 150 : 228,
+      gap: mobile ? 12 : 20,
+      minColumnWidth: mobile ? 150 : 236,
       maxColumns: 6,
       listMaxWidth: 640,
     }),
@@ -158,9 +159,14 @@ export function Board<T extends { id: string }>({ groups, mode, renderItem, rend
         ))}
       </div>
       <AnimatePresence>
-      {flat.map((r) => {
+      {flat.map((r, index) => {
         const p = layout.placements.get(r.key);
         if (!p) return null;
+        // First appearance of the board: cards cascade in (after the launch splash).
+        const now = performance.now();
+        firstItemsAt.current ??= now;
+        const splashLeft = Math.max(0, 900 - now) / 1000;
+        const enterDelay = now - firstItemsAt.current < 500 ? splashLeft + Math.min(index, 14) * 0.045 : 0;
         return (
           <BoardCell
             key={r.key}
@@ -168,6 +174,7 @@ export function Board<T extends { id: string }>({ groups, mode, renderItem, rend
             placement={p}
             isHeader={!!r.header}
             fixedHeight={mode === 'grid' && !r.header ? p.height : undefined}
+            enterDelay={enterDelay}
             dragging={drag?.key === r.key}
             draggable={!r.header && !!groups.find((g) => g.key === r.group)?.reorderable}
             containerRef={containerRef}

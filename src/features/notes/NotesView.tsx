@@ -10,7 +10,9 @@ import { t } from '@/i18n';
 import { Button } from '@/ui/Controls';
 import { Icon3D } from '@/ui/icons/Icon3D';
 import { spring } from '@/ui/motion';
+import { CookieCat } from '@/ui/brand/CookieCat';
 import { Composer } from './Composer';
+import { Greeting } from './Greeting';
 import { NoteCard } from './NoteCard';
 import { noteActions } from './noteActions';
 import { useNotes } from './notesStore';
@@ -80,10 +82,11 @@ export function NotesView() {
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={sectionKey(section)}
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }}
+          initial={{ opacity: 0, y: 18, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.97, filter: 'blur(4px)', transition: { duration: 0.16 } }}
           transition={spring.smooth}
+          style={{ transformOrigin: '50% 0' }}
         >
           {section.kind !== 'notes' && (
             <div className={styles.sectionHeader}>
@@ -91,6 +94,8 @@ export function NotesView() {
               <h1 className={styles.sectionTitle}>{meta.title}</h1>
             </div>
           )}
+
+          {section.kind === 'notes' && !query && <Greeting />}
 
           {canCompose && !query && <Composer labelId={label?.id} />}
 
@@ -104,7 +109,12 @@ export function NotesView() {
           )}
 
           {hydrated && count === 0 ? (
-            <EmptyState icon={meta.icon} tone={meta.tone} text={query ? t.search.noResults : meta.empty} />
+            <EmptyState
+              icon={meta.icon}
+              tone={meta.tone}
+              cat={section.kind === 'notes' && !query}
+              text={query ? t.search.noResults : meta.empty}
+            />
           ) : (
             <Board groups={groups} mode={mode} renderItem={renderItem} renderHeader={renderHeader} onOpen={onOpen} onReorder={onReorder} />
           )}
@@ -114,7 +124,14 @@ export function NotesView() {
   );
 }
 
-function EmptyState({ icon, tone, text }: { icon: ReturnType<typeof sectionMeta>['icon']; tone: ReturnType<typeof sectionMeta>['tone']; text: string }) {
+interface EmptyStateProps {
+  icon: ReturnType<typeof sectionMeta>['icon'];
+  tone: ReturnType<typeof sectionMeta>['tone'];
+  text: string;
+  cat?: boolean;
+}
+
+function EmptyState({ icon, tone, text, cat }: EmptyStateProps) {
   return (
     <motion.div
       className={styles.empty}
@@ -122,12 +139,16 @@ function EmptyState({ icon, tone, text }: { icon: ReturnType<typeof sectionMeta>
       animate={{ opacity: 1, scale: 1 }}
       transition={spring.bouncy}
     >
-      <motion.div
-        animate={{ y: [0, -10, 0], rotate: [0, -3, 0] }}
-        transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-      >
-        <Icon3D name={icon} tone={tone} size={96} />
-      </motion.div>
+      {cat ? (
+        <CookieCat size={150} />
+      ) : (
+        <motion.div
+          animate={{ y: [0, -10, 0], rotate: [0, -3, 0] }}
+          transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          <Icon3D name={icon} tone={tone} size={96} />
+        </motion.div>
+      )}
       <p>{text}</p>
     </motion.div>
   );

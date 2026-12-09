@@ -1,6 +1,7 @@
 import { t } from '@/i18n';
 import { feedback } from '@/features/sound/feedback';
 import { useUi } from '@/features/shell/uiStore';
+import { hintExit } from '@/features/board/exitHints';
 import { useNotes } from './notesStore';
 
 /**
@@ -17,6 +18,7 @@ export const noteActions = {
     const store = useNotes.getState();
     const wasPinned = store.notes[id]?.pinned ?? false;
     feedback('whoosh');
+    hintExit(id, 'archive');
     store.setArchived(id, true);
     useUi.getState().toast(t.toast.archived, {
       label: t.toast.undo,
@@ -40,6 +42,7 @@ export const noteActions = {
     const store = useNotes.getState();
     const wasPinned = store.notes[id]?.pinned ?? false;
     feedback('trash');
+    hintExit(id, 'trash');
     store.trash(id);
     useUi.getState().toast(t.toast.trashed, {
       label: t.toast.undo,
@@ -58,6 +61,7 @@ export const noteActions = {
 
   deleteForever(id: string): void {
     feedback('trash');
+    hintExit(id, 'trash');
     useNotes.getState().deleteForever([id]);
     useUi.getState().toast(t.toast.deleted);
   },

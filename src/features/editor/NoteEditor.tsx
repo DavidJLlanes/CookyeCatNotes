@@ -15,6 +15,7 @@ import { formatFull, formatWhen, t } from '@/i18n';
 import { IconButton } from '@/ui/IconButton';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
+import { burst } from '@/ui/burst';
 import { Sheet } from '@/ui/Sheet';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { ColorPicker } from './ColorPicker';
@@ -160,6 +161,23 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [close, panel]);
+
+  // Checklist delight: a little burst of confetti when an item is ticked.
+  useEffect(() => {
+    const dom = editor?.view.dom;
+    if (!dom) return;
+    const onChange = (e: Event): void => {
+      const input = e.target as HTMLInputElement;
+      if (input.type !== 'checkbox') return;
+      if (input.checked) {
+        const r = input.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2);
+        feedback('pop');
+      } else feedback('soft');
+    };
+    dom.addEventListener('change', onChange);
+    return () => dom.removeEventListener('change', onChange);
+  }, [editor]);
 
   // Autosize the title.
   useLayoutEffect(() => {

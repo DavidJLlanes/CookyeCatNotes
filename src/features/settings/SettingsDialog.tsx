@@ -52,6 +52,19 @@ export function SettingsDialog() {
   return (
     <Sheet open={open} onClose={close} title={t.settings.title} width={480}>
       <section className={styles.group}>
+        <h3>{t.settings.profile}</h3>
+        <Row icon="sparkle" tone="amber" label={t.settings.name}>
+          <input
+            className={styles.input}
+            value={s.name}
+            maxLength={40}
+            placeholder={t.settings.namePlaceholder}
+            onChange={(e) => s.set('name', e.target.value)}
+          />
+        </Row>
+      </section>
+
+      <section className={styles.group}>
         <h3>{t.settings.appearance}</h3>
         <Row icon="sun" tone="gold" label={t.settings.theme}>
           <Segmented<ThemePreference>

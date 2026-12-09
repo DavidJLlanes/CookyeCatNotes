@@ -12,6 +12,8 @@ interface SettingsState {
   haptics: boolean;
   reducedMotion: boolean;
   sidebarCollapsed: boolean;
+  /** Optional first name for the greeting. */
+  name: string;
 }
 
 interface SettingsActions {
@@ -27,6 +29,7 @@ export const useSettings = create<SettingsState & SettingsActions>()(
       haptics: true,
       reducedMotion: false,
       sidebarCollapsed: false,
+      name: '',
       set: (key, value) => set({ [key]: value } as Partial<SettingsState>),
     }),
     { name: 'ccn.settings', version: 1 },
