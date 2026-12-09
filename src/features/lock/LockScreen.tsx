@@ -214,7 +214,7 @@ export function LockScreen() {
         </motion.div>
 
         <h1 className={styles.title}>{title}</h1>
-        <p className={styles.subtitle}>{setup ? t.lock.setupText : notice === 'migrate' ? t.lock.migrateText : notice === 'sync' ? t.lock.syncText : t.lock.welcome}</p>
+        <p className={styles.subtitle}>{setup ? t.lock.setupText : notice === 'migrate' ? t.lock.migrateText : notice === 'sync' ? t.lock.syncText : notice === 'changed' ? t.lock.changedText : t.lock.welcome}</p>
 
         <motion.div className={styles.fields} animate={shake}>
           <label className={styles.field} data-error={error ? '' : undefined}>

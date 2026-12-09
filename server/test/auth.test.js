@@ -41,3 +41,33 @@ test('auth: setup once, login, rate limit, change, persistence', async () => {
   await reloaded.load();
   assert.deepEqual(await reloaded.login({ authKey: k2 }), { vault: null });
 });
+
+test('auth: a damaged auth.json falls back to the previous copy instead of "no password"', async () => {
+  const { writeFile, readFile } = await import('node:fs/promises');
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-auth-'));
+  const k1 = 'a'.repeat(64);
+  const auth = new AuthStore(dir);
+  await auth.load();
+  await auth.setup({ salt: 'c2FsdHNhbHQ=', authKey: k1, vault: null });
+  await auth.setVault({ authKey: k1, vault: 'dmF1bHR2YXVsdA==' }); // second save leaves a .bak
+
+  await writeFile(join(dir, 'auth.json'), ''); // cut off mid-write
+  const reloaded = new AuthStore(dir);
+  await reloaded.load();
+  assert.deepEqual(reloaded.status(), { configured: true, salt: 'c2FsdHNhbHQ=' });
+  await reloaded.login({ authKey: k1 });
+  assert.ok(JSON.parse(await readFile(join(dir, 'auth.json'), 'utf8')).hash, 'repaired on disk');
+});
+
+test('auth: removing the password also drops the backup copy', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-auth-'));
+  const k1 = 'a'.repeat(64);
+  const auth = new AuthStore(dir);
+  await auth.load();
+  await auth.setup({ salt: 'c2FsdHNhbHQ=', authKey: k1, vault: null });
+  await auth.setVault({ authKey: k1, vault: null });
+  await auth.remove({ authKey: k1 });
+  const reloaded = new AuthStore(dir);
+  await reloaded.load();
+  assert.deepEqual(reloaded.status(), { configured: false });
+});
