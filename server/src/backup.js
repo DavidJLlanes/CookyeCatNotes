@@ -1,6 +1,8 @@
-import { constants } from 'node:fs';
-import { copyFile, mkdir, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { link, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { createGzip, gunzipSync } from 'node:zlib';
 import { SPACE_RE, LIMITS } from './sync.js';
 
 /**
@@ -13,6 +15,13 @@ import { SPACE_RE, LIMITS } from './sync.js';
  * The copies are as unreadable as the live data (notes stay end-to-end
  * encrypted), so the app can list them and pull an old copy of its own space
  * to bring back notes that were deleted everywhere.
+ *
+ * Disk use is kept small on purpose (David's VPS is tight on space):
+ * - ONE copy only (David's decision): each day's copy replaces the previous one;
+ * - every file is gzip-compressed;
+ * - a file that hasn't changed since the previous copy is a hard link to it
+ *   (no extra space), so an idle day costs nothing;
+ * - if the copies together pass maxBytes, older ones go (the newest stays).
  */
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** Files at the top of DATA_DIR worth keeping (the rest is transient). */
@@ -22,12 +31,13 @@ export class Backups {
   /**
    * @param {string} dataDir live data
    * @param {string[]} dirs where copies go, first writable one wins
-   * @param {{ keep?: number, now?: () => number, log?: (msg: string) => void }} [opts]
+   * @param {{ keep?: number, maxBytes?: number, now?: () => number, log?: (msg: string) => void }} [opts]
    */
-  constructor(dataDir, dirs, { keep = 14, now = () => Date.now(), log = console.warn } = {}) {
+  constructor(dataDir, dirs, { keep = 1, maxBytes = 300 * 1024 * 1024, now = () => Date.now(), log = console.warn } = {}) {
     this.dataDir = dataDir;
     this.dirs = dirs;
-    this.keep = keep;
+    this.keep = Math.max(1, keep);
+    this.maxBytes = maxBytes;
     this.now = now;
     this.log = log;
     /** @type {string | null} folder in use, once one worked */
@@ -81,26 +91,52 @@ export class Backups {
   async #snapshot(day) {
     const root = await this.#target();
     const final = join(root, day);
-    if (await exists(final)) return;
+    if (await exists(final)) return void (await this.#prune(root));
     const tmp = join(root, `.${day}.tmp`);
     await rm(tmp, { recursive: true, force: true });
     await mkdir(join(tmp, 'sync'), { recursive: true, mode: 0o700 });
-    let files = 0;
-    for (const f of await readdir(this.dataDir).catch(() => [])) {
-      if (KEEP_FILES.test(f)) (await copyFile(join(this.dataDir, f), join(tmp, f), constants.COPYFILE_FICLONE), files++);
+    const prev = (await this.days())[0];
+    const prevManifest = prev ? await readManifest(join(root, prev)) : {};
+    const manifest = {};
+    const sources = [];
+    for (const f of await readdir(this.dataDir).catch(() => [])) if (KEEP_FILES.test(f)) sources.push(f);
+    for (const f of await readdir(join(this.dataDir, 'sync')).catch(() => []))
+      if (/^[a-f0-9]{64}\.json$/.test(f)) sources.push(`sync/${f}`);
+    for (const rel of sources) {
+      const src = join(this.dataDir, rel);
+      const st = await stat(src).catch(() => null);
+      if (!st?.isFile()) continue;
+      const sig = `${st.size}:${Math.floor(st.mtimeMs)}`;
+      const out = `${rel}.gz`;
+      manifest[rel] = sig;
+      // Unchanged since the previous copy: share its file (hard link, no extra space).
+      if (prev && prevManifest[rel] === sig) {
+        try {
+          await link(join(root, prev, out), join(tmp, out));
+          continue;
+        } catch {
+          /* copy it instead */
+        }
+      }
+      await pipeline(createReadStream(src), createGzip({ level: 6 }), createWriteStream(join(tmp, out), { mode: 0o600 }));
     }
-    for (const f of await readdir(join(this.dataDir, 'sync')).catch(() => [])) {
-      if (/^[a-f0-9]{64}\.json$/.test(f))
-        (await copyFile(join(this.dataDir, 'sync', f), join(tmp, 'sync', f), constants.COPYFILE_FICLONE), files++);
-    }
-    if (!files) return void (await rm(tmp, { recursive: true, force: true }));
+    if (!sources.length) return void (await rm(tmp, { recursive: true, force: true }));
+    await writeFile(join(tmp, 'manifest.json'), JSON.stringify(manifest), { mode: 0o600 });
     await rename(tmp, final);
     await this.#prune(root);
   }
 
   async #prune(root) {
-    const days = (await this.days()).slice(this.keep);
-    for (const d of days) await rm(join(root, d), { recursive: true, force: true });
+    const days = await this.days();
+    for (const d of days.slice(this.keep)) await rm(join(root, d), { recursive: true, force: true });
+    // Size cap: drop the oldest until under it (the newest is always kept).
+    let kept = days.slice(0, this.keep);
+    while (kept.length > 1 && (await diskUse(root, kept)) > this.maxBytes) {
+      await rm(join(root, kept.at(-1)), { recursive: true, force: true });
+      kept = kept.slice(0, -1);
+    }
+    // Leftovers of an interrupted copy.
+    for (const f of await readdir(root).catch(() => [])) if (/^\..*\.tmp$/.test(f)) await rm(join(root, f), { recursive: true, force: true });
   }
 
   /** Copy folders, newest first. */
@@ -115,14 +151,18 @@ export class Backups {
     const days = await this.days();
     let lastAt = null;
     if (days[0]) lastAt = (await stat(join(this.dir, days[0])).catch(() => null))?.mtimeMs ?? null;
-    return { count: days.length, last: days[0] ?? null, lastAt };
+    const bytes = days.length ? await diskUse(this.dir, days) : 0;
+    return { count: days.length, keep: this.keep, bytes, last: days[0] ?? null, lastAt };
   }
 
   /** Days whose copy holds this sync space (knowing the space id is the key). */
   async daysFor(space) {
     if (!SPACE_RE.test(space)) return [];
     const out = [];
-    for (const d of await this.days()) if (await exists(join(this.dir, d, 'sync', `${space}.json`))) out.push(d);
+    for (const d of await this.days()) {
+      const base = join(this.dir, d, 'sync', `${space}.json`);
+      if ((await exists(`${base}.gz`)) || (await exists(base))) out.push(d);
+    }
     return out;
   }
 
@@ -133,10 +173,16 @@ export class Backups {
     if (!s) {
       const root = this.dir ?? (await this.#target().catch(() => null));
       if (!root) return null;
+      const base = join(root, day, 'sync', `${space}.json`);
       try {
-        s = JSON.parse(await readFile(join(root, day, 'sync', `${space}.json`), 'utf8'));
+        s = JSON.parse(gunzipSync(await readFile(`${base}.gz`)).toString('utf8'));
       } catch {
-        return null;
+        try {
+          // Copies made before 1.9.1 weren't compressed.
+          s = JSON.parse(await readFile(base, 'utf8'));
+        } catch {
+          return null;
+        }
       }
     }
     // Keep only the last one opened, for a few minutes (a restore pages through it).
@@ -161,6 +207,34 @@ export class Backups {
       items: page.map(([key, v]) => ({ key, rev: v.rev, deleted: false, blob: v.blob })),
     };
   }
+}
+
+async function readManifest(dir) {
+  try {
+    return JSON.parse(await readFile(join(dir, 'manifest.json'), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+/** Bytes on disk of these copy folders, counting each hard-linked file once. */
+async function diskUse(root, days) {
+  const seen = new Set();
+  let n = 0;
+  const walk = async (dir) => {
+    for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) await walk(p);
+      else {
+        const st = await stat(p).catch(() => null);
+        if (!st || seen.has(st.ino)) continue;
+        seen.add(st.ino);
+        n += st.size;
+      }
+    }
+  };
+  for (const d of days) await walk(join(root, d));
+  return n;
 }
 
 async function exists(p) {

@@ -95,13 +95,14 @@ sudo rm /var/lib/cookyecat-push/auth.json && sudo systemctl restart cookyecat-pu
 
 ## Copias de seguridad
 
-- **Diarias, automáticas**: el propio servicio (sin cron) copia `auth.json`, `devices.json`, `vapid.json` y `sync/*.json` a `/var/backups/cookyecat-push/AAAA-MM-DD/` al arrancar y antes del primer cambio de cada día. Guarda 14 días (`BACKUP_KEEP`). Si esa carpeta no se puede escribir, usa `/var/lib/cookyecat-push/backups/`.
-- **Antes de cada actualización del servidor**: `update.sh` guarda `/var/backups/cookyecatnotes/datos-FECHA.tar.gz` (las 5 últimas).
-- **Recuperar notas borradas**: desde la app, Ajustes › Datos › «Recuperar notas borradas» (elige el día; solo añade lo que falta, no borra nada).
+- **Una sola copia, que se renueva cada día**: el propio servicio (sin cron) copia `auth.json`, `devices.json`, `vapid.json` y `sync/*.json`, comprimidos (`.gz`), a `/var/backups/cookyecat-push/AAAA-MM-DD/` al arrancar y antes del primer cambio de cada día, y borra la del día anterior. Si ningún archivo cambió, la copia nueva no ocupa espacio extra (enlaces duros). Si esa carpeta no se puede escribir, usa `/var/lib/cookyecat-push/backups/`. No hay más copias: ni de la web, ni de nginx, ni antes de actualizar.
+- **Recuperar notas borradas**: desde la app, Ajustes › Datos › «Recuperar notas borradas» (solo las borradas desde la última copia; añade lo que falta, no borra nada).
 - **Recuperar el servidor entero** (p. ej. si se borró `/var/lib/cookyecat-push`):
   ```bash
   sudo systemctl stop cookyecat-push
-  sudo cp -a /var/backups/cookyecat-push/$(ls /var/backups/cookyecat-push | tail -1)/. /var/lib/cookyecat-push/
+  D=/var/backups/cookyecat-push/$(ls /var/backups/cookyecat-push | tail -1)
+  sudo mkdir -p /var/lib/cookyecat-push/sync
+  for f in $(cd "$D" && find . -name '*.gz'); do sudo sh -c "gunzip -c '$D/$f' > '/var/lib/cookyecat-push/${f%.gz}'"; done
   sudo chown -R cookyecat:cookyecat /var/lib/cookyecat-push && sudo systemctl start cookyecat-push
   ```
-  Todas las copias están cifradas de extremo a extremo igual que los datos: el servidor no puede leer las notas.
+  La copia está cifrada de extremo a extremo igual que los datos: el servidor no puede leer las notas.

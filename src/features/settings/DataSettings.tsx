@@ -153,7 +153,6 @@ export function DataSettings() {
             ? {
                 value: fmt(b.dailyValue, {
                   when: server.lastAt ? ago(server.lastAt) : dayLabel(server.last),
-                  count: server.count,
                 }),
                 level: 'ok' as const,
               }

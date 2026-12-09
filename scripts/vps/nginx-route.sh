@@ -20,8 +20,10 @@ PORT="${PORT:-8787}"
 NGINX_DIR="${NGINX_DIR:-/etc/nginx}"
 SNIPPET="$NGINX_DIR/snippets/cookyecat-notas-api.conf"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-# Copias fuera de sites-enabled/conf.d: nginx cargaría cualquier archivo que quede allí.
-BACKUP_DIR="/var/backups/cookyecatnotes/nginx-$STAMP"
+# Copia temporal (para deshacer si `nginx -t` falla), fuera de sites-enabled/conf.d
+# porque nginx cargaría cualquier archivo que quede allí. Se borra al terminar.
+BACKUP_DIR="$(mktemp -d /tmp/cookyecat-nginx-XXXXXX)"
+trap 'rm -rf "$BACKUP_DIR"' EXIT
 
 [ "$(id -u)" -eq 0 ] || { echo "✗ Ejecútalo con sudo" >&2; exit 1; }
 
