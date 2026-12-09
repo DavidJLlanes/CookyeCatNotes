@@ -79,7 +79,13 @@ DATA_DIR=./data npm start
 
 ### Contraseña de la app
 
-La contraseña única de la app vive en `/var/lib/cookyecat-push/auth.json`. El navegador nunca envía la contraseña: envía una clave derivada (PBKDF2), que aquí se guarda como hash scrypt. Tras 5 fallos seguidos hay que esperar 30 s, y la espera se dobla hasta un máximo de 15 min.
+La contraseña única de la app vive en `/var/lib/cookyecat-push/auth.json`. El navegador nunca envía la contraseña: envía una clave derivada (PBKDF2), que aquí se guarda como hash scrypt. Tras 5 fallos desde la misma IP, esa IP espera 30 s, y la espera se dobla hasta un máximo de 15 min (las demás IPs, como tus dispositivos, siguen entrando). Si se acumulan 50 fallos entre todas las IPs, se aplica la misma espera a todo el mundo.
+
+### Límites de seguridad
+
+- Avisos: solo se aceptan suscripciones de los servicios push de los navegadores (Google FCM, Mozilla, Apple, Windows), así nadie puede usar el VPS para hacer peticiones a otras direcciones. Como mucho 200 dispositivos.
+- Sincronización: como mucho 10 espacios, 300 M caracteres por espacio y 500 M en total (lo que cabe en memoria y en un archivo).
+- El servicio corre como `cookyecat`, sin privilegios, y solo puede escribir en `/var/lib/cookyecat-push` (`scripts/vps/cookyecat-push-hardening.conf`).
 
 Si olvidas la contraseña, bórrala en el servidor y crea una nueva desde la app:
 

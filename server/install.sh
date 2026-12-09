@@ -28,7 +28,7 @@ else
 fi
 
 echo "→ Instalando dependencias"
-(cd "$APP_DIR/server" && npm ci --omit=dev --no-audit --no-fund)
+(cd "$APP_DIR/server" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund)
 
 id -u cookyecat >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin cookyecat
 mkdir -p "$DATA_DIR"
@@ -64,6 +64,10 @@ PrivateTmp=true
 [Install]
 WantedBy=multi-user.target
 UNIT
+
+# Aislamiento extra (solo escribe en $DATA_DIR, sin privilegios ni dispositivos).
+mkdir -p "/etc/systemd/system/$SERVICE.service.d"
+install -m 644 "$APP_DIR/scripts/vps/cookyecat-push-hardening.conf" "/etc/systemd/system/$SERVICE.service.d/hardening.conf"
 
 systemctl daemon-reload
 systemctl enable "$SERVICE" >/dev/null

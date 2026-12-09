@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /**
@@ -16,6 +16,20 @@ export const SPACE_RE = /^[a-f0-9]{64}$/;
 const KEY_RE = /^[nlm]:[A-Za-z0-9_-]{1,64}$/;
 
 export const LIMITS = {
+  /**
+   * Sync spaces on this server. Anyone can open one (the id is all it takes),
+   * so this caps how much disk a stranger can claim. David needs one; old
+   * codes leave a few more behind.
+   */
+  maxSpaces: 10,
+  /**
+   * Characters of blobs per space. A space is one JSON file rewritten whole,
+   * and V8 can't build a string past ~512 M chars: beyond that every save
+   * would fail and sync would stop for good. 300 M chars ≈ 225 MB of photos.
+   */
+  maxSpaceChars: 300_000_000,
+  /** All spaces together (they live in memory once opened). */
+  maxTotalChars: 500_000_000,
   maxItemsPerSpace: 20_000,
   maxBlobChars: 400_000,
   maxPushItems: 500,
@@ -30,18 +44,40 @@ export class SyncStore {
     this.writes = new Map();
   }
 
-  async space(id) {
+  /** Loads a space; `create` = false returns an empty view without registering a new one. */
+  async space(id, create = true) {
     let s = this.cache.get(id);
     if (s) return s;
-    await mkdir(this.dir, { recursive: true });
+    await mkdir(this.dir, { recursive: true, mode: 0o700 });
     try {
       s = JSON.parse(await readFile(this.file(id), 'utf8'));
     } catch (e) {
       if (e.code !== 'ENOENT') throw e;
+      if (!create) return { seq: 0, items: {} };
+      const existing = (await readdir(this.dir)).filter((f) => f.endsWith('.json')).length;
+      if (existing + this.#unsaved() >= LIMITS.maxSpaces) throw httpError(507, 'too many sync spaces');
       s = { seq: 0, items: {} };
     }
+    s.chars ??= Object.values(s.items).reduce((n, v) => n + (v.blob?.length ?? 0), 0);
     this.cache.set(id, s);
     return s;
+  }
+
+  /** Blob characters stored in every space (open ones counted exactly, the rest by file size). */
+  async #totalChars() {
+    let n = 0;
+    for (const s of this.cache.values()) n += s.chars;
+    for (const f of await readdir(this.dir).catch(() => [])) {
+      if (f.endsWith('.json') && !this.cache.has(f.slice(0, -5))) n += (await stat(join(this.dir, f))).size;
+    }
+    return n;
+  }
+
+  /** Spaces opened in memory that have no file yet. */
+  #unsaved() {
+    let n = 0;
+    for (const s of this.cache.values()) if (!s.seq) n += 1;
+    return n;
   }
 
   file(id) {
@@ -52,7 +88,8 @@ export class SyncStore {
     const prev = this.writes.get(id) ?? Promise.resolve();
     const next = prev.then(async () => {
       const tmp = `${this.file(id)}.tmp`;
-      await writeFile(tmp, JSON.stringify(this.cache.get(id)));
+      const { chars: _chars, ...data } = this.cache.get(id);
+      await writeFile(tmp, JSON.stringify(data), { mode: 0o600 });
       await rename(tmp, this.file(id));
     });
     this.writes.set(
@@ -65,14 +102,22 @@ export class SyncStore {
   /** Applies client changes; older revisions lose. Returns the new seq. */
   async push(id, items) {
     if (!Array.isArray(items) || items.length > LIMITS.maxPushItems) throw httpError(400, 'invalid items');
+    const clean = items.map(sanitize);
+    if (clean.some((i) => !i)) throw httpError(400, 'invalid item');
+    if (!clean.length && !this.cache.has(id)) return (await this.space(id, false)).seq;
     const s = await this.space(id);
     let changed = false;
-    for (const raw of items) {
-      const item = sanitize(raw);
-      if (!item) throw httpError(400, 'invalid item');
+    let total;
+    for (const item of clean) {
       const cur = s.items[item.key];
       if (cur && cur.rev >= item.rev) continue;
       if (!cur && Object.keys(s.items).length >= LIMITS.maxItemsPerSpace) throw httpError(413, 'space full');
+      const grow = (item.blob?.length ?? 0) - (cur?.blob?.length ?? 0);
+      if (grow > 0 && s.chars + grow > LIMITS.maxSpaceChars) throw httpError(413, 'space full');
+      if (grow > 0 && (total ??= await this.#totalChars()) + grow > LIMITS.maxTotalChars)
+        throw httpError(507, 'server full');
+      if (total !== undefined) total += Math.max(grow, 0);
+      s.chars += grow;
       s.seq += 1;
       s.items[item.key] = { ...item, seq: s.seq };
       changed = true;
@@ -83,7 +128,8 @@ export class SyncStore {
 
   /** Changes after `since`, oldest first, paginated. */
   async pull(id, since, media = false) {
-    const s = await this.space(id);
+    // Reading never creates a space (nor counts against the limit).
+    const s = await this.space(id, false);
     const all = Object.entries(s.items)
       .filter(([key, v]) => v.seq > since && (media || !key.startsWith('m:')))
       .sort((a, b) => a[1].seq - b[1].seq);

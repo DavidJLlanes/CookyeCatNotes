@@ -21,18 +21,40 @@ const scrypt = promisify(scryptCb);
 const HEX_KEY = /^[a-f0-9]{64}$/;
 const B64 = /^[A-Za-z0-9+/=]{8,4096}$/;
 
-/** Failed logins: after 5 misses, wait 30 s (doubling up to 15 min). */
+/**
+ * Failed logins, counted per client IP: after 5 misses that IP waits 30 s
+ * (doubling up to 15 min). A wider net counts misses from every IP together
+ * and only kicks in after 50, so one stranger hammering the API can no longer
+ * lock David out of his own notes, while a botnet still can't brute-force it.
+ */
 const FREE_TRIES = 5;
+const GLOBAL_FREE_TRIES = 50;
 const BASE_LOCK_MS = 30_000;
 const MAX_LOCK_MS = 15 * 60_000;
+/** Remembered IPs (oldest forgotten first), so the table can't grow without bound. */
+const MAX_TRACKED_IPS = 5000;
+
+class Backoff {
+  failures = 0;
+  lockedUntil = 0;
+  constructor(free) {
+    this.free = free;
+  }
+  miss(t) {
+    this.failures += 1;
+    if (this.failures >= this.free)
+      this.lockedUntil = t + Math.min(MAX_LOCK_MS, BASE_LOCK_MS * 2 ** (this.failures - this.free));
+  }
+}
 
 export class AuthStore {
   constructor(dir, now = () => Date.now()) {
     this.file = join(dir, 'auth.json');
     this.now = now;
     this.data = null;
-    this.failures = 0;
-    this.lockedUntil = 0;
+    this.global = new Backoff(GLOBAL_FREE_TRIES);
+    /** @type {Map<string, Backoff>} */
+    this.byIp = new Map();
     /** No password now, but this server clearly had one (backup copy or synced notes). */
     this.lost = false;
   }
@@ -98,19 +120,28 @@ export class AuthStore {
     return got.length === want.length && timingSafeEqual(got, want);
   }
 
-  /** Verifies with brute-force protection. Throws 429 while cooling down, 401 on a miss. */
-  async verify(authKey) {
+  /**
+   * Verifies with brute-force protection. Throws 429 while cooling down, 401 on a miss.
+   * `ip` is the caller's address (see clientIp in app.js); misses are counted per IP.
+   */
+  async verify(authKey, ip = 'local') {
     const t = this.now();
-    if (t < this.lockedUntil) throw httpError(429, `retry in ${Math.ceil((this.lockedUntil - t) / 1000)}s`);
+    const mine = this.byIp.get(ip);
+    const until = Math.max(this.global.lockedUntil, mine?.lockedUntil ?? 0);
+    if (t < until) throw httpError(429, `retry in ${Math.ceil((until - t) / 1000)}s`);
     if (await this.#matches(authKey)) {
-      this.failures = 0;
+      this.byIp.delete(ip);
+      this.global = new Backoff(GLOBAL_FREE_TRIES);
       return;
     }
-    this.failures += 1;
-    if (this.failures >= FREE_TRIES) {
-      const step = this.failures - FREE_TRIES;
-      this.lockedUntil = t + Math.min(MAX_LOCK_MS, BASE_LOCK_MS * 2 ** step);
+    let entry = mine;
+    if (!entry) {
+      if (this.byIp.size >= MAX_TRACKED_IPS) this.byIp.delete(this.byIp.keys().next().value);
+      entry = new Backoff(FREE_TRIES);
+      this.byIp.set(ip, entry);
     }
+    entry.miss(t);
+    this.global.miss(t);
     throw httpError(401, 'wrong password');
   }
 
@@ -130,25 +161,25 @@ export class AuthStore {
     await this.#write(salt, authKey, vault);
   }
 
-  async login({ authKey }) {
-    await this.verify(authKey);
+  async login({ authKey }, ip) {
+    await this.verify(authKey, ip);
     return { vault: this.data.vault };
   }
 
-  async change({ authKey, salt, newAuthKey, vault }) {
-    await this.verify(authKey);
+  async change({ authKey, salt, newAuthKey, vault }, ip) {
+    await this.verify(authKey, ip);
     await this.#write(salt, newAuthKey, vault);
   }
 
-  async setVault({ authKey, vault }) {
-    await this.verify(authKey);
+  async setVault({ authKey, vault }, ip) {
+    await this.verify(authKey, ip);
     if (vault != null && !B64.test(vault)) throw httpError(400, 'invalid vault');
     this.data.vault = vault ?? null;
     await this.save();
   }
 
-  async remove({ authKey }) {
-    await this.verify(authKey);
+  async remove({ authKey }, ip) {
+    await this.verify(authKey, ip);
     this.data = null;
     await rm(this.file, { force: true });
     await rm(`${this.file}.bak`, { force: true });
