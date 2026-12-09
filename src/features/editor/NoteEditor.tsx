@@ -184,10 +184,12 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       editor?.commands.blur();
       const current = useNotes.getState().notes[noteId];
       const discard = Boolean(current && current.trashedAt === null && isNoteEmpty(current));
-      if (discard && isNew) {
-        // A note that was opened and left blank never existed.
-        useNotes.getState().deleteForever([noteId]);
-      } else if (discard) {
+      // A note that was opened and left blank never existed. It is dropped
+      // only once the panel has left: dropping it first unmounted the panel
+      // mid-exit, the close never finished and the phone's bottom bar stayed
+      // hidden for good.
+      const dropBlank = discard && isNew;
+      if (discard && !dropBlank) {
         // An existing note that was emptied goes to the trash, never straight to oblivion.
         hintExit(noteId, 'trash');
         useNotes.getState().trash(noteId);
@@ -206,29 +208,40 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       const exit = { duration: 0.28, ease: [0.32, 0.72, 0, 1] } as const;
       void animate(scrim, 0, { duration: 0.22 });
       void animate(contentOpacity, 0, { duration: 0.1 });
-      if (reduced) {
-        await animate(fade, 0, { duration: 0.12 });
-      } else if (el && target) {
-        const r = el.getBoundingClientRect();
-        const cur = { x: x.get(), y: y.get() };
-        // r already includes the current transform; compute against the untransformed box.
-        const baseLeft = r.left - cur.x;
-        const baseTop = r.top - cur.y;
-        const baseW = r.width / sx.get();
-        const baseH = r.height / sy.get();
-        // Land with the card's own rounded corners, never a square box over a round card.
-        if (radius.get() < 0) radius.set(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0);
-        await Promise.all([
-          animate(radius, target.radius, exit),
-          animate(x, target.x - baseLeft, exit),
-          animate(y, target.y - baseTop, exit),
-          animate(sx, target.width / baseW, exit),
-          animate(sy, target.height / baseH, exit),
-        ]);
-      } else {
-        await Promise.all([animate(sx, 0.92, exit), animate(sy, 0.92, exit), animate(fade, 0, { duration: 0.2 })]);
+      const motionDone = (async () => {
+        if (reduced) {
+          await animate(fade, 0, { duration: 0.12 });
+        } else if (el && target) {
+          const r = el.getBoundingClientRect();
+          const cur = { x: x.get(), y: y.get() };
+          // r already includes the current transform; compute against the untransformed box.
+          const baseLeft = r.left - cur.x;
+          const baseTop = r.top - cur.y;
+          const baseW = r.width / sx.get();
+          const baseH = r.height / sy.get();
+          // Land with the card's own rounded corners, never a square box over a round card.
+          if (radius.get() < 0) radius.set(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0);
+          await Promise.all([
+            animate(radius, target.radius, exit),
+            animate(x, target.x - baseLeft, exit),
+            animate(y, target.y - baseTop, exit),
+            animate(sx, target.width / baseW, exit),
+            animate(sy, target.height / baseH, exit),
+          ]);
+        } else {
+          await Promise.all([animate(sx, 0.92, exit), animate(sy, 0.92, exit), animate(fade, 0, { duration: 0.2 })]);
+        }
+      })();
+      // Whatever happens to the animation (interrupted, page hidden, panel
+      // gone), the editor always ends up closed.
+      try {
+        await Promise.race([motionDone, new Promise((resolve) => window.setTimeout(resolve, 700))]);
+      } catch {
+        // The exit is cosmetic: closing must never depend on it.
+      } finally {
+        if (dropBlank) useNotes.getState().deleteForever([noteId]);
+        if (useUi.getState().editor?.noteId === noteId) useUi.getState().closeEditor();
       }
-      if (useUi.getState().editor?.noteId === noteId) useUi.getState().closeEditor();
     },
     [reduced, editor, isNew, noteId, contentOpacity, scrim, radius, sx, sy, x, y],
   );

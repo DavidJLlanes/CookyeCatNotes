@@ -59,6 +59,9 @@ function Tab({ section, icon, label }: (typeof TABS)[number]) {
 
 const HOLD_MS = 380;
 
+/** Only the app's launch waits for the splash; afterwards (e.g. leaving a note) the island returns at once. */
+let launched = false;
+
 /** What a long press on + offers, fanned out in an arc above it. */
 const QUICK: { id: 'list' | 'photo' | 'audio'; icon: GlyphName; label: string; x: number; y: number }[] = [
   { id: 'list', icon: 'taskList', label: 'Lista', x: -76, y: -74 },
@@ -131,7 +134,10 @@ export function TabBar() {
         style={{ opacity, visibility }}
         initial={{ y: 120 }}
         animate={{ y: 0 }}
-        transition={{ ...spring.smooth, delay: 0.9 }}
+        transition={{ ...spring.smooth, delay: launched ? 0.05 : 0.9 }}
+        onAnimationComplete={() => {
+          launched = true;
+        }}
       >
         <Tab {...a!} />
         <Tab {...b!} />
