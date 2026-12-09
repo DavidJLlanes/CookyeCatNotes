@@ -25,23 +25,26 @@ export function Sheet({ open, onClose, title, children, tint, width = 420 }: She
   const titleId = useId();
   const drag = useDragControls();
   const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        closeRef.current();
       }
     };
     window.addEventListener('keydown', onKey, true);
     const prevFocus = document.activeElement as HTMLElement | null;
-    requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
+    const frame = requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener('keydown', onKey, true);
       prevFocus?.focus?.({ preventScroll: true });
     };
-  }, [open, onClose]);
+  }, [open]);
 
   const onDragEnd = (_: unknown, info: PanInfo): void => {
     if (info.offset.y > 110 || info.velocity.y > 550) {
@@ -87,11 +90,7 @@ export function Sheet({ open, onClose, title, children, tint, width = 420 }: She
               </div>
             )}
             {title && (
-              <h2
-                id={titleId}
-                className={styles.title}
-                onPointerDown={mobile ? (e) => drag.start(e) : undefined}
-              >
+              <h2 id={titleId} className={styles.title} onPointerDown={mobile ? (e) => drag.start(e) : undefined}>
                 {title}
               </h2>
             )}

@@ -17,6 +17,24 @@ Producción: `https://djl.com.es/notas/` (carpeta del servidor `/var/www/djl.com
 - **Copia de seguridad**: exportar e importar en JSON desde Ajustes.
 - **Atajos**: `c` o `n` crea una nota, `/` busca y `Esc` cierra.
 
+## Novedades 1.6
+
+- Muro Keep con tipografía Geist, superficies limpias, acento cobalto y títulos derivados de la primera línea.
+- Casillas interactivas desde las tarjetas, filtros combinados por tipo, etiqueta y texto, orden reciente o manual, y acceso directo a los fragmentos resaltados.
+- Dock móvil para texto, listas, fotos, cámara y voz; una, dos o tres columnas mediante el selector o un pellizco.
+- Pilas con nombre y portada que conservan las notas independientes. Mantener pulsado selecciona; mantener y desplazar arrastra. Soltar una tarjeta sobre otra crea una pila.
+- Selección múltiple para etiquetar, fijar, archivar, restaurar, enviar a la papelera y exportar.
+- Fotos con pie y trazos a mano alzada, audio con onda y transcripción local en español mediante Whisper Tiny. El modelo se descarga al solicitar la primera transcripción y después se conserva en la caché del navegador; no se envía la grabación a un servicio de transcripción.
+- Editor lateral en escritorio y tableta; apertura con fundido cuando se solicita movimiento reducido.
+- Composiciones con orden editable, portada fotográfica si la primera nota contiene una imagen, PNG por página y PDF multipágina.
+- Copias JSON v2 con archivos, importación de copias v1 y sincronización cifrada de archivos por bloques. Las notas duplicadas reciben sus propios archivos para poder borrarse de forma independiente.
+
+### Actualización del servidor para 1.6
+
+La web y el servicio de sincronización deben actualizarse juntos. El servicio anterior no acepta los nuevos registros de archivos `m:`. Actualiza el código del servicio existente, instala sus dependencias y reinícialo según `server/README.md` antes de desplegar la web. El formato de notas anterior sigue siendo compatible; los clientes antiguos omiten los archivos hasta actualizarse.
+
+Las pruebas de interfaz se realizan en Chromium con tamaños de móvil, tableta y escritorio. Los permisos de cámara/micrófono y el comportamiento del Apple Pencil requieren comprobación en el dispositivo real.
+
 ## Arquitectura
 
 ```

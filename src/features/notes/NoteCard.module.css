@@ -5,41 +5,12 @@
   gap: 8px;
   padding: 18px 18px 16px;
   border-radius: var(--radius-lg);
-  /* Watercolour wash: lighter at the top-left where the light comes from. */
-  /* Light source: follows the time of day (--sun-*) and the phone's tilt (--tilt-*). */
-  --glow-y: calc(var(--tilt-y, 0) * 35%);
-  background:
-    radial-gradient(130% 90% at calc(var(--sun-x, -1) * 50% + 50% + var(--tilt-x, 0) * 35%) var(--glow-y), var(--card-glow), transparent 62%),
-    linear-gradient(170deg, var(--note-bg), color-mix(in oklab, var(--note-bg) 94%, #8a5a30 6%));
-  box-shadow:
-    var(--card-edge),
-    0 1px 2px color-mix(in oklab, var(--card-shadow-tint) 60%, transparent),
-    calc(var(--sun-x, -1) * -7px) calc(var(--sun-len, 1) * 10px) 28px -14px color-mix(in oklab, var(--note-bg) 30%, var(--card-shadow-tint));
+  background: var(--note-bg);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 6px rgb(20 30 55 / 3%);
   overflow: hidden;
   isolation: isolate;
-  transition:
-    box-shadow 0.4s var(--ease-out),
-    transform 0.4s var(--ease-out);
-}
-
-:root[data-theme='dark'] .card {
-  background:
-    radial-gradient(130% 90% at calc(var(--sun-x, -1) * 50% + 50% + var(--tilt-x, 0) * 35%) var(--glow-y), var(--card-glow), transparent 62%),
-    linear-gradient(170deg, color-mix(in oklab, var(--note-bg) 92%, transparent), color-mix(in oklab, var(--note-bg) 80%, transparent));
-  -webkit-backdrop-filter: saturate(1.3);
-  backdrop-filter: saturate(1.3);
-}
-
-/* Paper grain. */
-.card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: var(--grain-opacity);
-  mix-blend-mode: var(--grain-blend);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  transition: box-shadow 0.2s ease;
 }
 
 @media (hover: hover) {
@@ -63,7 +34,7 @@
 }
 
 .card[data-mode='grid'] {
-  height: 232px;
+  min-height: 100%;
 }
 
 .body[data-overflow] {
@@ -71,9 +42,17 @@
   mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent);
 }
 
-.card[data-mode='masonry'] .body { max-height: 420px; }
-.card[data-mode='grid'] .body { flex: 1; min-height: 0; }
-.card[data-mode='list'] .body { max-height: 220px; overflow: hidden; }
+.card[data-mode='masonry'] .body {
+  max-height: 420px;
+}
+.card[data-mode='grid'] .body {
+  flex: 1;
+  min-height: 0;
+}
+.card[data-mode='list'] .body {
+  max-height: none;
+  overflow: visible;
+}
 
 .body {
   position: relative;
@@ -87,7 +66,9 @@
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 600;
-  font-variation-settings: 'opsz' 36, 'SOFT' 50;
+  font-variation-settings:
+    'opsz' 36,
+    'SOFT' 50;
   letter-spacing: -0.012em;
   line-height: 1.28;
   overflow-wrap: anywhere;
@@ -121,9 +102,17 @@
   white-space: nowrap;
 }
 
-.chip[data-state='pending'] { color: var(--text); }
-.chip[data-state='overdue'] { color: var(--danger); background: color-mix(in oklab, var(--danger) 14%, transparent); }
-.chip[data-state='done'] { text-decoration: line-through; opacity: 0.7; }
+.chip[data-state='pending'] {
+  color: var(--text);
+}
+.chip[data-state='overdue'] {
+  color: var(--danger);
+  background: color-mix(in oklab, var(--danger) 14%, transparent);
+}
+.chip[data-state='done'] {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
 
 .pinBadge {
   position: absolute;
@@ -146,12 +135,16 @@
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--text) 6%, transparent);
   opacity: 0;
   transform: translateY(4px);
-  transition: opacity 0.2s var(--ease-out), transform 0.3s var(--ease-out);
+  transition:
+    opacity 0.2s var(--ease-out),
+    transform 0.3s var(--ease-out);
 }
 
 /* Touch devices: actions live in the editor; keep cards clean. */
 @media (hover: none) {
-  .actions { display: none; }
+  .actions {
+    display: none;
+  }
 }
 
 .time {
@@ -164,7 +157,9 @@
   color: var(--text-3);
 }
 
-.chip { font-variant-numeric: tabular-nums; }
+.chip {
+  font-variant-numeric: tabular-nums;
+}
 
 .lockBadge {
   position: relative;
@@ -179,43 +174,48 @@
   background: color-mix(in oklab, var(--surface) 60%, transparent);
 }
 
-/* ---- Real paper: each colour family has its own texture --------------- */
-.card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0;
-}
-
-/* Linen: fine woven cross-hatch. */
-.card:is([data-color='butter'], [data-color='rose'], [data-color='blush'], [data-color='lavender'])::before {
-  opacity: 0.5;
-  background:
-    repeating-linear-gradient(0deg, rgb(120 80 40 / 0.05) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgb(120 80 40 / 0.045) 0 1px, transparent 1px 3px);
-}
-
-/* Kraft: long fibres. */
-.card:is([data-color='sand'], [data-color='apricot'])::before {
-  opacity: 0.32;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .5' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .15 0 0 0 .45 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
-}
-
-/* Watercolour: soft pigment blooms. */
-.card:is([data-color='sky'], [data-color='mint'], [data-color='pistachio'], [data-color='periwinkle'])::before {
-  opacity: 0.6;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .4 0 0 0 0 .5 0 0 0 .32 -.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
-  background-size: cover;
-}
-
-:root[data-theme='dark'] .card::before { mix-blend-mode: soft-light; }
-
 /* ---- Tilt with the phone (only while the gyroscope is live) ----------- */
 :root[data-tilt] .card {
   transform: perspective(900px) rotateX(calc(var(--tilt-y, 0) * -3.5deg)) rotateY(calc(var(--tilt-x, 0) * 3.5deg));
   transition: box-shadow 0.4s var(--ease-out);
+}
+
+.card[data-phrase] .title {
+  font-size: clamp(20px, 2.4vw, 36px);
+  letter-spacing: -0.043em;
+  line-height: 1.13;
+}
+.card[data-phrase] .body:empty,
+.card[data-phrase] .body {
+  display: none;
+}
+.card figure {
+  margin: -18px -18px 4px;
+}
+.card figure figcaption {
+  padding: 8px 16px 0;
+}
+.card figure + figure {
+  margin-top: 4px;
+}
+@media (max-width: 720px) {
+  .card[data-mode='grid'] {
+    padding: 10px;
+    min-height: 98px;
+    gap: 4px;
+  }
+  .card[data-mode='grid'] .title {
+    font-size: 14px;
+    padding-right: 8px;
+    overflow-wrap: anywhere;
+  }
+  .card[data-mode='grid'] .body {
+    max-height: 5.5em;
+  }
+  .card[data-mode='grid'] figure {
+    margin: -10px -10px 4px;
+  }
+  .card[data-mode='grid'] .chips {
+    overflow: hidden;
+  }
 }

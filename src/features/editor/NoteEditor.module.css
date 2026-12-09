@@ -36,9 +36,7 @@
 }
 
 .panel {
-  background:
-    radial-gradient(120% 70% at 0% 0%, var(--card-glow), transparent 60%),
-    var(--note-bg);
+  background: radial-gradient(120% 70% at 0% 0%, var(--card-glow), transparent 60%), var(--note-bg);
   box-shadow: var(--card-edge), var(--shadow-3);
 }
 
@@ -54,6 +52,7 @@
   flex-direction: column;
   width: 100%;
   min-height: 0;
+  min-width: 0;
 }
 
 .header {
@@ -67,7 +66,9 @@
   padding-top: calc(var(--safe-top) + 6px);
 }
 
-.headerSpacer { flex: 1; }
+.headerSpacer {
+  flex: 1;
+}
 
 .grabber {
   position: absolute;
@@ -80,7 +81,9 @@
   background: color-mix(in oklab, var(--text) 22%, transparent);
 }
 
-.header { position: relative; }
+.header {
+  position: relative;
+}
 
 .scroll {
   flex: 1;
@@ -108,15 +111,21 @@
   font-family: var(--font-display);
   font-size: 28px;
   font-weight: 600;
-  font-variation-settings: 'opsz' 72, 'SOFT' 50;
+  font-variation-settings:
+    'opsz' 72,
+    'SOFT' 50;
   letter-spacing: -0.02em;
   line-height: 1.2;
   color: var(--text);
 }
 
-.title::placeholder { color: var(--text-3); }
+.title::placeholder {
+  color: var(--text-3);
+}
 
-.body { min-height: 120px; }
+.body {
+  min-height: 120px;
+}
 
 .prose {
   outline: none;
@@ -128,13 +137,34 @@
   overflow-wrap: anywhere;
 }
 
-.prose :global(p) { margin: 0 0 2px; }
-.prose :global(h1) { font-family: var(--font-display); font-size: 25px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; margin: 14px 0 6px; }
-.prose :global(h2) { font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; margin: 12px 0 4px; }
-.prose > :global(*:first-child) { margin-top: 0; }
+.prose :global(p) {
+  margin: 0 0 2px;
+}
+.prose :global(h1) {
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin: 14px 0 6px;
+}
+.prose :global(h2) {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  margin: 12px 0 4px;
+}
+.prose > :global(*:first-child) {
+  margin-top: 0;
+}
 
 .prose :global(ul),
-.prose :global(ol) { padding-left: 24px; margin: 4px 0; }
+.prose :global(ol) {
+  padding-left: 24px;
+  margin: 4px 0;
+}
 
 .prose :global(blockquote) {
   margin: 8px 0;
@@ -168,14 +198,29 @@
   white-space: pre-wrap;
 }
 
-.prose :global(pre code) { background: none; padding: 0; }
+.prose :global(pre code) {
+  background: none;
+  padding: 0;
+}
 
-.prose :global(a) { color: var(--brand-3); text-decoration: underline; text-underline-offset: 2px; }
+.prose :global(a) {
+  color: var(--brand-3);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 
-.prose :global(hr) { border: 0; height: 1px; background: var(--line-strong); margin: 14px 0; }
+.prose :global(hr) {
+  border: 0;
+  height: 1px;
+  background: var(--line-strong);
+  margin: 14px 0;
+}
 
 /* Checklists */
-.prose :global(ul[data-type='taskList']) { list-style: none; padding-left: 0; }
+.prose :global(ul[data-type='taskList']) {
+  list-style: none;
+  padding-left: 0;
+}
 
 .prose :global(ul[data-type='taskList'] li) {
   display: flex;
@@ -189,7 +234,10 @@
   user-select: none;
 }
 
-.prose :global(ul[data-type='taskList'] li > div) { flex: 1; min-width: 0; }
+.prose :global(ul[data-type='taskList'] li > div) {
+  flex: 1;
+  min-width: 0;
+}
 
 .prose :global(ul[data-type='taskList'] li[data-checked='true'] > div) {
   color: var(--text-3);
@@ -204,8 +252,12 @@
 }
 
 @keyframes strike {
-  from { background-size: 0% 1lh; }
-  to { background-size: 100% 1lh; }
+  from {
+    background-size: 0% 1lh;
+  }
+  to {
+    background-size: 100% 1lh;
+  }
 }
 
 /* Live ink: each new letter soaks in. */
@@ -214,13 +266,24 @@
 }
 
 @keyframes ink {
-  from { opacity: 0; filter: blur(2.5px); color: var(--brand-2); }
-  45% { opacity: 1; }
-  to { opacity: 1; filter: none; }
+  from {
+    opacity: 0;
+    filter: blur(2.5px);
+    color: var(--brand-2);
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .prose :global(.ink) { animation: none; }
+  .prose :global(.ink) {
+    animation: none;
+  }
 }
 
 .prose :global(ul[data-type='taskList'] input[type='checkbox']) {
@@ -234,10 +297,15 @@
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: transform 0.35s var(--ease-spring), background-color 0.2s, border-color 0.2s;
+  transition:
+    transform 0.35s var(--ease-spring),
+    background-color 0.2s,
+    border-color 0.2s;
 }
 
-.prose :global(ul[data-type='taskList'] input[type='checkbox']:active) { transform: scale(0.8); }
+.prose :global(ul[data-type='taskList'] input[type='checkbox']:active) {
+  transform: scale(0.8);
+}
 
 .prose :global(ul[data-type='taskList'] input[type='checkbox']:checked) {
   background: var(--brand-grad);
@@ -255,8 +323,12 @@
 }
 
 @keyframes check-pop {
-  0% { transform: scale(0.6); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.6);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* Placeholder */
@@ -287,7 +359,9 @@
   background: color-mix(in oklab, var(--text) 8%, transparent);
 }
 
-.chip[data-overdue] { color: var(--danger); }
+.chip[data-overdue] {
+  color: var(--danger);
+}
 
 .meta {
   margin: 14px 0 0;
@@ -335,7 +409,9 @@
   scrollbar-width: none;
 }
 
-.toolbar::-webkit-scrollbar { display: none; }
+.toolbar::-webkit-scrollbar {
+  display: none;
+}
 
 .done {
   height: 40px;
@@ -345,9 +421,15 @@
   font-size: 14.5px;
 }
 
-.done:hover { background: color-mix(in oklab, var(--text) 8%, transparent); }
+.done:hover {
+  background: color-mix(in oklab, var(--text) 8%, transparent);
+}
 
-.menu { display: flex; flex-direction: column; gap: 2px; }
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 
 .menuItem {
   display: flex;
@@ -360,16 +442,32 @@
   text-align: left;
 }
 
-.menuItem:hover { background: color-mix(in oklab, var(--text) 6%, transparent); }
-.menuItem[data-danger] { color: var(--danger); }
+.menuItem:hover {
+  background: color-mix(in oklab, var(--text) 6%, transparent);
+}
+.menuItem[data-danger] {
+  color: var(--danger);
+}
 
 /* ---- Focus mode ---------------------------------------------------------- */
-.scrim { transition: backdrop-filter 0.6s var(--ease-out), -webkit-backdrop-filter 0.6s var(--ease-out); }
+.scrim {
+  transition:
+    backdrop-filter 0.6s var(--ease-out),
+    -webkit-backdrop-filter 0.6s var(--ease-out);
+}
 .header,
 .dock,
 .meta,
-.chips { transition: opacity 0.5s var(--ease-out), filter 0.5s var(--ease-out); }
-.prose { transition: font-size 0.5s var(--ease-out), line-height 0.5s var(--ease-out); }
+.chips {
+  transition:
+    opacity 0.5s var(--ease-out),
+    filter 0.5s var(--ease-out);
+}
+.prose {
+  transition:
+    font-size 0.5s var(--ease-out),
+    line-height 0.5s var(--ease-out);
+}
 
 .root[data-focus] .scrim {
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
@@ -377,8 +475,61 @@
 }
 .root[data-focus] .header,
 .root[data-focus] .meta,
-.root[data-focus] .chips { opacity: 0.18; filter: blur(0.5px); }
-.root[data-focus]:not([data-mobile]) .dock { opacity: 0.25; }
+.root[data-focus] .chips {
+  opacity: 0.18;
+  filter: blur(0.5px);
+}
+.root[data-focus]:not([data-mobile]) .dock {
+  opacity: 0.25;
+}
 .root[data-focus] .dock:hover,
-.root[data-focus] .header:hover { opacity: 1; filter: none; }
-.root[data-focus] .prose { font-size: 17.5px; line-height: 1.72; }
+.root[data-focus] .header:hover {
+  opacity: 1;
+  filter: none;
+}
+.root[data-focus] .prose {
+  font-size: 17.5px;
+  line-height: 1.72;
+}
+
+@media (min-width: 721px) {
+  .root {
+    top: var(--topbar-h);
+    bottom: 0;
+    left: auto;
+    width: var(--editor-width);
+    padding: 0;
+    display: block;
+    pointer-events: none;
+    z-index: 19;
+  }
+  .root .panel {
+    pointer-events: auto;
+    border-radius: 0;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-left: 1px solid var(--line);
+    background: var(--note-bg);
+  }
+  .root[data-leaving] .panel {
+    pointer-events: none;
+  }
+}
+.attachment {
+  margin: 16px 0;
+}
+.attachment figure {
+  border-radius: 12px;
+  overflow: hidden;
+}
+.removeMedia {
+  font-size: 0.76rem;
+  margin-top: 4px;
+  color: var(--text-2);
+  text-decoration: underline;
+}
+
+.toolbar > * {
+  flex-shrink: 0;
+}

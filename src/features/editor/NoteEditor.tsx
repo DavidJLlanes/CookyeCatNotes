@@ -2,6 +2,10 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { displayTitle, firstLine } from '@/core/content';
+import { Capture } from '@/features/media/Capture';
+import { MediaView } from '@/features/media/MediaView';
+import { useSettings } from '@/features/settings/settingsStore';
 import { isNoteEmpty, type Note, type Reminder } from '@/core/note';
 import { isReminderPending } from '@/core/reminder';
 import { LabelPicker } from '@/features/labels/LabelPicker';
@@ -18,7 +22,7 @@ import { spring } from '@/ui/motion';
 import { burst } from '@/ui/burst';
 import { Sheet } from '@/ui/Sheet';
 import { usePrivacy, useUnlocked } from '@/features/privacy/privacyStore';
-import { useIsMobile } from '@/ui/useMediaQuery';
+import { useIsMobile, useMediaQuery } from '@/ui/useMediaQuery';
 import { ColorPicker } from './ColorPicker';
 import { createExtensions } from './extensions';
 import { FormatBar } from './FormatBar';
@@ -37,9 +41,12 @@ export function NoteEditorHost() {
   useEffect(() => {
     if (!needsUnlock) return;
     let alive = true;
-    void usePrivacy.getState().unlock().then((ok) => {
-      if (alive && !ok) useUi.getState().closeEditor();
-    });
+    void usePrivacy
+      .getState()
+      .unlock()
+      .then((ok) => {
+        if (alive && !ok) useUi.getState().closeEditor();
+      });
     return () => {
       alive = false;
     };
@@ -69,6 +76,9 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const store = useNotes.getState();
   const mobile = useIsMobile();
   const keyboard = useKeyboardInset();
+  const systemReduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const reduced = useSettings((s) => s.reducedMotion) || systemReduced;
+  const fragment = useUi((s) => s.editor?.fragment);
   const [panel, setPanel] = useState<Panel>(null);
   const [showFormat, setShowFormat] = useState(() => localStorage.getItem('ccn.formatbar') === '1');
   const closing = useRef(false);
@@ -96,12 +106,38 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     onUpdate: ({ editor: e }) => useNotes.getState().setDoc(noteId, e.getJSON() as Note['doc']),
   });
 
+  useEffect(() => {
+    if (!editor || !fragment) return;
+    const max = editor.state.doc.content.size;
+    editor.commands.setTextSelection({ from: Math.min(max, fragment.from), to: Math.min(max, fragment.to) });
+    editor.commands.focus(undefined, { scrollIntoView: false });
+    const timer = setTimeout(
+      () => {
+        const node = editor.view.domAtPos(editor.state.selection.from).node;
+        (node instanceof Element ? node : node.parentElement)?.scrollIntoView({ block: 'nearest' });
+      },
+      reduced ? 0 : 240,
+    );
+    return () => clearTimeout(timer);
+  }, [editor, fragment, reduced]);
+
+  useEffect(() => {
+    if (!editor || !note) return;
+    editor.setEditable(note.trashedAt === null, false);
+    if (JSON.stringify(editor.getJSON()) !== JSON.stringify(note.doc)) {
+      editor.commands.setContent(note.doc, { emitUpdate: false });
+    }
+  }, [editor, note?.doc, note?.trashedAt]);
+
   // FLIP open: start exactly over the card (or button) and spring to full size.
   useLayoutEffect(() => {
     const el = panelRef.current;
     if (!el) return;
     void animate(scrim, 1, { duration: 0.28 });
-    if (origin) {
+    if (reduced) {
+      contentOpacity.set(0);
+      void animate(contentOpacity, 1, { duration: 0.14 });
+    } else if (origin) {
       const r = el.getBoundingClientRect();
       x.set(origin.x - r.left);
       y.set(origin.y - r.top);
@@ -143,7 +179,9 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     const exit = { duration: 0.28, ease: [0.32, 0.72, 0, 1] } as const;
     void animate(scrim, 0, { duration: 0.22 });
     void animate(contentOpacity, 0, { duration: 0.1 });
-    if (el && target) {
+    if (reduced) {
+      await animate(fade, 0, { duration: 0.12 });
+    } else if (el && target) {
       const r = el.getBoundingClientRect();
       const cur = { x: x.get(), y: y.get() };
       // r already includes the current transform; compute against the untransformed box.
@@ -160,15 +198,16 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     } else {
       await Promise.all([animate(sx, 0.92, exit), animate(sy, 0.92, exit), animate(fade, 0, { duration: 0.2 })]);
     }
-    useUi.getState().closeEditor();
-  }, [editor, isNew, noteId, contentOpacity, scrim, sx, sy, x, y]);
+    if (useUi.getState().editor?.noteId === noteId) useUi.getState().closeEditor();
+  }, [reduced, editor, isNew, noteId, contentOpacity, scrim, sx, sy, x, y]);
 
   // Android/desktop back button closes the editor instead of leaving the app.
   const finishCloseRef = useRef(finishClose);
   finishCloseRef.current = finishClose;
   useEffect(() => {
     if ((history.state as { ccnEditor?: string } | null)?.ccnEditor !== noteId) {
-      history.pushState({ ccnEditor: noteId }, '');
+      if (history.state?.ccnEditor) history.replaceState({ ccnEditor: noteId }, '');
+      else history.pushState({ ccnEditor: noteId }, '');
     }
     const onPop = (): void => {
       if (ignorePop.current) {
@@ -326,6 +365,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     <div
       className={styles.root}
       data-mobile={mobile || undefined}
+      data-leaving={leaving || undefined}
       data-focus={focusMode || undefined}
       onKeyDownCapture={onFocusKey}
       onPointerMove={exitFocusOnMove}
@@ -334,13 +374,13 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       }}
       style={{ ['--note-bg' as string]: `var(--note-${note.color})`, pointerEvents: leaving ? 'none' : undefined }}
     >
-      <motion.div className={styles.scrim} style={{ opacity: scrim }} onClick={close} />
+      {mobile && <motion.div className={styles.scrim} style={{ opacity: scrim }} onClick={close} />}
       <motion.div
         ref={panelRef}
         className={styles.panel}
-        role="dialog"
-        aria-modal="true"
-        aria-label={note.title || t.composer.newNote}
+        role={mobile ? 'dialog' : 'complementary'}
+        aria-modal={mobile || undefined}
+        aria-label={displayTitle(note, true)}
         data-color={note.color}
         style={{
           x,
@@ -359,7 +399,11 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
             style={mobile ? { touchAction: 'none' } : undefined}
           >
             {mobile && <span className={styles.grabber} aria-hidden="true" />}
-            {mobile && <IconButton icon="back" label={t.common.back} onClick={close} />}
+            {mobile ? (
+              <IconButton icon="back" label={t.common.back} onClick={close} />
+            ) : (
+              <IconButton icon="close" label={t.note.close} onClick={close} />
+            )}
             <span className={styles.headerSpacer} />
             {!trashed && (
               <IconButton
@@ -377,7 +421,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
               ref={titleRef}
               className={styles.title}
               rows={1}
-              placeholder={t.note.titlePlaceholder}
+              placeholder={firstLine(note) || t.note.titlePlaceholder}
+              aria-label={t.note.titlePlaceholder}
               value={note.title}
               readOnly={trashed}
               onChange={(e) => store.update(noteId, { title: e.target.value })}
@@ -388,6 +433,19 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                 }
               }}
             />
+            {note.media?.map((media) => (
+              <div key={media.id} className={styles.attachment}>
+                <MediaView media={media} noteId={note.id} editable={!trashed} />
+                {!trashed && (
+                  <button
+                    className={styles.removeMedia}
+                    onClick={() => store.update(noteId, { media: note.media?.filter((m) => m.id !== media.id) })}
+                  >
+                    Quitar {media.kind === 'photo' ? 'foto' : 'audio'}
+                  </button>
+                )}
+              </div>
+            ))}
             <EditorContent editor={editor} className={styles.body} />
 
             <AnimatePresence initial={false}>
@@ -447,30 +505,48 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
             <div className={styles.toolbar}>
               {trashed ? (
                 <>
-                  <IconButton icon="restore" label={t.note.restore} onClick={afterLeave(() => noteActions.restore(noteId))} />
-                  <IconButton icon="trash" label={t.note.deleteForever} sound={null} onClick={afterLeave(() => noteActions.deleteForever(noteId))} />
+                  <IconButton
+                    icon="restore"
+                    label={t.note.restore}
+                    onClick={afterLeave(() => noteActions.restore(noteId))}
+                  />
+                  <IconButton
+                    icon="trash"
+                    label={t.note.deleteForever}
+                    sound={null}
+                    onClick={afterLeave(() => noteActions.deleteForever(noteId))}
+                  />
                 </>
               ) : (
                 <>
-                  <IconButton icon="format" label={t.format.open} active={showFormat} sound={null} onClick={toggleFormat} />
-                  <IconButton icon="bellPlus" label={t.note.remind} active={!!reminder} onClick={() => setPanel('reminder')} />
+                  <Capture noteId={noteId} />
+                  <IconButton
+                    icon="format"
+                    label={t.format.open}
+                    active={showFormat}
+                    sound={null}
+                    onClick={toggleFormat}
+                  />
+                  <IconButton
+                    icon="bellPlus"
+                    label={t.note.remind}
+                    active={!!reminder}
+                    onClick={() => setPanel('reminder')}
+                  />
                   <IconButton icon="palette" label={t.note.color} onClick={() => setPanel('color')} />
                   <IconButton icon="label" label={t.note.labels} onClick={() => setPanel('labels')} />
                   <IconButton
                     icon={note.archived ? 'unarchive' : 'archive'}
                     label={note.archived ? t.note.unarchive : t.note.archive}
                     sound={null}
-                    onClick={afterLeave(() => (note.archived ? noteActions.unarchive(noteId) : noteActions.archive(noteId)))}
+                    onClick={afterLeave(() =>
+                      note.archived ? noteActions.unarchive(noteId) : noteActions.archive(noteId),
+                    )}
                   />
                   <IconButton icon="more" label={t.note.more} onClick={() => setPanel('more')} />
                 </>
               )}
               <span className={styles.headerSpacer} />
-              {!mobile && (
-                <motion.button type="button" className={styles.done} whileTap={{ scale: 0.94 }} onClick={close}>
-                  {t.note.close}
-                </motion.button>
-              )}
             </div>
           </div>
         </motion.div>
@@ -492,9 +568,17 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
             className={styles.menuItem}
             onClick={() => {
               feedback('pop');
-              const copy = store.duplicate(noteId);
               setPanel(null);
-              if (copy) useUi.getState().toast(t.note.duplicate);
+              void store
+                .duplicate(noteId)
+                .then((copy) => {
+                  if (copy) useUi.getState().toast(t.note.duplicate);
+                })
+                .catch(() =>
+                  useUi
+                    .getState()
+                    .toast('No se pudo duplicar. Espera a que se sincronicen los archivos e inténtalo otra vez.'),
+                );
             }}
           >
             <Icon name="copy" /> {t.note.duplicate}
@@ -511,13 +595,22 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                 useUi.getState().toast(makePrivate ? t.privacy.nowPrivate : t.privacy.nowPublic);
               };
               // Making a note private sets up / checks Face ID first, so it can be opened again.
-              if (makePrivate) void usePrivacy.getState().unlock().then((ok) => ok && apply());
+              if (makePrivate)
+                void usePrivacy
+                  .getState()
+                  .unlock()
+                  .then((ok) => ok && apply());
               else apply();
             }}
           >
             <Icon name={note.locked ? 'lockOpen' : 'lock'} /> {note.locked ? t.privacy.unlock : t.privacy.lock}
           </button>
-          <button type="button" className={styles.menuItem} data-danger onClick={afterLeave(() => noteActions.trash(noteId))}>
+          <button
+            type="button"
+            className={styles.menuItem}
+            data-danger
+            onClick={afterLeave(() => noteActions.trash(noteId))}
+          >
             <Icon name="trash" /> {t.note.trash}
           </button>
         </div>

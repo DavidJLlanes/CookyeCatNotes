@@ -4,7 +4,15 @@ import { feedback } from '@/features/sound/feedback';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { BoardCell } from './BoardCell';
 import type { SwipeActions } from './swipe';
-import { columnGeometry, computeLayout, hitTest, moveKey, type LayoutItem, type LayoutMode, type LayoutOptions } from './layout';
+import {
+  columnGeometry,
+  computeLayout,
+  hitTest,
+  moveKey,
+  type LayoutItem,
+  type LayoutMode,
+  type LayoutOptions,
+} from './layout';
 import styles from './Board.module.css';
 
 export interface BoardGroup<T> {
@@ -24,6 +32,7 @@ interface BoardProps<T extends { id: string }> {
   /** Touch swipe actions for an item, if any. */
   swipeFor?(item: T): SwipeActions | undefined;
   /** Enables drop-onto-card merging. */
+  onSelect?(item: T): void;
   onMerge?(sourceId: string, targetId: string): void;
 }
 
@@ -34,7 +43,17 @@ const REORDER_DWELL_MS = 180;
 
 const HEADER_PREFIX = '§';
 
-export function Board<T extends { id: string }>({ groups, mode, renderItem, renderHeader, onOpen, onReorder, swipeFor, onMerge }: BoardProps<T>) {
+export function Board<T extends { id: string }>({
+  groups,
+  mode,
+  renderItem,
+  renderHeader,
+  onOpen,
+  onReorder,
+  swipeFor,
+  onMerge,
+  onSelect,
+}: BoardProps<T>) {
   const mobile = useIsMobile();
   const containerRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
@@ -49,8 +68,10 @@ export function Board<T extends { id: string }>({ groups, mode, renderItem, rend
       width,
       mode,
       gap: mobile ? 12 : 20,
-      minColumnWidth: mobile ? 150 : 236,
-      maxColumns: 6,
+      minColumnWidth: mobile
+        ? Math.max(1, (width - (mode === 'grid' ? 24 : 12)) / (mode === 'grid' ? 3 : 2) - 0.01)
+        : 204,
+      maxColumns: mobile ? (mode === 'grid' ? 3 : 2) : 5,
       listMaxWidth: 640,
     }),
     [width, mode, mobile],
@@ -153,7 +174,16 @@ export function Board<T extends { id: string }>({ groups, mode, renderItem, rend
     (localX: number, localY: number) => {
       const d = dragRef.current;
       if (!d) return;
-      const target = hitTest(layoutRef.current.placements, d.order, localX, localY);
+      const placements = layoutRef.current.placements;
+      const underPointer = [...placements].find(
+        ([id, p]) =>
+          !id.startsWith(HEADER_PREFIX) &&
+          localX >= p.x &&
+          localX < p.x + p.width &&
+          localY >= p.y &&
+          localY < p.y + p.height,
+      );
+      const target = underPointer?.[0] ?? hitTest(placements, d.order, localX, localY);
       if (!target || target === d.key) {
         clearPending();
         if (d.merge) setDrag({ ...d, merge: null });
@@ -200,7 +230,10 @@ export function Board<T extends { id: string }>({ groups, mode, renderItem, rend
     if (!d) return;
     setDrag(null);
     if (d.merge && onMerge) return onMerge(d.key, d.merge);
-    const original = groups.find((g) => g.key === d.group)?.items.map((i) => i.id).join();
+    const original = groups
+      .find((g) => g.key === d.group)
+      ?.items.map((i) => i.id)
+      .join();
     if (original !== d.order.join()) onReorder(d.group, d.order);
   }, [groups, onReorder, onMerge]);
 
@@ -214,38 +247,39 @@ export function Board<T extends { id: string }>({ groups, mode, renderItem, rend
         ))}
       </div>
       <AnimatePresence>
-      {flat.map((r, index) => {
-        const p = layout.placements.get(r.key);
-        if (!p) return null;
-        // First appearance of the board: cards cascade in (after the launch splash).
-        const now = performance.now();
-        firstItemsAt.current ??= now;
-        const splashLeft = Math.max(0, 900 - now) / 1000;
-        const enterDelay = now - firstItemsAt.current < 500 ? splashLeft + Math.min(index, 14) * 0.045 : 0;
-        return (
-          <BoardCell
-            key={r.key}
-            cellKey={r.key}
-            placement={p}
-            isHeader={!!r.header}
-            fixedHeight={mode === 'grid' && !r.header ? p.height : undefined}
-            enterDelay={enterDelay}
-            swipe={r.header ? undefined : swipeFor?.(byId.get(r.key)!)}
-            dragging={drag?.key === r.key}
-            merging={drag?.key === r.key && Boolean(drag.merge)}
-            mergeTarget={drag?.merge === r.key}
-            draggable={!r.header && !!groups.find((g) => g.key === r.group)?.reorderable}
-            containerRef={containerRef}
-            onMeasure={commitHeights}
-            onTap={(el) => !r.header && onOpen(byId.get(r.key)!, el)}
-            onDragStart={startDrag}
-            onDragMove={moveDrag}
-            onDragEnd={endDrag}
-          >
-            {r.header ? renderHeader(r.header, r.group) : renderItem(byId.get(r.key)!, mode)}
-          </BoardCell>
-        );
-      })}
+        {flat.map((r, index) => {
+          const p = layout.placements.get(r.key);
+          if (!p) return null;
+          // First appearance of the board: cards cascade in (after the launch splash).
+          const now = performance.now();
+          firstItemsAt.current ??= now;
+          const splashLeft = Math.max(0, 900 - now) / 1000;
+          const enterDelay = now - firstItemsAt.current < 500 ? splashLeft + Math.min(index, 14) * 0.045 : 0;
+          return (
+            <BoardCell
+              key={r.key}
+              cellKey={r.key}
+              placement={p}
+              isHeader={!!r.header}
+              fixedHeight={mode === 'grid' && !r.header ? p.height : undefined}
+              enterDelay={enterDelay}
+              swipe={r.header ? undefined : swipeFor?.(byId.get(r.key)!)}
+              dragging={drag?.key === r.key}
+              merging={drag?.key === r.key && Boolean(drag.merge)}
+              mergeTarget={drag?.merge === r.key}
+              draggable={!r.header && !!groups.find((g) => g.key === r.group)?.reorderable}
+              containerRef={containerRef}
+              onMeasure={commitHeights}
+              onTap={(el) => !r.header && onOpen(byId.get(r.key)!, el)}
+              onSelect={r.header || !onSelect ? undefined : () => onSelect(byId.get(r.key)!)}
+              onDragStart={startDrag}
+              onDragMove={moveDrag}
+              onDragEnd={endDrag}
+            >
+              {r.header ? renderHeader(r.header, r.group) : renderItem(byId.get(r.key)!, mode)}
+            </BoardCell>
+          );
+        })}
       </AnimatePresence>
     </div>
   );

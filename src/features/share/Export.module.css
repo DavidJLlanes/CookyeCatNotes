@@ -1,0 +1,85 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(180px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.controls {
+  min-width: 0;
+}
+.controls label {
+  display: grid;
+  gap: 7px;
+}
+.controls input {
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 10px;
+  width: 100%;
+}
+.controls ol {
+  list-style: none;
+  padding: 0;
+  max-height: 220px;
+  overflow: auto;
+}
+.controls li {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.controls li span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.controls li button {
+  min-width: 28px;
+  min-height: 30px;
+  background: var(--surface-2);
+  border-radius: 8px;
+}
+.buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 12px;
+}
+.buttons button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--surface-2);
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.preview {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  min-height: 200px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.preview canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+@media (max-width: 600px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .preview {
+    max-width: 330px;
+    margin: auto;
+  }
+  .controls ol {
+    max-height: 115px;
+  }
+}

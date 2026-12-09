@@ -4,21 +4,15 @@
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  --amb-a: #ffd9b8;
-  --amb-b: #ffe9d1;
-  --amb-strength: 0.55;
+  --amb-a: #dce5fc;
+  --amb-b: #f3f1e7;
+  --amb-strength: 0.18;
 }
-
-:root[data-daypart='morning'] .ambient { --amb-a: #ffd0bd; --amb-b: #ffe8c8; }
-:root[data-daypart='afternoon'] .ambient { --amb-a: #ffd9a1; --amb-b: #ffeccc; }
-:root[data-daypart='evening'] .ambient { --amb-a: #f3c6d6; --amb-b: #dcd1f5; }
-:root[data-daypart='night'] .ambient { --amb-a: #cbd6f2; --amb-b: #e2d9f3; }
-
-:root[data-theme='dark'] .ambient { --amb-strength: 0.32; }
-:root[data-theme='dark'][data-daypart='morning'] .ambient { --amb-a: #5a2f25; --amb-b: #4a3420; }
-:root[data-theme='dark'][data-daypart='afternoon'] .ambient { --amb-a: #5a3c1a; --amb-b: #3f2c1c; }
-:root[data-theme='dark'][data-daypart='evening'] .ambient { --amb-a: #4f2643; --amb-b: #2e2552; }
-:root[data-theme='dark'][data-daypart='night'] .ambient { --amb-a: #1c2b55; --amb-b: #2c1f4d; }
+:root[data-theme='dark'] .ambient {
+  --amb-a: #14234c;
+  --amb-b: #181d2b;
+  --amb-strength: 0.2;
+}
 
 .blobA,
 .blobB {
@@ -47,19 +41,38 @@
 }
 
 @keyframes driftA {
-  to { transform: translate3d(12vmax, 8vmax, 0) scale(1.1); }
+  to {
+    transform: translate3d(12vmax, 8vmax, 0) scale(1.1);
+  }
 }
 
 @keyframes driftB {
-  to { transform: translate3d(-10vmax, -12vmax, 0) scale(1.15); }
+  to {
+    transform: translate3d(-10vmax, -12vmax, 0) scale(1.15);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .blobA, .blobB { animation: none; }
+  .blobA,
+  .blobB {
+    animation: none;
+  }
 }
 
 /* Where the light comes from: -1 = left, 1 = right; --sun-len = shadow length. */
-:global(:root[data-daypart='morning']) { --sun-x: -1; --sun-len: 1.15; }
-:global(:root[data-daypart='afternoon']) { --sun-x: 0.4; --sun-len: 0.85; }
-:global(:root[data-daypart='evening']) { --sun-x: 1; --sun-len: 1.35; }
-:global(:root[data-daypart='night']) { --sun-x: 0; --sun-len: 0.7; }
+:global(:root[data-daypart='morning']) {
+  --sun-x: -1;
+  --sun-len: 1.15;
+}
+:global(:root[data-daypart='afternoon']) {
+  --sun-x: 0.4;
+  --sun-len: 0.85;
+}
+:global(:root[data-daypart='evening']) {
+  --sun-x: 1;
+  --sun-len: 1.35;
+}
+:global(:root[data-daypart='night']) {
+  --sun-x: 0;
+  --sun-len: 0.7;
+}

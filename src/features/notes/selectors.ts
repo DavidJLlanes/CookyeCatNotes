@@ -1,3 +1,4 @@
+import { matchesType, type ContentFilter } from '@/core/content';
 import type { Note } from '@/core/note';
 import { isReminderPending } from '@/core/reminder';
 
@@ -27,15 +28,20 @@ function inSection(note: Note, section: Section): boolean {
   }
 }
 
-function normalize(s: string): string {
-  return s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+export function normalize(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
 }
 
-export function matchesQuery(note: Note, query: string): boolean {
+export function matchesQuery(note: Note, query: string, unlocked = false): boolean {
   const q = normalize(query.trim());
   if (!q) return true;
   // Private notes are only searchable by title.
-  const haystack = normalize(note.locked ? note.title : `${note.title}\n${note.text}`);
+  const media =
+    note.media?.map((m) => (m.kind === 'photo' ? m.caption : m.segments.map((s) => s.text).join(' '))).join(' ') ?? '';
+  const haystack = normalize(note.locked && !unlocked ? note.title : [note.title, note.text, media].join('\n'));
   return q.split(/\s+/).every((word) => haystack.includes(word));
 }
 
@@ -48,10 +54,14 @@ export function selectSection(
   all: Record<string, Note>,
   section: Section,
   query: string,
-  hiddenIds: ReadonlySet<string> = new Set(),
+  options: { filter?: ContentFilter; labelId?: string; sort?: 'manual' | 'recent'; unlocked?: boolean } = {},
 ): SectionNotes {
   const list = Object.values(all).filter(
-    (n) => !hiddenIds.has(n.id) && inSection(n, section) && matchesQuery(n, query),
+    (n) =>
+      inSection(n, section) &&
+      (!options.labelId || n.labels.includes(options.labelId)) &&
+      matchesType(n, options.filter ?? 'all', options.unlocked) &&
+      matchesQuery(n, query, options.unlocked),
   );
   if (section.kind === 'reminders') {
     list.sort((a, b) => {
@@ -65,7 +75,7 @@ export function selectSection(
     list.sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0));
     return { pinned: [], others: list };
   }
-  list.sort((a, b) => b.order - a.order);
+  list.sort((a, b) => (options.sort === 'recent' ? b.updatedAt - a.updatedAt || b.order - a.order : b.order - a.order));
   return { pinned: list.filter((n) => n.pinned), others: list.filter((n) => !n.pinned) };
 }
 

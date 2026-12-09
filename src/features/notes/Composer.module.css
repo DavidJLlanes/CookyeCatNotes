@@ -8,17 +8,44 @@
   padding: 0 8px 0 4px;
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: var(--shadow-2), 0 0 0 1px var(--line);
-  transition: box-shadow 0.3s var(--ease-out), transform 0.3s var(--ease-out);
+  box-shadow:
+    var(--shadow-2),
+    0 0 0 1px var(--line);
+  transition:
+    box-shadow 0.3s var(--ease-out),
+    transform 0.3s var(--ease-out);
 }
 
 .composer:hover {
-  box-shadow: var(--shadow-3), 0 0 0 1px var(--line);
+  box-shadow:
+    var(--shadow-3),
+    0 0 0 1px var(--line);
   transform: translateY(-1px);
 }
 
 @media (max-width: 720px) {
-  .composer { display: none; }
+  .composer {
+    display: none;
+  }
+  .composer[data-dock] {
+    display: flex;
+    position: fixed;
+    z-index: 20;
+    bottom: calc(var(--safe-bottom) + 10px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    margin: 0;
+    height: 54px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--line);
+  }
+  .prompt {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .prompt {
@@ -41,4 +68,6 @@
   color: var(--text-2);
 }
 
-.quick:hover { background: color-mix(in oklab, var(--text) 7%, transparent); }
+.quick:hover {
+  background: color-mix(in oklab, var(--text) 7%, transparent);
+}

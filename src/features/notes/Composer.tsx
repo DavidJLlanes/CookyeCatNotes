@@ -1,3 +1,4 @@
+import { Capture } from '@/features/media/Capture';
 import { motion } from 'motion/react';
 import { useRef } from 'react';
 import { feedback } from '@/features/sound/feedback';
@@ -10,12 +11,19 @@ import styles from './Composer.module.css';
 
 /** Creates a note and opens the editor so it grows out of the bar or the FAB. */
 export function createAndOpen(origin: Element | null, init: { labelId?: string; checklist?: boolean } = {}): void {
+  const ui = useUi.getState();
+  if (ui.section.kind !== 'notes' && ui.section.kind !== 'label') ui.setSection({ kind: 'notes' });
   const note = useNotes.getState().create({
     labels: init.labelId ? [init.labelId] : [],
     ...(init.checklist && {
       doc: {
         type: 'doc',
-        content: [{ type: 'taskList', content: [{ type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph' }] }] }],
+        content: [
+          {
+            type: 'taskList',
+            content: [{ type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph' }] }],
+          },
+        ],
       },
     }),
   });
@@ -23,12 +31,13 @@ export function createAndOpen(origin: Element | null, init: { labelId?: string; 
   useUi.getState().openEditor(note.id, rectOf(origin, 24), true);
 }
 
-export function Composer({ labelId }: { labelId?: string }) {
+export function Composer({ labelId, dock = false }: { labelId?: string; dock?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   return (
     <motion.div
       ref={ref}
       className={styles.composer}
+      data-dock={dock || undefined}
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={spring.bouncy}
@@ -52,6 +61,7 @@ export function Composer({ labelId }: { labelId?: string }) {
       >
         <Icon name="taskList" />
       </motion.button>
+      <Capture labelId={labelId} />
     </motion.div>
   );
 }

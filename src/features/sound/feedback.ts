@@ -2,13 +2,8 @@ import { useSettings } from '@/features/settings/settingsStore';
 import { playSound, type SoundName } from './soundEngine';
 
 const VIBRATION: Partial<Record<SoundName, number | number[]>> = {
-  tap: 6,
-  soft: 4,
-  pick: 8,
-  pop: 12,
   toggle: [6, 30, 6],
   drop: 14,
-  trash: [10, 40, 16],
 };
 
 /** Subtle: the field spans ±0.6 so nothing ever sounds one-eared. */

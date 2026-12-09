@@ -6,13 +6,34 @@ import styles from './RichPreview.module.css';
  * Renders a stored TipTap document as plain React elements (no innerHTML),
  * used for the read-only previews on cards. Fast and XSS-safe by design.
  */
-export function RichPreview({ doc, maxBlocks = 16, highlight }: { doc: RichDoc; maxBlocks?: number; highlight?: string }) {
+type Toggle = (path: number[]) => void;
+export function RichPreview({
+  doc,
+  maxBlocks = 16,
+  highlight,
+  onTask,
+  omitFirst,
+}: {
+  doc: RichDoc;
+  maxBlocks?: number;
+  highlight?: string;
+  onTask?: Toggle;
+  omitFirst?: boolean;
+}) {
   const blocks = (doc.content ?? []).slice(0, maxBlocks);
   const words = searchWords(highlight);
-  return <div className={styles.preview}>{blocks.map((n, i) => renderNode(n, i, words))}</div>;
+  return (
+    <div className={styles.preview}>
+      {blocks.map((n, i) => (omitFirst && i === 0 ? null : renderNode(n, i, words, [i], onTask)))}
+    </div>
+  );
 }
 
-const fold = (s: string): string => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const fold = (s: string): string =>
+  s
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
 
 function searchWords(query?: string): string[] {
   return query ? fold(query).split(/\s+/).filter(Boolean) : [];
@@ -85,56 +106,65 @@ function renderMarks(node: RichNode, key: number, words: string[]): ReactNode {
   return <Fragment key={key}>{el}</Fragment>;
 }
 
-function children(node: RichNode, words: string[]): ReactNode[] {
-  return (node.content ?? []).map((c, i) => renderNode(c, i, words));
-}
-
-function renderNode(node: RichNode, key: number, words: string[]): ReactNode {
+function renderNode(node: RichNode, key: number, words: string[], path: number[], onTask?: Toggle): ReactNode {
+  const children = () => (node.content ?? []).map((c, i) => renderNode(c, i, words, [...path, i], onTask));
   switch (node.type) {
     case 'text':
       return renderMarks(node, key, words);
     case 'hardBreak':
       return <br key={key} />;
     case 'paragraph':
-      return node.content?.length ? <p key={key}>{children(node, words)}</p> : <p key={key} className={styles.empty} />;
+      return node.content?.length ? <p key={key}>{children()}</p> : <p key={key} className={styles.empty} />;
     case 'heading': {
       const level = Number(node.attrs?.level ?? 1);
-      return level === 1 ? <h3 key={key}>{children(node, words)}</h3> : <h4 key={key}>{children(node, words)}</h4>;
+      return level === 1 ? <h3 key={key}>{children()}</h3> : <h4 key={key}>{children()}</h4>;
     }
     case 'bulletList':
-      return <ul key={key}>{children(node, words)}</ul>;
+      return <ul key={key}>{children()}</ul>;
     case 'orderedList':
-      return <ol key={key}>{children(node, words)}</ol>;
+      return <ol key={key}>{children()}</ol>;
     case 'listItem':
-      return <li key={key}>{children(node, words)}</li>;
+      return <li key={key}>{children()}</li>;
     case 'taskList':
       return (
         <ul key={key} className={styles.tasks}>
-          {children(node, words)}
+          {children()}
         </ul>
       );
     case 'taskItem': {
       const checked = Boolean(node.attrs?.checked);
       return (
         <li key={key} data-checked={checked || undefined}>
-          <span className={styles.box} aria-hidden="true">
-            {checked && (
-              <svg viewBox="0 0 12 12">
-                <path d="m2.5 6.2 2.3 2.3 4.7-4.9" />
-              </svg>
-            )}
-          </span>
-          <div>{children(node, words)}</div>
+          {onTask ? (
+            <input
+              type="checkbox"
+              className={styles.taskToggle}
+              checked={checked}
+              aria-label="Marcar tarea"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              onChange={() => onTask(path)}
+            />
+          ) : (
+            <span className={styles.box} aria-hidden="true">
+              {checked && (
+                <svg viewBox="0 0 12 12">
+                  <path d="m2.5 6.2 2.3 2.3 4.7-4.9" />
+                </svg>
+              )}
+            </span>
+          )}
+          <div>{children()}</div>
         </li>
       );
     }
     case 'blockquote':
-      return <blockquote key={key}>{children(node, words)}</blockquote>;
+      return <blockquote key={key}>{children()}</blockquote>;
     case 'codeBlock':
-      return <pre key={key}>{children(node, words)}</pre>;
+      return <pre key={key}>{children()}</pre>;
     case 'horizontalRule':
       return <hr key={key} />;
     default:
-      return node.content ? <Fragment key={key}>{children(node, words)}</Fragment> : null;
+      return node.content ? <Fragment key={key}>{children()}</Fragment> : null;
   }
 }

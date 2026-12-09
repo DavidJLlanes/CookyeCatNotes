@@ -9,6 +9,11 @@ export interface OriginRect {
   radius: number;
 }
 
+export interface EditorFragment {
+  from: number;
+  to: number;
+}
+
 export interface Toast {
   id: number;
   message: string;
@@ -22,7 +27,7 @@ interface UiState {
   query: string;
   drawerOpen: boolean;
   dialog: Dialog;
-  editor: { noteId: string; origin: OriginRect | null; isNew: boolean } | null;
+  editor: { noteId: string; origin: OriginRect | null; isNew: boolean; fragment?: EditorFragment } | null;
   toasts: Toast[];
 }
 
@@ -31,7 +36,7 @@ interface UiActions {
   setQuery(query: string): void;
   setDrawer(open: boolean): void;
   openDialog(dialog: Dialog): void;
-  openEditor(noteId: string, origin: OriginRect | null, isNew?: boolean): void;
+  openEditor(noteId: string, origin: OriginRect | null, isNew?: boolean, fragment?: EditorFragment): void;
   closeEditor(): void;
   toast(message: string, action?: Toast['action']): void;
   dismissToast(id: number): void;
@@ -51,10 +56,9 @@ export const useUi = create<UiState & UiActions>()((set) => ({
   setQuery: (query) => set({ query }),
   setDrawer: (drawerOpen) => set({ drawerOpen }),
   openDialog: (dialog) => set({ dialog, drawerOpen: false }),
-  openEditor: (noteId, origin, isNew = false) => set({ editor: { noteId, origin, isNew } }),
+  openEditor: (noteId, origin, isNew = false, fragment) => set({ editor: { noteId, origin, isNew, fragment } }),
   closeEditor: () => set({ editor: null }),
-  toast: (message, action) =>
-    set((s) => ({ toasts: [...s.toasts.slice(-2), { id: ++toastSeq, message, action }] })),
+  toast: (message, action) => set((s) => ({ toasts: [...s.toasts.slice(-2), { id: ++toastSeq, message, action }] })),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
 

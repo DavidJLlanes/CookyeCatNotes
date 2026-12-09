@@ -1,8 +1,9 @@
 import Dexie, { type EntityTable } from 'dexie';
+import type { AssetPart } from '@/core/media';
 import type { Label, Note } from '@/core/note';
 
 /** Sync key: `n:<noteId>` or `l:<labelId>`. */
-export type SyncKey = `${'n' | 'l'}:${string}`;
+export type SyncKey = `${'n' | 'l' | 'm'}:${string}`;
 
 /** A local change waiting to be uploaded (latest revision per record). */
 export interface OutboxEntry {
@@ -21,6 +22,7 @@ export interface RevEntry {
  * future change; never edit an existing version in place.
  */
 export class NotesDatabase extends Dexie {
+  mediaParts!: EntityTable<AssetPart, 'id'>;
   notes!: EntityTable<Note, 'id'>;
   labels!: EntityTable<Label, 'id'>;
   outbox!: EntityTable<OutboxEntry, 'key'>;
@@ -37,5 +39,6 @@ export class NotesDatabase extends Dexie {
       outbox: 'key',
       revs: 'key',
     });
+    this.version(3).stores({ mediaParts: 'id, assetId' });
   }
 }

@@ -87,7 +87,13 @@ export const es = {
     date: 'Fecha',
     time: 'Hora',
     repeat: 'Repetir',
-    repeatRules: { none: 'No se repite', daily: 'Cada día', weekly: 'Cada semana', monthly: 'Cada mes', yearly: 'Cada año' },
+    repeatRules: {
+      none: 'No se repite',
+      daily: 'Cada día',
+      weekly: 'Cada semana',
+      monthly: 'Cada mes',
+      yearly: 'Cada año',
+    },
     save: 'Guardar',
     remove: 'Quitar recordatorio',
     past: 'Esa hora ya ha pasado',
@@ -171,21 +177,29 @@ export const es = {
   },
   sync: {
     title: 'Sincronización',
-    intro: 'Tus notas en todos tus dispositivos, cifradas de extremo a extremo: el servidor solo guarda datos ilegibles.',
+    intro:
+      'Tus notas en todos tus dispositivos, cifradas de extremo a extremo: el servidor solo guarda datos ilegibles.',
     start: 'Activar en este dispositivo',
     join: 'Unirme con un código',
     joinPlaceholder: 'Pega tu código',
     joinAction: 'Unirme',
     invalidCode: 'Ese código no es válido',
     yourCode: 'Tu código secreto',
-    codeHint: 'Ábrelo en otro dispositivo con el enlace o escribe el código. Quien lo tenga puede leer tus notas: guárdalo bien.',
+    codeHint:
+      'Ábrelo en otro dispositivo con el enlace o escribe el código. Quien lo tenga puede leer tus notas: guárdalo bien.',
     copyLink: 'Copiar enlace',
     copyCode: 'Copiar código',
     copied: 'Copiado',
     disable: 'Desactivar en este dispositivo',
     disabled: 'Sincronización desactivada en este dispositivo',
     joined: 'Sincronización activada ✨',
-    status: { off: 'Desactivada', syncing: 'Sincronizando…', synced: 'Sincronizado', offline: 'Sin conexión', error: 'No se pudo sincronizar' },
+    status: {
+      off: 'Desactivada',
+      syncing: 'Sincronizando…',
+      synced: 'Sincronizado',
+      offline: 'Sin conexión',
+      error: 'No se pudo sincronizar',
+    },
     lastSynced: 'Última vez {when}',
     unavailable: 'La sincronización necesita el servidor de la app.',
   },
@@ -202,7 +216,7 @@ export const es = {
     lockAll: 'Bloquear notas privadas',
   },
   merge: {
-    hint: 'Suelta para unir',
+    hint: 'Suelta para crear una pila',
     done: 'Notas unidas',
   },
   onboarding: {
@@ -211,9 +225,15 @@ export const es = {
     start: 'Empezar',
     skip: 'Saltar',
     steps: [
-      { title: 'Desliza para ordenar', text: 'Desliza una nota a la derecha para archivarla, a la izquierda para borrarla.' },
-      { title: 'Mantén y arrastra', text: 'Mantén pulsada una nota para moverla. Suéltala sobre otra para unirlas.' },
-      { title: 'Pellizca el tablero', text: 'Junta o separa dos dedos para cambiar entre vista mosaico y lista.' },
+      {
+        title: 'Desliza para ordenar',
+        text: 'Desliza una nota a la derecha para archivarla, a la izquierda para borrarla.',
+      },
+      {
+        title: 'Mantén y arrastra',
+        text: 'Mantén pulsada y suelta para seleccionar. Mueve el dedo para arrastrar. Una nota sobre otra crea una pila.',
+      },
+      { title: 'Pellizca el tablero', text: 'Junta o separa dos dedos para alternar entre una, dos y tres columnas.' },
     ],
   },
   lock: {
@@ -238,7 +258,8 @@ export const es = {
     wait: 'Demasiados intentos. Espera {s} s',
     biometric: 'Usar Face ID / huella',
     forgot: '¿La has olvidado?',
-    forgotText: 'Por seguridad no se puede recuperar: ni siquiera el servidor la conoce. Puedes borrar lo guardado en este navegador; para empezar de cero del todo hay que borrar también la contraseña en el servidor.',
+    forgotText:
+      'Por seguridad no se puede recuperar: ni siquiera el servidor la conoce. Puedes borrar lo guardado en este navegador; para empezar de cero del todo hay que borrar también la contraseña en el servidor.',
     erase: 'Borrar este dispositivo',
     eraseConfirm: 'Toca otra vez para borrar',
     settingsTitle: 'Contraseña de inicio',
@@ -253,7 +274,8 @@ export const es = {
     conflict: 'Ya hay una contraseña creada: introdúcela',
     checking: 'Un momento…',
     offlineTitle: 'No llego al servidor',
-    offlineText: 'Tu contraseña está guardada en el servidor y ahora no responde. Comprueba la conexión y vuelve a intentarlo.',
+    offlineText:
+      'Tu contraseña está guardada en el servidor y ahora no responde. Comprueba la conexión y vuelve a intentarlo.',
     retry: 'Reintentar',
     syncText: 'Escríbela una vez más para tener aquí las mismas notas que en tus otros dispositivos.',
     localOnly: 'Crear una contraseña solo para este navegador',

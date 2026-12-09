@@ -1,3 +1,4 @@
+import { useReducedEffects } from '@/ui/useReducedEffects';
 import { animate, motion, useMotionValue, useSpring, useTransform } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { feedback } from '@/features/sound/feedback';
@@ -26,6 +27,7 @@ interface BoardCellProps {
   containerRef: RefObject<HTMLDivElement | null>;
   onMeasure(entries: [string, number][]): void;
   onTap(el: HTMLElement): void;
+  onSelect?(): void;
   onDragStart(key: string): boolean;
   onDragMove(localX: number, localY: number): void;
   onDragEnd(): void;
@@ -42,7 +44,20 @@ const EDGE_PX = 84;
  * velocity-based tilt for a sense of inertia.
  */
 export function BoardCell(props: BoardCellProps) {
-  const { cellKey, placement, isHeader, fixedHeight, enterDelay = 0, dragging, merging, mergeTarget, draggable, swipe, children } = props;
+  const {
+    cellKey,
+    placement,
+    isHeader,
+    fixedHeight,
+    enterDelay = 0,
+    dragging,
+    merging,
+    mergeTarget,
+    draggable,
+    swipe,
+    children,
+  } = props;
+  const reduced = useReducedEffects();
   const ref = useRef<HTMLDivElement>(null);
   const x = useMotionValue(placement.x);
   const y = useMotionValue(placement.y);
@@ -51,7 +66,9 @@ export function BoardCell(props: BoardCellProps) {
   const swipeX = useMotionValue(0);
   const threshold = Math.min(120, placement.width * 0.33);
   const revealOpacity = useTransform(swipeX, (v) => Math.min(1, Math.abs(v) / (threshold * 0.6)));
-  const revealScale = useTransform(swipeX, (v) => (Math.abs(v) >= threshold ? 1.15 : 0.7 + (Math.abs(v) / threshold) * 0.3));
+  const revealScale = useTransform(swipeX, (v) =>
+    Math.abs(v) >= threshold ? 1.15 : 0.7 + (Math.abs(v) / threshold) * 0.3,
+  );
   const hasSwipe = Boolean(swipe);
   const [swipeSide, setSwipeSide] = useState<'left' | 'right' | null>(null);
   const cb = useRef(props);
@@ -60,19 +77,24 @@ export function BoardCell(props: BoardCellProps) {
   // Glide to the new slot whenever the layout changes (except while held).
   useEffect(() => {
     if (dragging) return;
+    if (reduced) {
+      x.set(placement.x);
+      y.set(placement.y);
+      return;
+    }
     const ax = animate(x, placement.x, spring.bouncy);
     const ay = animate(y, placement.y, spring.bouncy);
     return () => {
       ax.stop();
       ay.stop();
     };
-  }, [placement.x, placement.y, dragging, x, y]);
+  }, [placement.x, placement.y, dragging, x, y, reduced]);
 
   // Magnet: the held card shrinks toward the target; release springs it back.
   useEffect(() => {
-    if (!dragging) return;
+    if (!dragging || reduced) return;
     void animate(lift, merging ? 0.78 : 1.06, spring.jelly);
-  }, [merging, dragging, lift]);
+  }, [merging, dragging, lift, reduced]);
 
   // Report real height changes (content edits, fonts, images).
   useLayoutEffect(() => {
@@ -88,6 +110,7 @@ export function BoardCell(props: BoardCellProps) {
 
   // Gesture state lives in a ref: it changes at pointer rate and must not re-render.
   const g = useRef({
+    held: false,
     active: false,
     suppressClick: false,
     timer: 0 as number | undefined,
@@ -108,7 +131,7 @@ export function BoardCell(props: BoardCellProps) {
     const el = ref.current;
     if (!el || (!draggable && !hasSwipe)) return;
     const block = (e: Event): void => {
-      if (g.current.active || g.current.swiping) e.preventDefault();
+      if (g.current.active || g.current.held || g.current.swiping) e.preventDefault();
     };
     const noMenu = (e: Event): void => {
       if ((e as PointerEvent).pointerType !== 'mouse') e.preventDefault();
@@ -130,7 +153,7 @@ export function BoardCell(props: BoardCellProps) {
     const now = performance.now();
     const dt = Math.max(1, now - s.lastT);
     const vx = (clientX - s.lastX) / dt;
-    tilt.set(Math.max(-9, Math.min(9, vx * 6)));
+    if (!reduced) tilt.set(Math.max(-9, Math.min(9, vx * 6)));
     s.lastX = clientX;
     s.lastY = clientY;
     s.lastT = now;
@@ -166,7 +189,7 @@ export function BoardCell(props: BoardCellProps) {
     s.lastY = clientY;
     s.lastT = performance.now();
     feedback('pick', clientX);
-    animate(lift, 1.06, spring.jelly);
+    if (!reduced) animate(lift, 1.06, spring.jelly);
     s.raf = requestAnimationFrame(autoScroll);
   };
 
@@ -174,6 +197,7 @@ export function BoardCell(props: BoardCellProps) {
     const s = g.current;
     window.clearTimeout(s.timer);
     cancelAnimationFrame(s.raf);
+    window.removeEventListener('pointerdown', cancelMultiTouch);
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
     window.removeEventListener('pointercancel', onCancel);
@@ -189,11 +213,13 @@ export function BoardCell(props: BoardCellProps) {
       const v = swipeX.get();
       const action = v > 0 ? cb.current.swipe?.right : cb.current.swipe?.left;
       if (action && Math.abs(v) >= threshold) {
-        void animate(swipeX, Math.sign(v) * placement.width * 1.1, { duration: 0.22, ease: [0.4, 0, 1, 1] }).then(() => {
-          action.run();
-          // If the card stays (e.g. restore in place), bring it back.
-          void animate(swipeX, 0, spring.bouncy);
-        });
+        void animate(swipeX, Math.sign(v) * placement.width * 1.1, { duration: 0.22, ease: [0.4, 0, 1, 1] }).then(
+          () => {
+            action.run();
+            // If the card stays (e.g. restore in place), bring it back.
+            void animate(swipeX, 0, spring.bouncy);
+          },
+        );
       } else {
         void animate(swipeX, 0, spring.bouncy);
       }
@@ -228,6 +254,12 @@ export function BoardCell(props: BoardCellProps) {
     const dx = e.clientX - s.startX;
     const dy = e.clientY - s.startY;
     if (Math.hypot(dx, dy) < SLOP_PX) return;
+    if (s.held && draggable) {
+      s.held = false;
+      activate(s.startX, s.startY);
+      if (s.active) follow(e.clientX, e.clientY);
+      return;
+    }
     if (e.pointerType === 'mouse') {
       if (draggable) activate(s.startX, s.startY);
       else finish();
@@ -243,23 +275,45 @@ export function BoardCell(props: BoardCellProps) {
     if (g.current.active) follow(e.clientX, e.clientY);
   }
   function onUp(): void {
+    if (g.current.held && !g.current.active) {
+      g.current.suppressClick = true;
+      cb.current.onSelect?.();
+    }
+    g.current.held = false;
     finish();
   }
+  function cancelMultiTouch(e: PointerEvent): void {
+    if (e.pointerType === 'touch' && !e.isPrimary) {
+      g.current.suppressClick = true;
+      onCancel();
+    }
+  }
   function onCancel(): void {
+    g.current.held = false;
     finish();
   }
 
   const onPointerDown = (e: React.PointerEvent): void => {
-    if ((!draggable && !swipe) || e.button !== 0) return;
+    if (
+      !e.isPrimary ||
+      (e.target as HTMLElement).closest('button,input,select,a,textarea,[data-card-control]') ||
+      (!draggable && !swipe && !cb.current.onSelect) ||
+      e.button !== 0
+    )
+      return;
     const s = g.current;
+    s.held = false;
     s.startX = e.clientX;
     s.startY = e.clientY;
     s.suppressClick = false;
+    window.addEventListener('pointerdown', cancelMultiTouch);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
-    if (e.pointerType !== 'mouse' && draggable) {
-      s.timer = window.setTimeout(() => activate(s.startX, s.startY), LONG_PRESS_MS);
+    if (e.pointerType !== 'mouse' && (draggable || cb.current.onSelect)) {
+      s.timer = window.setTimeout(() => {
+        s.held = true;
+      }, LONG_PRESS_MS);
     }
   };
 
@@ -280,8 +334,8 @@ export function BoardCell(props: BoardCellProps) {
       exit={{ opacity: 0, transition: { duration: 0.3, delay: 0.12 } }}
       transition={{ duration: 0.25, delay: enterDelay }}
       onPointerDown={onPointerDown}
-      onClick={() => {
-        if (isHeader) return;
+      onClick={(e) => {
+        if (isHeader || (e.target as HTMLElement).closest('button,input,select,a,textarea,[data-card-control]')) return;
         if (g.current.suppressClick) {
           g.current.suppressClick = false;
           return;
@@ -310,51 +364,51 @@ export function BoardCell(props: BoardCellProps) {
         </div>
       )}
       <motion.div style={{ x: swipeX, height: fixedHeight ? '100%' : undefined }}>
-      <motion.div
-        className={styles.inner}
-        variants={{
-          hidden: { scale: 0.86, y: 26 },
-          shown: { scale: 1, y: 0, transition: { ...spring.jelly, delay: enterDelay } },
-          magnet: { scale: 1.06, y: 0, transition: spring.jelly },
-          gone: () => {
-            const kind = exitHints.get(cellKey);
-            if (kind === 'trash') {
-              // Crumple, tip over and drop.
-              return {
-                scaleX: [1, 0.82, 0.5],
-                scaleY: [1, 0.9, 0.42],
-                rotate: [0, -6, 14],
-                y: [0, -14, 140],
-                transition: { duration: 0.5, ease: [0.5, 0, 0.75, 0] },
-              };
-            }
-            if (kind === 'merge') {
-              return { scale: 0.3, opacity: 0, transition: { duration: 0.28, ease: [0.4, 0, 1, 1] } };
-            }
-            if (kind === 'archive') {
-              return { scale: 0.4, y: -90, rotate: -4, transition: { duration: 0.42, ease: [0.4, 0, 0.2, 1] } };
-            }
-            return { scale: 0.72, transition: spring.snappy };
-          },
-        }}
-        initial="hidden"
-        animate={mergeTarget ? 'magnet' : 'shown'}
-        exit="gone"
-        whileTap={isHeader ? undefined : { scale: 0.975, transition: spring.snappy }}
-      >
-        {children}
-        {mergeTarget && (
-          <motion.span
-            className={styles.mergeHint}
-            initial={{ scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={spring.jelly}
-          >
-            <Icon name="merge" size={15} strokeWidth={2.2} />
-            {t.merge.hint}
-          </motion.span>
-        )}
-      </motion.div>
+        <motion.div
+          className={styles.inner}
+          variants={{
+            hidden: { scale: 0.86, y: 26 },
+            shown: { scale: 1, y: 0, transition: { ...spring.jelly, delay: enterDelay } },
+            magnet: { scale: 1.06, y: 0, transition: spring.jelly },
+            gone: () => {
+              const kind = exitHints.get(cellKey);
+              if (kind === 'trash') {
+                // Crumple, tip over and drop.
+                return {
+                  scaleX: [1, 0.82, 0.5],
+                  scaleY: [1, 0.9, 0.42],
+                  rotate: [0, -6, 14],
+                  y: [0, -14, 140],
+                  transition: { duration: 0.5, ease: [0.5, 0, 0.75, 0] },
+                };
+              }
+              if (kind === 'merge') {
+                return { scale: 0.3, opacity: 0, transition: { duration: 0.28, ease: [0.4, 0, 1, 1] } };
+              }
+              if (kind === 'archive') {
+                return { scale: 0.4, y: -90, rotate: -4, transition: { duration: 0.42, ease: [0.4, 0, 0.2, 1] } };
+              }
+              return { scale: 0.72, transition: spring.snappy };
+            },
+          }}
+          initial={reduced ? false : 'hidden'}
+          animate={reduced ? 'shown' : mergeTarget ? 'magnet' : 'shown'}
+          exit={reduced ? undefined : 'gone'}
+          whileTap={isHeader || reduced ? undefined : { scale: 0.975, transition: spring.snappy }}
+        >
+          {children}
+          {mergeTarget && (
+            <motion.span
+              className={styles.mergeHint}
+              initial={{ scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={spring.jelly}
+            >
+              <Icon name="merge" size={15} strokeWidth={2.2} />
+              {t.merge.hint}
+            </motion.span>
+          )}
+        </motion.div>
       </motion.div>
     </motion.div>
   );

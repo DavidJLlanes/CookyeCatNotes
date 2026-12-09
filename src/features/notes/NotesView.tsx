@@ -1,18 +1,23 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useMemo, useRef } from 'react';
-import type { Note } from '@/core/note';
+import { motion } from 'motion/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Note, NotePatch } from '@/core/note';
+import { displayTitle, markedPassages, type ContentFilter } from '@/core/content';
 import { Board, type BoardGroup } from '@/features/board/Board';
+import { stackItems, saveStack, type WallItem } from '@/features/board/stacks';
+import { StackDialog } from '@/features/board/StackDialog';
 import type { SwipeActions } from '@/features/board/swipe';
 import type { LayoutMode } from '@/features/board/layout';
 import { usePinchViews } from '@/features/board/usePinchViews';
 import { useSettings } from '@/features/settings/settingsStore';
 import { sectionMeta } from '@/features/shell/navigation';
 import { rectOf, useUi } from '@/features/shell/uiStore';
+import { useUnlocked, usePrivacy } from '@/features/privacy/privacyStore';
+import { ExportDialog } from '@/features/share/ExportDialog';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Controls';
-import { Icon3D } from '@/ui/icons/Icon3D';
-import { spring } from '@/ui/motion';
-import { CookieCat, type CatScene } from '@/ui/brand/CookieCat';
+import { Icon } from '@/ui/icons/Icon';
+import { Sheet } from '@/ui/Sheet';
+import { CookieCat } from '@/ui/brand/CookieCat';
 import { Composer } from './Composer';
 import { Greeting } from './Greeting';
 import { NoteCard } from './NoteCard';
@@ -20,145 +25,436 @@ import { noteActions } from './noteActions';
 import { useNotes } from './notesStore';
 import { sectionKey, selectSection, timelineBucket, type TimelineBucket } from './selectors';
 import styles from './NotesView.module.css';
+import wall from '@/features/board/Wall.module.css';
 
 const BUCKETS: TimelineBucket[] = ['today', 'yesterday', 'thisWeek', 'earlier'];
+const FILTERS: [ContentFilter, string][] = [
+  ['all', 'Todas'],
+  ['text', 'Texto'],
+  ['list', 'Listas'],
+  ['photo', 'Fotos'],
+  ['audio', 'Audios'],
+  ['marked', 'Subrayados'],
+];
 
 export function NotesView() {
-  const notes = useNotes((s) => s.notes);
-  const labels = useNotes((s) => s.labels);
-  const hydrated = useNotes((s) => s.hydrated);
-  const section = useUi((s) => s.section);
-  const query = useUi((s) => s.query);
-  const pinchRef = useRef<HTMLDivElement>(null);
-  const pinch = usePinchViews(pinchRef);
-  const editingId = useUi((s) => s.editor?.noteId);
-  const view = useSettings((s) => s.view);
-
+  const notes = useNotes((s) => s.notes),
+    labels = useNotes((s) => s.labels),
+    hydrated = useNotes((s) => s.hydrated);
+  const section = useUi((s) => s.section),
+    query = useUi((s) => s.query),
+    editingId = useUi((s) => s.editor?.noteId);
+  const view = useSettings((s) => s.view),
+    sort = useSettings((s) => s.sort);
+  const unlocked = useUnlocked();
+  const [filter, setFilter] = useState<ContentFilter>('all'),
+    [labelId, setLabelId] = useState('');
+  const [selected, setSelected] = useState<string[]>([]),
+    [selecting, setSelecting] = useState(false);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [stackIds, setStackIds] = useState<string[] | null>(null);
+  const [exportIds, setExportIds] = useState<string[] | null>(null);
+  const [labelPicker, setLabelPicker] = useState(false),
+    [newLabel, setNewLabel] = useState('');
+  const pinchRef = useRef<HTMLDivElement>(null),
+    pinch = usePinchViews(pinchRef);
   const label = section.kind === 'label' ? labels.find((l) => l.id === section.labelId) : undefined;
-  const meta = sectionMeta(section, label?.name);
-  const { pinned, others } = useMemo(() => selectSection(notes, section, query), [notes, section, query]);
-
-  const groups: BoardGroup<Note>[] = useMemo(() => {
+  const meta = sectionMeta(section, label?.name),
+    key = sectionKey(section);
+  useEffect(() => {
+    setSelected([]);
+    setSelecting(false);
+    setLabelId('');
+  }, [key]);
+  const { pinned, others } = useMemo(
+    () => selectSection(notes, section, query, { filter, labelId, sort, unlocked }),
+    [notes, section, query, filter, labelId, sort, unlocked],
+  );
+  const visible = [...pinned, ...others],
+    count = visible.length;
+  const chosen = selected.filter((id) => !!notes[id]);
+  const groups = useMemo<BoardGroup<WallItem>[]>(() => {
     if (view === 'timeline') {
       const all = [...pinned, ...others].sort((a, b) => b.updatedAt - a.updatedAt);
       return BUCKETS.map((b) => ({
         key: b,
         title: t.timeline[b],
-        items: all.filter((n) => timelineBucket(n.updatedAt) === b),
+        items: stackItems(
+          all.filter((n) => timelineBucket(n.updatedAt) === b),
+          expanded,
+          false,
+        ),
         reorderable: false,
       }));
     }
-    const reorderable = section.kind === 'notes' || section.kind === 'archive' || section.kind === 'label';
+    const group = !query && filter === 'all' && !labelId && section.kind !== 'trash';
+    const reorderable = !selecting && ['notes', 'archive', 'label'].includes(section.kind);
+    const wallItems = stackItems([...pinned, ...others], expanded, group);
+    const isPinned = (item: WallItem) => item.members?.some((n) => n.pinned) ?? item.note.pinned;
     return [
-      { key: 'pinned', title: pinned.length ? t.sections.pinned : undefined, items: pinned, reorderable },
-      { key: 'others', title: pinned.length && others.length ? t.sections.others : undefined, items: others, reorderable },
+      {
+        key: 'pinned',
+        title: pinned.length ? t.sections.pinned : undefined,
+        items: wallItems.filter(isPinned),
+        reorderable,
+      },
+      {
+        key: 'others',
+        title: others.length ? (sort === 'recent' ? 'Editadas recientemente' : 'Orden personal') : undefined,
+        items: wallItems.filter((item) => !isPinned(item)),
+        reorderable,
+      },
     ];
-  }, [view, pinned, others, section.kind]);
-
+  }, [pinned, others, view, expanded, filter, query, labelId, section.kind, selecting, sort]);
+  const items = groups.flatMap((g) => g.items);
+  const byId = new Map(items.map((item) => [item.id, item]));
   const mode: LayoutMode = view === 'timeline' ? 'list' : view;
-  const count = pinned.length + others.length;
-  const canCompose = section.kind === 'notes' || section.kind === 'label';
-
-  const renderItem = useCallback(
-    (note: Note, m: LayoutMode) => (
-      <div data-note-id={note.id} className={styles.cardWrap} data-ghost={note.id === editingId || undefined}>
-        <NoteCard note={note} mode={m} labels={labels} highlight={query} showTime={view === 'list' || view === 'timeline'} />
+  function toggle(ids: string[]) {
+    setSelecting(true);
+    setSelected((current) =>
+      ids.every((id) => current.includes(id))
+        ? current.filter((id) => !ids.includes(id))
+        : [...new Set([...current, ...ids])],
+    );
+  }
+  function toggleStack(id: string) {
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+  const renderItem = (item: WallItem, m: LayoutMode) => {
+    const { note, members } = item,
+      ids = members?.map((n) => n.id) ?? [note.id],
+      checked = ids.every((id) => selected.includes(id));
+    return (
+      <div
+        data-note-id={members ? undefined : note.id}
+        data-stack-id={members ? note.stack?.id : undefined}
+        className={wall.card}
+        data-selecting={selecting || undefined}
+        data-selected={checked || undefined}
+        data-current={note.id === editingId || undefined}
+      >
+        {members ? (
+          <div className={wall.stack}>
+            <div className={wall.stackHeader}>
+              <Icon name="stack" />
+              <strong>{note.stack?.name}</strong>
+              <span>{members.length}</span>
+            </div>
+            <div className={wall.cover}>
+              <NoteCard note={note} mode={m} labels={labels} selecting />
+            </div>
+            <div className={wall.actions} data-card-control>
+              <button type="button" onClick={() => toggleStack(note.stack!.id)}>
+                {expanded.has(note.stack!.id) ? 'Recoger' : 'Desplegar'}
+              </button>
+              <button
+                type="button"
+                aria-label="Editar pila"
+                onClick={() =>
+                  setStackIds(
+                    Object.values(notes)
+                      .filter((n) => n.stack?.id === note.stack?.id && n.trashedAt === null)
+                      .map((n) => n.id),
+                  )
+                }
+              >
+                <Icon name="more" size={18} />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <NoteCard
+            note={note}
+            mode={m}
+            labels={labels}
+            highlight={query}
+            showTime={view === 'list' || view === 'timeline'}
+            selecting={selecting}
+          />
+        )}
+        <button
+          type="button"
+          className={wall.select}
+          data-active={selecting || undefined}
+          aria-label={'Seleccionar ' + displayTitle(note, unlocked)}
+          aria-pressed={checked}
+          onClick={() => toggle(ids)}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <Icon name={checked ? 'check' : 'selectNotes'} size={17} />
+        </button>
       </div>
-    ),
-    [labels, editingId, query, view],
-  );
-
-  const renderHeader = useCallback(
-    (title: string) => <h2 className={styles.groupTitle} data-timeline={view === 'timeline' || undefined}>{title}</h2>,
-    [view],
-  );
-
-  const onOpen = useCallback((note: Note, el: HTMLElement) => {
-    useUi.getState().openEditor(note.id, rectOf(el.querySelector('[data-note-id]') ?? el));
-  }, []);
-
-  const swipeFor = useCallback((note: Note): SwipeActions => {
-    const archive = { icon: 'archive' as const, label: t.note.archive, color: 'linear-gradient(90deg, #2fc7a6, #129478)', run: () => noteActions.archive(note.id) };
-    const unarchive = { icon: 'unarchive' as const, label: t.note.unarchive, color: 'linear-gradient(90deg, #2fc7a6, #129478)', run: () => noteActions.unarchive(note.id) };
-    const trash = { icon: 'trash' as const, label: t.note.trash, color: 'linear-gradient(270deg, #f4646f, #cf3745)', run: () => noteActions.trash(note.id) };
-    if (note.trashedAt !== null) {
+    );
+  };
+  const renderHeader = useCallback((title: string) => <h2 className={styles.groupTitle}>{title}</h2>, []);
+  function open(item: WallItem, el: HTMLElement) {
+    if (selecting) return toggle(item.members?.map((n) => n.id) ?? [item.id]);
+    if (item.members) return toggleStack(item.note.stack!.id);
+    useUi.getState().openEditor(item.note.id, rectOf(el));
+  }
+  const swipeFor = (item: WallItem): SwipeActions | undefined => {
+    if (item.members || selecting) return undefined;
+    const note = item.note;
+    const trash = {
+      icon: 'trash' as const,
+      label: t.note.trash,
+      color: '#c83e49',
+      run: () => noteActions.trash(note.id),
+    };
+    if (note.trashedAt !== null)
       return {
-        right: { icon: 'restore', label: t.note.restore, color: 'linear-gradient(90deg, #4a9bf5, #2569d4)', run: () => noteActions.restore(note.id) },
-        left: { icon: 'trash', label: t.note.deleteForever, color: 'linear-gradient(270deg, #f4646f, #cf3745)', run: () => noteActions.deleteForever(note.id) },
+        right: { icon: 'restore', label: t.note.restore, color: '#2857de', run: () => noteActions.restore(note.id) },
+        left: { ...trash, label: t.note.deleteForever, run: () => noteActions.deleteForever(note.id) },
       };
-    }
-    return { right: note.archived ? unarchive : archive, left: trash };
-  }, []);
-
-  const onReorder = useCallback((_group: string, ids: string[]) => {
-    useNotes.getState().reorder(ids);
-  }, []);
-
+    return {
+      right: {
+        icon: note.archived ? 'unarchive' : 'archive',
+        label: note.archived ? t.note.unarchive : t.note.archive,
+        color: '#278674',
+        run: () => (note.archived ? noteActions.unarchive(note.id) : noteActions.archive(note.id)),
+      },
+      left: trash,
+    };
+  };
+  function reorder(_group: string, ids: string[]) {
+    const fullIds = [...new Set(ids.flatMap((id) => byId.get(id)?.members?.map((n) => n.id) ?? [id]))];
+    useSettings.getState().set('sort', 'manual');
+    useNotes.getState().reorder(fullIds);
+  }
+  function groupNotes(source: string, target: string) {
+    const a = byId.get(source),
+      b = byId.get(target);
+    if (!a || !b || a.note.id === b.note.id) return;
+    const stackId = b.note.stack?.id;
+    const groupsToJoin = new Set([a.note.stack?.id, stackId].filter(Boolean));
+    const ids = Object.values(notes)
+      .filter(
+        (n) =>
+          n.trashedAt === null &&
+          (n.id === a.note.id || n.id === b.note.id || (n.stack && groupsToJoin.has(n.stack.id))),
+      )
+      .map((n) => n.id);
+    saveStack(ids, b.note.stack?.name ?? 'Pila de notas', b.note.stack?.coverId ?? b.note.id, stackId);
+    useUi.getState().toast('Pila creada');
+  }
+  function bulk(change: (n: Note) => NotePatch, message: string) {
+    const before = chosen.map((id) => notes[id]!);
+    useNotes.getState().updateMany(chosen, change);
+    setSelected([]);
+    setSelecting(false);
+    useUi.getState().toast(message, {
+      label: 'Deshacer',
+      run: () => {
+        const original = new Map(before.map((n) => [n.id, n]));
+        useNotes.getState().updateMany(
+          before.map((n) => n.id),
+          (n) => {
+            const previous = original.get(n.id)!;
+            const patch = change(previous),
+              undo: NotePatch = {};
+            for (const key of Object.keys(patch) as (keyof NotePatch)[]) Object.assign(undo, { [key]: previous[key] });
+            return undo;
+          },
+        );
+      },
+    });
+  }
+  async function share() {
+    if (chosen.some((id) => notes[id]?.locked) && !(await usePrivacy.getState().unlock())) return;
+    setExportIds(chosen);
+  }
+  const addLabel = (id: string) => {
+    useNotes.getState().updateMany(chosen, (n) => ({ labels: [...new Set([...n.labels, id])] }));
+  };
   return (
     <motion.div
       ref={pinchRef}
       className={styles.view}
       style={{ scale: pinch.scale, originX: pinch.originX, originY: pinch.originY }}
     >
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={sectionKey(section)}
-          initial={{ opacity: 0, y: 18, scale: 0.985 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.97, filter: 'blur(4px)', transition: { duration: 0.16 } }}
-          transition={spring.smooth}
-          style={{ transformOrigin: '50% 0' }}
-        >
-          {section.kind !== 'notes' && (
-            <div className={styles.sectionHeader}>
-              <Icon3D name={meta.icon} tone={meta.tone} size={44} />
-              <h1 className={styles.sectionTitle}>{meta.title}</h1>
-            </div>
+      {section.kind === 'notes' && !query ? <Greeting /> : <h1 className={styles.sectionTitle}>{meta.title}</h1>}
+      {['notes', 'label'].includes(section.kind) && !query && <Composer labelId={label?.id} />}
+      <div className={wall.filters}>
+        <div className={wall.types} role="group" aria-label="Tipo de nota">
+          {FILTERS.map(([id, name]) => (
+            <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className={wall.options}>
+          <select aria-label="Filtrar por etiqueta" value={labelId} onChange={(e) => setLabelId(e.target.value)}>
+            <option value="">Todas las etiquetas</option>
+            {labels.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Ordenar notas"
+            value={sort}
+            onChange={(e) => useSettings.getState().set('sort', e.target.value as 'recent' | 'manual')}
+          >
+            <option value="recent">Recientes</option>
+            <option value="manual">Orden personal</option>
+          </select>
+          <button
+            type="button"
+            aria-label={selecting ? 'Terminar' : 'Seleccionar'}
+            aria-pressed={selecting}
+            onClick={() => {
+              setSelecting(!selecting);
+              setSelected([]);
+            }}
+          >
+            <Icon name="selectNotes" size={19} />
+            <span>{selecting ? 'Terminar' : 'Seleccionar'}</span>
+          </button>
+        </div>
+      </div>
+      {selecting && (
+        <div className={wall.selection} role="toolbar" aria-label="Acciones de selección">
+          <strong>{chosen.length} seleccionadas</strong>
+          <button type="button" onClick={() => setSelected(visible.map((n) => n.id))}>
+            Todas
+          </button>
+          <button
+            type="button"
+            disabled={!chosen.length}
+            onClick={() =>
+              bulk(() => ({ pinned: !chosen.every((id) => notes[id]?.pinned), archived: false }), 'Notas actualizadas')
+            }
+          >
+            Fijar
+          </button>
+          <button type="button" disabled={!chosen.length} onClick={() => setLabelPicker(true)}>
+            Etiquetas
+          </button>
+          <button
+            type="button"
+            disabled={chosen.length < 2 || section.kind === 'trash'}
+            onClick={() => setStackIds(chosen)}
+          >
+            Crear pila
+          </button>
+          <button
+            type="button"
+            disabled={!chosen.length}
+            onClick={() => bulk((n) => ({ archived: !n.archived, pinned: false }), 'Archivo actualizado')}
+          >
+            Archivar / recuperar
+          </button>
+          <button type="button" disabled={!chosen.length} onClick={() => void share()}>
+            Compartir
+          </button>
+          <button
+            type="button"
+            disabled={!chosen.length}
+            onClick={() =>
+              bulk(
+                (n) => ({ trashedAt: n.trashedAt === null ? Date.now() : null, pinned: false }),
+                'Papelera actualizada',
+              )
+            }
+          >
+            {section.kind === 'trash' ? 'Restaurar' : 'Papelera'}
+          </button>
+        </div>
+      )}
+      {section.kind === 'trash' && count > 0 && (
+        <div className={styles.trashBar}>
+          <span>{t.trash.notice}</span>
+          <Button variant="ghost" icon="trash" onClick={noteActions.emptyTrash}>
+            {t.trash.empty}
+          </Button>
+        </div>
+      )}
+      {filter === 'marked' ? (
+        <div className={wall.excerpts}>
+          {visible.flatMap((note) =>
+            markedPassages(note.doc).map((excerpt) => (
+              <button
+                key={note.id + ':' + excerpt.from}
+                type="button"
+                onClick={(e) => useUi.getState().openEditor(note.id, rectOf(e.currentTarget), false, excerpt)}
+              >
+                <small>{displayTitle(note, unlocked)}</small>
+                <blockquote>{excerpt.text}</blockquote>
+              </button>
+            )),
           )}
-
-          {section.kind === 'notes' && !query && <Greeting />}
-
-          {canCompose && !query && <Composer labelId={label?.id} />}
-
-          {section.kind === 'trash' && count > 0 && (
-            <div className={styles.trashBar}>
-              <span>{t.trash.notice}</span>
-              <Button variant="ghost" icon="trash" onClick={noteActions.emptyTrash}>
-                {t.trash.empty}
-              </Button>
-            </div>
-          )}
-
-          {hydrated && count === 0 ? (
-            <EmptyState scene={query ? 'search' : meta.scene} text={query ? t.search.noResults : meta.empty} />
-          ) : (
-            <Board
-              groups={groups}
-              mode={mode}
-              renderItem={renderItem}
-              renderHeader={renderHeader}
-              onOpen={onOpen}
-              onReorder={onReorder}
-              onMerge={section.kind === 'trash' ? undefined : noteActions.merge}
-              swipeFor={swipeFor}
+        </div>
+      ) : (
+        <Board
+          groups={groups}
+          mode={mode}
+          renderItem={renderItem}
+          renderHeader={renderHeader}
+          onOpen={open}
+          onReorder={reorder}
+          onMerge={section.kind === 'trash' || selecting ? undefined : groupNotes}
+          swipeFor={swipeFor}
+          onSelect={(item) => toggle(item.members?.map((n) => n.id) ?? [item.note.id])}
+        />
+      )}
+      {hydrated && count === 0 && (
+        <div className={styles.empty}>
+          <CookieCat size={110} scene={query || filter !== 'all' ? 'search' : meta.scene} />
+          <p>{query || filter !== 'all' ? t.search.noResults : meta.empty}</p>
+        </div>
+      )}
+      {stackIds && (
+        <StackDialog
+          key={stackIds.join(',')}
+          notes={stackIds.flatMap((id) => (notes[id] ? [notes[id]!] : []))}
+          close={() => setStackIds(null)}
+        />
+      )}
+      {exportIds && <ExportDialog ids={exportIds} close={() => setExportIds(null)} />}
+      <Sheet open={labelPicker} onClose={() => setLabelPicker(false)} title="Etiquetas de la selección">
+        <div className={wall.form}>
+          {labels.map((l) => (
+            <label key={l.id} className={wall.labelRow}>
+              <input
+                type="checkbox"
+                checked={chosen.every((id) => notes[id]?.labels.includes(l.id))}
+                onChange={(e) =>
+                  e.target.checked
+                    ? addLabel(l.id)
+                    : useNotes.getState().updateMany(chosen, (n) => ({ labels: n.labels.filter((id) => id !== l.id) }))
+                }
+              />
+              {l.name}
+            </label>
+          ))}
+          <form
+            className={wall.actions}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newLabel.trim()) return;
+              addLabel(useNotes.getState().createLabel(newLabel).id);
+              setNewLabel('');
+            }}
+          >
+            <input
+              aria-label="Nueva etiqueta"
+              value={newLabel}
+              onChange={(e) => setNewLabel(e.target.value)}
+              placeholder="Nueva etiqueta"
             />
-          )}
-        </motion.div>
-      </AnimatePresence>
-    </motion.div>
-  );
-}
-
-function EmptyState({ scene, text }: { scene: CatScene; text: string }) {
-  return (
-    <motion.div
-      className={styles.empty}
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={spring.bouncy}
-    >
-      <CookieCat size={150} scene={scene} />
-      <p>{text}</p>
+            <button type="submit">Añadir</button>
+          </form>
+          <button type="button" onClick={() => setLabelPicker(false)}>
+            Listo
+          </button>
+        </div>
+      </Sheet>
     </motion.div>
   );
 }

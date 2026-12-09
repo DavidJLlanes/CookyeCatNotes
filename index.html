@@ -8,7 +8,7 @@
     />
     <title>CookyeCat Notes</title>
     <meta name="description" content="Tus notas, listas y recordatorios con un diseño delicioso." />
-    <meta name="theme-color" content="#F6F2EC" />
+    <meta name="theme-color" content="#F8F8F5" />
     <!-- Declares native light + dark support so Safari's adaptive dark mode and
          dark-mode extensions leave the page alone. Never changed from JS. -->
     <meta name="color-scheme" content="light dark" />
@@ -30,7 +30,7 @@
           var pref = s.theme || 'system';
           var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-          if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#121113');
+          if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#101114');
         } catch (e) {}
       })();
     </script>

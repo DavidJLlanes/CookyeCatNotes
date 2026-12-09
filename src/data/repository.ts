@@ -1,3 +1,4 @@
+import type { AssetPart, Attachment } from '@/core/media';
 import { liveQuery } from 'dexie';
 import type { Label, Note } from '@/core/note';
 import { NotesDatabase, type SyncKey } from './db';
@@ -9,7 +10,8 @@ export interface Snapshot {
 
 export interface BackupFile extends Snapshot {
   app: 'cookyecatnotes';
-  version: 1;
+  version: 1 | 2;
+  mediaParts?: AssetPart[];
   exportedAt: number;
 }
 
@@ -19,7 +21,9 @@ export interface BackupFile extends Snapshot {
  */
 export interface NotesRepository {
   subscribe(listener: (snapshot: Snapshot) => void): () => void;
-  putNotes(notes: Note[]): Promise<void>;
+  putNotes(notes: Note[], parts?: AssetPart[]): Promise<void>;
+  watchAsset(media: Attachment, listener: (blob: Blob | null) => void): () => void;
+  readAsset(media: Attachment): Promise<Blob | null>;
   deleteNotes(ids: string[]): Promise<void>;
   putLabel(label: Label): Promise<void>;
   deleteLabel(id: string): Promise<void>;
@@ -32,7 +36,7 @@ export interface SyncChange {
   key: SyncKey;
   rev: number;
   /** Current record, or null when deleted. */
-  data: Note | Label | null;
+  data: Note | Label | AssetPart | null;
 }
 
 /**
@@ -70,10 +74,12 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
   }
 
   private tx<T>(fn: () => Promise<T>): Promise<T> {
-    return this.db.transaction('rw', [this.db.notes, this.db.labels, this.db.outbox, this.db.revs], fn).then((r) => {
-      this.changed();
-      return r;
-    });
+    return this.db
+      .transaction('rw', [this.db.notes, this.db.labels, this.db.mediaParts, this.db.outbox, this.db.revs], fn)
+      .then((r) => {
+        this.changed();
+        return r;
+      });
   }
 
   subscribe(listener: (snapshot: Snapshot) => void): () => void {
@@ -84,18 +90,53 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
     return () => sub.unsubscribe();
   }
 
-  putNotes(notes: Note[]): Promise<void> {
+  putNotes(notes: Note[], parts: AssetPart[] = []): Promise<void> {
     return this.tx(async () => {
+      const old = await this.db.notes.bulkGet(notes.map((n) => n.id));
       await this.db.notes.bulkPut(notes);
-      await this.track(notes.map((n) => `n:${n.id}` as const));
+      if (parts.length) await this.db.mediaParts.bulkPut(parts);
+      await this.track([...notes.map((n) => `n:${n.id}` as const), ...parts.map((p) => `m:${p.id}` as const)]);
+      const attached = new Set(notes.flatMap((n) => n.media?.map((m) => m.id) ?? []));
+      await this.cleanAssets(old.flatMap((n) => n?.media?.filter((m) => !attached.has(m.id)) ?? []));
     });
   }
 
   deleteNotes(ids: string[]): Promise<void> {
     return this.tx(async () => {
+      const removed = await this.db.notes.bulkGet(ids);
       await this.db.notes.bulkDelete(ids);
+      await this.cleanAssets(removed.flatMap((n) => n?.media ?? []));
       await this.track(ids.map((id) => `n:${id}` as const));
     });
+  }
+
+  private async cleanAssets(candidates: Attachment[]): Promise<void> {
+    if (!candidates.length) return;
+    const ids = new Set(candidates.map((m) => m.id));
+    await this.db.notes.each((n) => {
+      n.media?.forEach((m) => ids.delete(m.id));
+    });
+    const orphans = await this.db.mediaParts
+      .where('assetId')
+      .anyOf([...ids])
+      .primaryKeys();
+    if (!orphans.length) return;
+    await this.db.mediaParts.bulkDelete(orphans);
+    await this.track(orphans.map((id) => `m:${id}` as const));
+  }
+
+  async readAsset(media: Attachment): Promise<Blob | null> {
+    const parts = await this.db.mediaParts.where('assetId').equals(media.id).sortBy('index');
+    if (!parts.length || parts.length !== media.parts) return null;
+    return new Blob(
+      parts.map((p) => Uint8Array.from(atob(p.data), (c) => c.charCodeAt(0))),
+      { type: media.mime },
+    );
+  }
+
+  watchAsset(media: Attachment, listener: (blob: Blob | null) => void): () => void {
+    const sub = liveQuery(() => this.readAsset(media)).subscribe({ next: listener, error: () => listener(null) });
+    return () => sub.unsubscribe();
   }
 
   putLabel(label: Label): Promise<void> {
@@ -132,7 +173,7 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
     return Promise.all(
       entries.map(async ({ key, rev }) => {
         const id = key.slice(2);
-        const data = key.startsWith('n:') ? await this.db.notes.get(id) : await this.db.labels.get(id);
+        const data = await this.table(key).get(id);
         return { key, rev, data: data ?? null };
       }),
     );
@@ -146,43 +187,71 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
     });
   }
 
+  private table(key: SyncKey) {
+    if (key.startsWith('m:')) return this.db.mediaParts;
+    return key.startsWith('n:') ? this.db.notes : this.db.labels;
+  }
+
   async applyRemote(changes: SyncChange[]): Promise<void> {
     if (!changes.length) return;
-    await this.db.transaction('rw', [this.db.notes, this.db.labels, this.db.outbox, this.db.revs], async () => {
-      const known = await this.db.revs.bulkGet(changes.map((c) => c.key));
-      const fresh = changes.filter((c, i) => c.rev > (known[i]?.rev ?? 0));
-      if (!fresh.length) return;
-      for (const c of fresh) {
-        const id = c.key.slice(2);
-        const table = c.key.startsWith('n:') ? this.db.notes : this.db.labels;
-        if (c.data) await (table as typeof this.db.notes).put(c.data as Note);
-        else await table.delete(id);
-      }
-      await this.db.revs.bulkPut(fresh.map(({ key, rev }) => ({ key, rev })));
-      // A remote revision newer than our pending one wins: drop the stale upload.
-      await this.db.outbox.bulkDelete(fresh.map((c) => c.key));
-    });
+    await this.db.transaction(
+      'rw',
+      [this.db.notes, this.db.labels, this.db.mediaParts, this.db.outbox, this.db.revs],
+      async () => {
+        const known = await this.db.revs.bulkGet(changes.map((c) => c.key));
+        const fresh = changes.filter((c, i) => c.rev > (known[i]?.rev ?? 0));
+        if (!fresh.length) return;
+        for (const c of fresh) {
+          const id = c.key.slice(2);
+          const table = this.table(c.key);
+          if (c.data) await (table as typeof this.db.notes).put(c.data as Note);
+          else await table.delete(id);
+        }
+        await this.db.revs.bulkPut(fresh.map(({ key, rev }) => ({ key, rev })));
+        // A remote revision newer than our pending one wins: drop the stale upload.
+        await this.db.outbox.bulkDelete(fresh.map((c) => c.key));
+      },
+    );
   }
 
   async markAllChanged(): Promise<void> {
     await this.tx(async () => {
-      const [notes, labels] = await Promise.all([this.db.notes.toCollection().primaryKeys(), this.db.labels.toCollection().primaryKeys()]);
-      await this.track([...notes.map((id) => `n:${id}` as const), ...labels.map((id) => `l:${id}` as const)]);
+      const [notes, labels, parts] = await Promise.all([
+        this.db.notes.toCollection().primaryKeys(),
+        this.db.labels.toCollection().primaryKeys(),
+        this.db.mediaParts.toCollection().primaryKeys(),
+      ]);
+      await this.track([
+        ...notes.map((id) => `n:${id}` as const),
+        ...labels.map((id) => `l:${id}` as const),
+        ...parts.map((id) => `m:${id}` as const),
+      ]);
     });
   }
 
-
   async exportAll(): Promise<BackupFile> {
-    const [notes, labels] = await Promise.all([this.db.notes.toArray(), this.db.labels.toArray()]);
-    return { app: 'cookyecatnotes', version: 1, exportedAt: Date.now(), notes, labels };
+    return this.db.transaction('r', [this.db.notes, this.db.labels, this.db.mediaParts], async () => ({
+      app: 'cookyecatnotes' as const,
+      version: 2 as const,
+      exportedAt: Date.now(),
+      notes: await this.db.notes.toArray(),
+      labels: await this.db.labels.toArray(),
+      mediaParts: await this.db.mediaParts.toArray(),
+    }));
   }
 
   async importAll(backup: BackupFile): Promise<void> {
-    if (backup.app !== 'cookyecatnotes' || backup.version !== 1) throw new Error('invalid-backup');
+    if (backup.app !== 'cookyecatnotes' || ![1, 2].includes(backup.version)) throw new Error('invalid-backup');
     await this.tx(async () => {
+      const parts = backup.mediaParts ?? [];
+      if (parts.length) await this.db.mediaParts.bulkPut(parts);
       await this.db.labels.bulkPut(backup.labels);
       await this.db.notes.bulkPut(backup.notes);
-      await this.track([...backup.notes.map((n) => `n:${n.id}` as const), ...backup.labels.map((l) => `l:${l.id}` as const)]);
+      await this.track([
+        ...backup.notes.map((n) => `n:${n.id}` as const),
+        ...backup.labels.map((l) => `l:${l.id}` as const),
+        ...parts.map((p) => `m:${p.id}` as const),
+      ]);
     });
   }
 }

@@ -3,6 +3,8 @@
  * other way round. Keep this file free of React, storage or browser APIs.
  */
 
+import type { Attachment, NoteStack } from './media';
+
 export const NOTE_COLORS = [
   'default',
   'rose',
@@ -64,6 +66,8 @@ export interface Note {
   updatedAt: number;
   /** Private note: content hidden until the device owner verifies (Face ID / fingerprint). */
   locked?: boolean;
+  media?: Attachment[];
+  stack?: NoteStack | null;
 }
 
 export interface Label {
@@ -97,10 +101,11 @@ export function createNote(id: string, now: number, init: Partial<Note> = {}): N
   };
 }
 
-export function isNoteEmpty(note: Pick<Note, 'title' | 'text' | 'reminder' | 'doc'>): boolean {
+export function isNoteEmpty(note: Pick<Note, 'title' | 'text' | 'reminder' | 'doc' | 'media'>): boolean {
   return (
     note.title.trim() === '' &&
     note.text.trim() === '' &&
+    !note.media?.length &&
     note.reminder === null &&
     !docHasCheckedTasks(note.doc)
   );
@@ -135,7 +140,10 @@ export function docToText(doc: RichDoc): string {
     node.content?.forEach(visit);
   };
   doc.content?.forEach(visit);
-  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return lines
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 /**

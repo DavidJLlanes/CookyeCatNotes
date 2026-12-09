@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { CacheFirst } from 'workbox-strategies';
 import { clientsClaim } from 'workbox-core';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
@@ -8,6 +9,10 @@ declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | { url:
 // --- Offline: precache the app shell and serve it for every navigation ----
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && url.pathname.endsWith('.wasm'),
+  new CacheFirst({ cacheName: 'ccn-transcription-runtime' }),
+);
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
 
 self.addEventListener('message', (event) => {
@@ -42,10 +47,12 @@ self.addEventListener('push', (event) => {
       requireInteraction: true,
       data: { noteId: data.id, url },
       // `actions` is not in every lib.dom version yet.
-      ...({ actions: [
-        { action: 'snooze', title: 'Posponer 10 min' },
-        { action: 'done', title: 'Hecho' },
-      ] } as object),
+      ...({
+        actions: [
+          { action: 'snooze', title: 'Posponer 10 min' },
+          { action: 'done', title: 'Hecho' },
+        ],
+      } as object),
     }),
   );
 });

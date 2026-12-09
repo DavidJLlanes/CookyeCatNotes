@@ -53,11 +53,20 @@ export function createApp({ config, store, sync, auth, publicKey, send, now = ()
       if (req.method === 'PUT' && path === '/reminders') {
         const body = JSON.parse(await readBody(req));
         const sub = body?.subscription;
-        if (typeof sub?.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) {
+        if (
+          typeof sub?.endpoint !== 'string' ||
+          !/^https:\/\//.test(sub.endpoint) ||
+          !sub.keys?.p256dh ||
+          !sub.keys?.auth
+        ) {
           return json(res, 400, { error: 'invalid subscription' });
         }
         const reminders = sanitizeReminders(body.reminders);
-        await store.upsert({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, reminders, now());
+        await store.upsert(
+          { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } },
+          reminders,
+          now(),
+        );
         return json(res, 200, { ok: true, count: reminders.length });
       }
       if (auth && path === '/auth' && req.method === 'GET') {
@@ -80,9 +89,14 @@ export function createApp({ config, store, sync, auth, publicKey, send, now = ()
         const space = syncMatch[1];
         if (!SPACE_RE.test(space)) return json(res, 400, { error: 'invalid space' });
         if (req.method === 'GET') {
-          const since = Number(new URL(req.url ?? '/', 'http://x').searchParams.get('since') ?? 0);
+          const params = new URL(req.url ?? '/', 'http://x').searchParams;
+          const since = Number(params.get('since') ?? 0);
           res.setHeader('Cache-Control', 'no-store');
-          return json(res, 200, await sync.pull(space, Number.isFinite(since) ? since : 0));
+          return json(
+            res,
+            200,
+            await sync.pull(space, Number.isFinite(since) ? since : 0, params.get('media') === '1'),
+          );
         }
         if (req.method === 'POST') {
           const body = JSON.parse(await readBody(req, config.maxSyncBodyBytes));
@@ -105,7 +119,8 @@ export function createApp({ config, store, sync, auth, publicKey, send, now = ()
       for (const [endpoint, device] of store.devices) {
         const sent = new Set(Object.keys(device.sent));
         const { toSend, next } = collectDue(device.reminders, sent, t);
-        if (next.length !== device.reminders.length || next.some((r, i) => r.at !== device.reminders[i]?.at)) dirty = true;
+        if (next.length !== device.reminders.length || next.some((r, i) => r.at !== device.reminders[i]?.at))
+          dirty = true;
         device.reminders = next;
         for (const k of sent) if (!(k in device.sent)) ((device.sent[k] = t), (dirty = true));
         for (const r of toSend) {
