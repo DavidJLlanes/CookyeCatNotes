@@ -1,5 +1,5 @@
 import { motion, type HTMLMotionProps } from 'motion/react';
-import { forwardRef } from 'react';
+import { forwardRef, useEffect, useRef } from 'react';
 import { feedback } from '@/features/sound/feedback';
 import { HapticLayer } from '@/features/sound/haptics';
 import type { SoundName } from '@/features/sound/soundEngine';
@@ -24,6 +24,12 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   { icon, label, size = 'md', variant = 'ghost', active, sound = 'tap', iconSize, onClick, className, ...rest },
   ref,
 ) {
+  // Swapping the glyph (pin → pinned, etc.) pops the new one in with a little
+  // bounce; the first render stays still so nothing moves while the app loads.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
   return (
     <motion.button
       ref={ref}
@@ -44,7 +50,15 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       }}
       {...rest}
     >
-      <Icon name={icon} size={iconSize ?? ICON_SIZE[size]} />
+      <motion.span
+        key={icon}
+        className={styles.glyph}
+        initial={mounted.current ? { scale: 0.55, rotate: -14, opacity: 0.4 } : false}
+        animate={{ scale: 1, rotate: 0, opacity: 1 }}
+        transition={spring.jelly}
+      >
+        <Icon name={icon} size={iconSize ?? ICON_SIZE[size]} />
+      </motion.span>
       <HapticLayer />
     </motion.button>
   );

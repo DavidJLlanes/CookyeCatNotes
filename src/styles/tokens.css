@@ -11,9 +11,9 @@
 
   --radius-xs: 8px;
   --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 24px;
-  --radius-xl: 32px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
   --radius-pill: 999px;
 
   --space-1: 4px;
@@ -23,6 +23,8 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -55,9 +57,9 @@
   --scrim: rgba(28, 20, 12, 0.32);
   --danger: #d9443a;
 
-  --shadow-1: 0 1px 2px rgba(60, 35, 10, 0.06), 0 2px 6px rgba(60, 35, 10, 0.05);
-  --shadow-2: 0 2px 4px rgba(60, 35, 10, 0.05), 0 8px 24px rgba(60, 35, 10, 0.1);
-  --shadow-3: 0 12px 28px rgba(60, 35, 10, 0.14), 0 32px 80px rgba(60, 35, 10, 0.18);
+  --shadow-1: 0 0.5px 1px rgba(60, 35, 10, 0.06), 0 2px 4px -1px rgba(60, 35, 10, 0.05), 0 6px 14px -6px rgba(60, 35, 10, 0.08);
+  --shadow-2: 0 1px 2px rgba(60, 35, 10, 0.05), 0 4px 10px -2px rgba(60, 35, 10, 0.06), 0 14px 32px -10px rgba(60, 35, 10, 0.14);
+  --shadow-3: 0 2px 6px rgba(60, 35, 10, 0.06), 0 12px 28px -6px rgba(60, 35, 10, 0.14), 0 36px 80px -16px rgba(60, 35, 10, 0.22);
   --shadow-lift: 0 18px 40px rgba(60, 35, 10, 0.22), 0 6px 14px rgba(60, 35, 10, 0.12);
 
   /* Note palette (light) */
@@ -79,6 +81,14 @@
   --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(70, 45, 20, 0.07);
   --card-shadow-tint: rgba(90, 55, 25, 0.16);
   --card-glow: rgba(255, 255, 255, 0.55);
+  /* Resting card: hairline + three soft layers instead of a hard border. */
+  --card-rest:
+    var(--card-edge),
+    0 0.5px 1px color-mix(in oklab, var(--card-shadow-tint) 45%, transparent),
+    0 3px 8px -3px color-mix(in oklab, var(--card-shadow-tint) 50%, transparent),
+    0 12px 24px -14px color-mix(in oklab, var(--card-shadow-tint) 70%, transparent);
+  /* Inner 1px edge for floating panels: soft hairline + lit top edge. */
+  --panel-edge: inset 0 0 0 1px rgba(70, 45, 20, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.8);
   --grain-opacity: 0.06;
   --grain-blend: multiply;
 }
@@ -87,26 +97,26 @@
   --strike: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24' preserveAspectRatio='none'%3E%3Cpath d='M1 13.5c14-3 26 2 40-.5s27-3.5 40-.5 26 1.5 38-1' fill='none' stroke='%23f0c9a8' stroke-opacity='.75' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   color-scheme: dark only;
 
-  --bg: #121113;
-  --bg-elevated: #1b1a1d;
-  --surface: #1f1e22;
-  --surface-2: #29272c;
-  --surface-3: #343138;
-  --glass: rgba(27, 26, 29, 0.72);
-  --text: #f3eee8;
-  --text-2: #b9b1a9;
-  --text-3: #80786f;
+  --bg: #14110f;
+  --bg-elevated: #1c1815;
+  --surface: #221d1a;
+  --surface-2: #2b2521;
+  --surface-3: #362f2a;
+  --glass: rgba(30, 25, 22, 0.74);
+  --text: #f5ede4;
+  --text-2: #bfb3a7;
+  --text-3: #877b70;
   --line: rgba(255, 245, 235, 0.08);
   --line-strong: rgba(255, 245, 235, 0.16);
   --scrim: rgba(0, 0, 0, 0.55);
   --danger: #ff6b5e;
 
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.25);
-  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-1: 0 0.5px 1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3), 0 6px 14px -6px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 10px -2px rgba(0, 0, 0, 0.35), 0 14px 32px -10px rgba(0, 0, 0, 0.5);
   --shadow-3: 0 12px 28px rgba(0, 0, 0, 0.45), 0 32px 80px rgba(0, 0, 0, 0.55);
   --shadow-lift: 0 18px 40px rgba(0, 0, 0, 0.6), 0 6px 14px rgba(0, 0, 0, 0.4);
 
-  --note-default: #1d1c20;
+  --note-default: #211c19;
   --note-rose: #3e2a2a;
   --note-apricot: #3f3024;
   --note-butter: #3c3822;
@@ -116,13 +126,14 @@
   --note-periwinkle: #2a2e48;
   --note-lavender: #342a45;
   --note-blush: #3e2735;
-  --note-sand: #38332b;
-  --note-graphite: #2e3036;
+  --note-sand: #3a3229;
+  --note-graphite: #302d2b;
   --note-border-default: rgba(255, 245, 235, 0.12);
 
   --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 0 0 1px rgba(255, 255, 255, 0.055);
   --card-shadow-tint: rgba(0, 0, 0, 0.5);
   --card-glow: rgba(255, 255, 255, 0.06);
+  --panel-edge: inset 0 0 0 1px rgba(255, 240, 225, 0.07), inset 0 1px 0 rgba(255, 240, 225, 0.08);
   --grain-opacity: 0.08;
   --grain-blend: overlay;
 }

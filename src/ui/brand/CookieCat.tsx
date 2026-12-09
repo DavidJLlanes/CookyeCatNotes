@@ -104,12 +104,12 @@ export function CookieCat({ size = 120, scene = 'idle', interactive = true, floa
 
         <g filter={`url(#${id('drop')})`}>
           {/* Small, rounded ears set wide, like an exotic shorthair's */}
-          <motion.g animate={leftEar} style={{ originX: '150px', originY: '200px' }}>
+          <motion.g animate={leftEar} style={{ originX: '150px', originY: '200px', transformBox: 'view-box' }}>
             <path d="M100 222 L122 128 L204 168 Z" fill={`url(#${id('ginger')})`} stroke={`url(#${id('ginger')})`} strokeWidth="44" strokeLinejoin="round" />
             <path d="M128 196 L136 146 L180 170 Z" fill="#F6B9AE" stroke="#F6B9AE" strokeWidth="14" strokeLinejoin="round" />
             <path d="M140 190 l8 -20 M148 194 l12 -16" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.9" />
           </motion.g>
-          <motion.g animate={rightEar} style={{ originX: '362px', originY: '200px' }}>
+          <motion.g animate={rightEar} style={{ originX: '362px', originY: '200px', transformBox: 'view-box' }}>
             <path d="M412 222 L390 128 L308 168 Z" fill={`url(#${id('ginger')})`} stroke={`url(#${id('ginger')})`} strokeWidth="44" strokeLinejoin="round" />
             <path d="M384 196 L376 146 L332 170 Z" fill="#F6B9AE" stroke="#F6B9AE" strokeWidth="14" strokeLinejoin="round" />
             <path d="M372 190 l-8 -20 M364 194 l-12 -16" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.9" />
@@ -140,7 +140,7 @@ export function CookieCat({ size = 120, scene = 'idle', interactive = true, floa
             <path d="M296 296 q26 -30 52 0" />
           </g>
         ) : (
-          <motion.g animate={eyes} style={{ originY: '286px' }}>
+          <motion.g animate={eyes} style={{ originY: '286px', transformBox: 'view-box' }}>
             <circle cx="190" cy="286" r="38" fill="#6A3812" />
             <circle cx="322" cy="286" r="38" fill="#6A3812" />
             <circle cx="190" cy="286" r="34" fill={`url(#${id('iris')})`} />
@@ -190,7 +190,7 @@ function SceneProps({ scene }: { scene: CatScene }) {
   switch (scene) {
     case 'sleep':
       return (
-        <g fill="#8d64f5" fontFamily="Fraunces Variable, Georgia, serif" fontWeight="700">
+        <g fill="#e3893a" fontFamily="Fraunces Variable, Georgia, serif" fontWeight="700">
           {[0, 1, 2].map((i) => (
             <motion.text
               key={i}
@@ -211,10 +211,10 @@ function SceneProps({ scene }: { scene: CatScene }) {
         <motion.g
           animate={{ x: [0, -30, 10, 0], y: [0, 10, -6, 0], rotate: [0, -8, 6, 0] }}
           transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ originX: '380px', originY: '380px' }}
+          style={{ originX: '380px', originY: '380px', transformBox: 'view-box' }}
         >
           <line x1="410" y1="410" x2="470" y2="470" stroke="#6b4a2f" strokeWidth="26" strokeLinecap="round" />
-          <circle cx="372" cy="372" r="62" fill="rgba(200,230,255,0.35)" stroke="#8a6040" strokeWidth="16" />
+          <circle cx="372" cy="372" r="62" fill="rgba(255,236,210,0.4)" stroke="#8a6040" strokeWidth="16" />
           <path d="M340 345 q14 -18 36 -16" stroke="#fff" strokeWidth="9" strokeLinecap="round" fill="none" opacity="0.8" />
         </motion.g>
       );
@@ -223,13 +223,13 @@ function SceneProps({ scene }: { scene: CatScene }) {
         <motion.g
           animate={{ rotate: [0, -10, 10, -10, 10, 0, 0, 0, 0] }}
           transition={{ duration: 2.4, repeat: Infinity }}
-          style={{ originX: '420px', originY: '400px' }}
+          style={{ originX: '420px', originY: '400px', transformBox: 'view-box' }}
         >
-          <circle cx="388" cy="368" r="18" fill="#c3a8ff" />
-          <circle cx="452" cy="368" r="18" fill="#c3a8ff" />
-          <circle cx="420" cy="410" r="58" fill="#8d64f5" />
+          <circle cx="388" cy="368" r="18" fill="#ffc58a" />
+          <circle cx="452" cy="368" r="18" fill="#ffc58a" />
+          <circle cx="420" cy="410" r="58" fill="#f0782f" />
           <circle cx="420" cy="410" r="44" fill="#fff" />
-          <path d="M420 382 v30 l18 12" stroke="#4a2c8a" strokeWidth="9" strokeLinecap="round" fill="none" />
+          <path d="M420 382 v30 l18 12" stroke="#8a3d12" strokeWidth="9" strokeLinecap="round" fill="none" />
         </motion.g>
       );
     case 'clean':
@@ -248,7 +248,7 @@ function SceneProps({ scene }: { scene: CatScene }) {
               d={`M${x} ${y - 26} C${x + 4} ${y - 6} ${x + 6} ${y - 4} ${x + 26} ${y} C${x + 6} ${y + 4} ${x + 4} ${y + 6} ${x} ${y + 26} C${x - 4} ${y + 6} ${x - 6} ${y + 4} ${x - 26} ${y} C${x - 6} ${y - 4} ${x - 4} ${y - 6} ${x} ${y - 26}Z`}
               animate={{ scale: [0.3, 1, 0.3], opacity: [0.2, 1, 0.2] }}
               transition={{ duration: 2, repeat: Infinity, delay: d }}
-              style={{ originX: `${x}px`, originY: `${y}px` }}
+              style={{ originX: `${x}px`, originY: `${y}px`, transformBox: 'view-box' }}
             />
           ))}
         </g>
@@ -258,10 +258,10 @@ function SceneProps({ scene }: { scene: CatScene }) {
         <motion.g
           animate={{ rotate: [-8, 10, -8] }}
           transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ originX: '362px', originY: '100px' }}
+          style={{ originX: '362px', originY: '100px', transformBox: 'view-box' }}
         >
           <line x1="362" y1="100" x2="408" y2="170" stroke="#8a6040" strokeWidth="5" />
-          <path d="M392 160 l58 -10 l34 50 l-46 38 l-40 -28 z" fill="#4a9bf5" />
+          <path d="M392 160 l58 -10 l34 50 l-46 38 l-40 -28 z" fill="#f0782f" />
           <circle cx="410" cy="172" r="7" fill="#fff" />
         </motion.g>
       );

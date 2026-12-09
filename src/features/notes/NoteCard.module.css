@@ -6,11 +6,13 @@
   padding: 18px 18px 16px;
   border-radius: var(--radius-lg);
   background: var(--note-bg);
-  border: 1px solid var(--line);
-  box-shadow: 0 2px 6px rgb(20 30 55 / 3%);
+  /* No hard border: an inner hairline + soft layered shadow (--card-rest). */
+  box-shadow: var(--card-rest);
   overflow: hidden;
   isolation: isolate;
-  transition: box-shadow 0.2s ease;
+  transition:
+    box-shadow 0.35s var(--ease-out),
+    transform 0.35s var(--ease-out);
 }
 
 @media (hover: hover) {

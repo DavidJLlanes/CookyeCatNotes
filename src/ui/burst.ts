@@ -2,7 +2,7 @@
  * Confetti-like particle burst at a screen point. Plain DOM + Web Animations
  * (compositor-only transforms/opacity), removed automatically when done.
  */
-const COLORS = ['#ffb35c', '#f0782f', '#ffd27d', '#8d64f5', '#2fc7a6', '#f4646f'];
+const COLORS = ['#ffb35c', '#f0782f', '#ffd27d', '#e3893a', '#ffe1b8', '#c94f1c'];
 
 export function burst(x: number, y: number, count = 14): void {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;

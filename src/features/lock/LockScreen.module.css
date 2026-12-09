@@ -17,7 +17,7 @@
   flex-direction: column;
   align-items: center;
   padding: 30px 26px 22px;
-  border-radius: 32px;
+  border-radius: var(--radius-xl);
   background: color-mix(in oklab, var(--surface) 72%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   backdrop-filter: blur(24px) saturate(1.4);
@@ -97,7 +97,7 @@
   cursor: pointer;
 }
 
-.message { min-height: 26px; padding-top: 6px; font-size: 13.5px; font-weight: 650; color: #d9434f; text-align: center; }
+.message { min-height: 26px; padding-top: 6px; font-size: 13px; font-weight: 650; color: #d9434f; text-align: center; }
 
 .submit {
   width: 100%;

@@ -47,6 +47,11 @@
   border-radius: 0;
 }
 
+/* Edge to edge on phones: no inner hairline once it fills the screen. */
+.root[data-mobile] .panel {
+  box-shadow: var(--shadow-3);
+}
+
 .inner {
   display: flex;
   flex-direction: column;
@@ -354,7 +359,7 @@
   height: 32px;
   padding: 0 12px;
   border-radius: var(--radius-pill);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 650;
   background: color-mix(in oklab, var(--text) 8%, transparent);
 }
@@ -377,8 +382,12 @@
 /* Bottom dock (lifts above the iOS keyboard) */
 .dock {
   flex: none;
-  border-top: 1px solid color-mix(in oklab, var(--text) 8%, transparent);
-  background: color-mix(in oklab, var(--note-bg) 88%, var(--text) 3%);
+  position: relative;
+  background: color-mix(in oklab, var(--note-bg) 90%, var(--text) 2.5%);
+  /* Soft lift instead of a hard rule. */
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--text) 5%, transparent),
+    0 -12px 24px -20px color-mix(in oklab, var(--card-shadow-tint) 120%, transparent);
 }
 
 .panel[data-color='default'] .dock {
@@ -488,7 +497,7 @@
   filter: none;
 }
 .root[data-focus] .prose {
-  font-size: 17.5px;
+  font-size: 17px;
   line-height: 1.72;
 }
 
