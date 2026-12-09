@@ -84,28 +84,56 @@
   outline: 1px solid var(--brand-2);
   outline-offset: 2px;
 }
+/* Selection check: a small badge hanging off the card's top-left corner,
+   outside the content (never over list checkboxes, photos or text). */
 .select {
   position: absolute;
-  top: 5px;
-  left: 5px;
-  width: 27px;
-  height: 27px;
+  top: -9px;
+  left: -9px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  color: var(--text-2);
+  background: var(--bg-elevated);
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    0 0 0 2.5px var(--bg),
+    0 2px 6px rgb(20 30 55 / 14%);
   opacity: 0;
-  z-index: 2;
+  transform: scale(0.6);
+  pointer-events: none;
+  z-index: 3;
+  transition:
+    opacity 0.18s var(--ease-out),
+    transform 0.32s var(--ease-spring, var(--ease-out)),
+    background-color 0.18s ease,
+    color 0.18s ease;
 }
-.card:hover .select,
+@media (hover: hover) {
+  .card:hover .select {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+  .card:hover .select:not([aria-pressed='true']):hover {
+    color: var(--text);
+  }
+}
 .select:focus-visible,
 .select[data-active] {
   opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
 }
 .select[aria-pressed='true'] {
   background: var(--brand-2);
+  border-color: var(--brand-2);
   color: white;
+}
+.select:active {
+  transform: scale(0.88);
 }
 .stack {
   position: relative;

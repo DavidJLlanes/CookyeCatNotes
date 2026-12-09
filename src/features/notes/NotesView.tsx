@@ -200,7 +200,7 @@ export function NotesView() {
           onClick={() => toggle(ids)}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <Icon name={checked ? 'check' : 'selectNotes'} size={17} />
+          <Icon name="check" size={15} />
         </button>
       </div>
     );
