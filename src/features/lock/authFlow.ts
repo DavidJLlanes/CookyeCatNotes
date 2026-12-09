@@ -13,7 +13,9 @@ import {
   probe,
   rememberSession,
   sealVault,
+  knownSalt,
   sessionKeys,
+  sessionSalt,
   serverAuthAvailable,
   type Keys,
 } from './serverAuth';
@@ -60,23 +62,69 @@ function ensureSyncCode(): string {
 }
 
 /**
- * Sync is automatic: it rides on the password. A browser that is already
- * unlocked but not syncing yet joins using its saved session. Returns false
- * when it can't (no saved session), so the caller asks for the password once.
+ * The vault on the server is the one source of truth for the sync code, so
+ * every browser ends up in the same space. A browser that was syncing into
+ * another space switches to the vault's one; `enable` marks every local note
+ * for upload, so nothing it had is lost. Only an empty (or unreadable) vault
+ * is filled with this browser's code. Returns true when it switched.
  */
-export async function joinSyncFromSession(): Promise<boolean> {
-  if (useSync.getState().code || !serverConfigured) return true;
+async function followVault(keys: Keys, vault: string | null): Promise<boolean> {
+  const fromVault = vault ? await openVault(keys, vault).then((v) => v.syncCode, () => null) : null;
+  if (fromVault) {
+    if (fromVault === useSync.getState().code) return false;
+    useSync.getState().enable(fromVault);
+    return true;
+  }
+  await api.setVault(keys, await vaultFor(keys, ensureSyncCode())).catch(() => {});
+  return false;
+}
+
+/**
+ * What an already signed-in browser learns from the server:
+ *  - 'ok':      nothing to do (also when the server can't be reached: a
+ *               network error, a restart or an update never signs you out);
+ *  - 'changed': the server positively rejects this browser's key, i.e. the
+ *               password was changed on another device: ask for the new one;
+ *  - 'migrate': a password that only exists on this device must be uploaded;
+ *  - 'join':    an old unlock left no session and no sync code: ask once.
+ */
+export type Reconcile = 'ok' | 'changed' | 'migrate' | 'join';
+
+export async function reconcile(): Promise<Reconcile> {
+  const remote = await probe();
+  if (!remote) return 'ok';
+  serverConfigured = remote.configured;
   const keys = await sessionKeys();
-  if (!keys) return false;
+  if (!keys) {
+    if (!remote.configured) return passwordState() === 'on' ? 'migrate' : 'ok';
+    return useSync.getState().code ? 'ok' : 'join';
+  }
+  if (!remote.configured) {
+    // The server lost its password (reinstalled, restored from a backup…).
+    // This browser still knows the exact keys, so it puts them back as they
+    // were: same password everywhere, and nobody is asked anything.
+    const salt = sessionSalt();
+    if (!salt) return passwordState() === 'on' ? 'migrate' : 'ok';
+    try {
+      await api.setup(salt, keys, await vaultFor(keys, ensureSyncCode()));
+      serverConfigured = true;
+    } catch {
+      /* another browser restored it first, or offline: checked again next time */
+    }
+    return 'ok';
+  }
+  const salt = sessionSalt();
+  if (salt && salt !== remote.salt) return 'changed';
   try {
     const { vault } = await api.login(keys);
-    const { syncCode } = vault ? await openVault(keys, vault).catch(() => ({ syncCode: null })) : { syncCode: null };
-    if (syncCode) useSync.getState().enable(syncCode);
-    else await api.setVault(keys, await vaultFor(keys, ensureSyncCode()));
-    return true;
+    if (!salt) rememberSession(keys, remote.salt);
+    await followVault(keys, vault);
+    return 'ok';
   } catch (e) {
-    // Offline: try next time. Wrong key (password changed elsewhere): ask.
-    return !(e instanceof AuthFailure && e.reason === 'wrong');
+    if (!(e instanceof AuthFailure) || e.reason !== 'wrong') return 'ok';
+    // Ask again only if the server still has a password with the same salt.
+    const again = await probe();
+    return again?.configured && again.salt === remote.salt ? 'changed' : 'ok';
   }
 }
 
@@ -87,19 +135,9 @@ export async function unlock(password: string): Promise<void> {
     const keys = await deriveKeys(password, remote.salt);
     const { vault } = await api.login(keys);
     serverConfigured = true;
-    rememberSession(keys);
+    rememberSession(keys, remote.salt);
     await setPassword(password); // offline cache
-    if (vault) {
-      const { syncCode } = await openVault(keys, vault).catch(() => ({ syncCode: null }));
-      if (syncCode && useSync.getState().code !== syncCode) {
-        useSync.getState().enable(syncCode);
-        useUi.getState().toast(t.lock.syncing);
-      } else if (!syncCode) {
-        await api.setVault(keys, await vaultFor(keys, ensureSyncCode())).catch(() => {});
-      }
-    } else {
-      await api.setVault(keys, await vaultFor(keys, ensureSyncCode())).catch(() => {});
-    }
+    if (await followVault(keys, vault)) useUi.getState().toast(t.lock.syncing);
     return;
   }
   // No server answer (offline) or not configured yet: check the local copy.
@@ -107,7 +145,12 @@ export async function unlock(password: string): Promise<void> {
   if (remote && !remote.configured) {
     // First unlock since the server learnt about passwords: move it there.
     await createOnServer(password).catch(() => {});
+    return;
   }
+  // Offline: still sign this browser in, so it never has to ask again once
+  // the server is back (the salt is public and was saved last time).
+  const salt = knownSalt();
+  if (salt) rememberSession(await deriveKeys(password, salt), salt);
 }
 
 async function createOnServer(password: string): Promise<void> {
@@ -115,7 +158,7 @@ async function createOnServer(password: string): Promise<void> {
   const keys = await deriveKeys(password, salt);
   await api.setup(salt, keys, await vaultFor(keys, ensureSyncCode()));
   serverConfigured = true;
-  rememberSession(keys);
+  rememberSession(keys, salt);
 }
 
 /** First password ever (or after removal). Throws AuthFailure('conflict') if another browser was faster. */
@@ -147,7 +190,7 @@ export async function change(next: string): Promise<void> {
     const salt = newSalt();
     const keys = await deriveKeys(next, salt);
     await api.change(oldKeys, salt, keys, await vaultFor(keys, useSync.getState().code));
-    rememberSession(keys);
+    rememberSession(keys, salt);
   } else if (remote && !remote.configured) {
     await createOnServer(next);
   }
@@ -160,8 +203,9 @@ export async function remove(password: string): Promise<void> {
     await api.remove(await deriveKeys(password, remote.salt));
     serverConfigured = false;
   } else if (!(await checkPassword(password))) throw new AuthFailure('wrong');
-  forgetSession();
+  // Password off first, so other open tabs don't read the dropped session as a lock.
   disablePassword();
+  forgetSession();
 }
 
 export const isChanging = (): boolean => verifiedOld !== null;

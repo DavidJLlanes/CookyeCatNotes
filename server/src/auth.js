@@ -1,5 +1,5 @@
 import { randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { copyFile, open, readFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { httpError } from './sync.js';
@@ -35,18 +35,38 @@ export class AuthStore {
     this.lockedUntil = 0;
   }
 
+  /**
+   * Losing this file would make every browser ask to create a NEW password
+   * (and split the notes), so a damaged or empty auth.json falls back to the
+   * copy kept by the previous save instead of counting as "no password".
+   */
   async load() {
-    try {
-      this.data = JSON.parse(await readFile(this.file, 'utf8'));
-    } catch (e) {
-      if (e.code !== 'ENOENT') throw e;
-      this.data = null;
+    for (const file of [this.file, `${this.file}.bak`]) {
+      try {
+        const data = JSON.parse(await readFile(file, 'utf8'));
+        if (data && typeof data.salt === 'string' && typeof data.hash === 'string') {
+          this.data = data;
+          if (file !== this.file) await this.save();
+          return;
+        }
+      } catch (e) {
+        if (e.code !== 'ENOENT' && !(e instanceof SyntaxError)) throw e;
+      }
     }
+    this.data = null;
   }
 
+  /** Atomic and flushed to disk, so a power cut or a restart mid-update can't leave it empty. */
   async save() {
     const tmp = `${this.file}.tmp`;
-    await writeFile(tmp, JSON.stringify(this.data), { mode: 0o600 });
+    const fh = await open(tmp, 'w', 0o600);
+    try {
+      await fh.writeFile(JSON.stringify(this.data));
+      await fh.sync();
+    } finally {
+      await fh.close();
+    }
+    await copyFile(this.file, `${this.file}.bak`).catch(() => {});
     await rename(tmp, this.file);
   }
 
@@ -117,5 +137,6 @@ export class AuthStore {
     this.data = null;
     const { rm } = await import('node:fs/promises');
     await rm(this.file, { force: true });
+    await rm(`${this.file}.bak`, { force: true });
   }
 }

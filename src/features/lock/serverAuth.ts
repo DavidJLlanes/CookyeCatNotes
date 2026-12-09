@@ -84,7 +84,12 @@ const post = <T>(path: string, body: unknown): Promise<T> =>
 export async function probe(): Promise<{ configured: boolean; salt?: string } | null> {
   if (!serverAuthAvailable) return null;
   try {
-    return await call('/auth', undefined, 3500);
+    const r = await call<{ configured?: unknown; salt?: unknown }>('/auth', undefined, 3500);
+    // Anything that isn't a clear answer (a proxy error page, a half-started
+    // server) counts as "can't reach it", never as "no password".
+    if (typeof r?.configured !== 'boolean') return null;
+    if (r.configured && typeof r.salt !== 'string') return null;
+    return r.configured ? { configured: true, salt: r.salt as string } : { configured: false };
   } catch {
     return null;
   }
@@ -101,11 +106,29 @@ export const api = {
   requestUpdate: (keys: Keys) => post('/update', { authKey: keys.authKey }),
 };
 
-// --- Session (this device, until locked): lets the vault follow sync changes ----
+// --- Session: this browser stays signed in until «Bloquear ahora» ----------
+//
+// The session is the ONLY thing that decides whether this browser is signed
+// in. It is never dropped because of a network error, a server restart or a
+// new version: only a manual lock, removing the password, or the server
+// positively saying the password changed (see authFlow.reconcile).
 
-export function rememberSession(keys: Keys): void {
+interface StoredSession {
+  authKey: string;
+  vaultRaw: string;
+  /** PBKDF2 salt the keys came from (sessions made before v1.6.6 lack it). */
+  salt?: string;
+}
+
+/** The public salt is also kept apart from the session so the password can be checked offline after a manual lock. */
+const SALT_KEY = 'ccn.authSalt';
+
+export function rememberSession(keys: Keys, salt?: string): void {
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ authKey: keys.authKey, vaultRaw: keys.vaultRaw }));
+    const prev = readSession();
+    const next: StoredSession = { authKey: keys.authKey, vaultRaw: keys.vaultRaw, salt: salt ?? (prev?.authKey === keys.authKey ? prev.salt : undefined) };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+    if (next.salt) localStorage.setItem(SALT_KEY, next.salt);
   } catch {
     /* ignore */
   }
@@ -119,13 +142,39 @@ export function forgetSession(): void {
   }
 }
 
-export async function sessionKeys(): Promise<Keys | null> {
+function readSession(): StoredSession | null {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
-    const { authKey, vaultRaw } = JSON.parse(raw) as { authKey: string; vaultRaw: string };
-    return { authKey, vaultRaw, vaultKey: await importVaultKey(unb64(vaultRaw)) };
+    const s = JSON.parse(raw) as Partial<StoredSession>;
+    return typeof s.authKey === 'string' && typeof s.vaultRaw === 'string' ? (s as StoredSession) : null;
   } catch {
     return null;
   }
 }
+
+/** True when this browser is signed in (synchronous, for the first frame). */
+export const hasSession = (): boolean => readSession() !== null;
+
+/** Salt of the current session, or of the last one this browser had. */
+export function knownSalt(): string | null {
+  try {
+    return readSession()?.salt ?? localStorage.getItem(SALT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export const sessionSalt = (): string | null => readSession()?.salt ?? null;
+
+export async function sessionKeys(): Promise<Keys | null> {
+  const s = readSession();
+  if (!s) return null;
+  try {
+    return { authKey: s.authKey, vaultRaw: s.vaultRaw, vaultKey: await importVaultKey(unb64(s.vaultRaw)) };
+  } catch {
+    return null;
+  }
+}
+
+export const SESSION_STORAGE_KEY = SESSION_KEY;
