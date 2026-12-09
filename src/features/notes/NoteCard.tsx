@@ -1,7 +1,7 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { Label, Note } from '@/core/note';
 import { displayTitle, firstLine, toggleTask } from '@/core/content';
-import { docToText } from '@/core/note';
+import { docToText, editedAt } from '@/core/note';
 import { MediaView } from '@/features/media/MediaView';
 import { useNotes } from './notesStore';
 import { isReminderPending } from '@/core/reminder';
@@ -100,7 +100,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
         </div>
       )}
 
-      {showTime && <span className={styles.time}>{formatRelative(note.updatedAt)}</span>}
+      {showTime && <span className={styles.time}>{formatRelative(editedAt(note))}</span>}
 
       {note.locked && unlocked && (
         <span className={styles.lockBadge} aria-label={t.privacy.locked}>

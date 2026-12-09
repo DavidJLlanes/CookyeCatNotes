@@ -1,6 +1,8 @@
 import type { AssetPart, Attachment } from '@/core/media';
 import { liveQuery } from 'dexie';
 import type { Label, Note } from '@/core/note';
+import { newId } from '@/core/id';
+import { deepEqual, mergeNote } from '@/core/noteMerge';
 import { NotesDatabase, type SyncKey } from './db';
 
 export interface Snapshot {
@@ -21,10 +23,17 @@ export interface BackupFile extends Snapshot {
  */
 export interface NotesRepository {
   subscribe(listener: (snapshot: Snapshot) => void): () => void;
-  putNotes(notes: Note[], parts?: AssetPart[]): Promise<void>;
+  /**
+   * Saves notes. `expected` is what the caller believed was stored for each
+   * note; if storage changed meanwhile (a sync landed), the two versions are
+   * merged instead of overwritten.
+   */
+  putNotes(notes: Note[], parts?: AssetPart[], expected?: ReadonlyMap<string, Note>): Promise<void>;
   watchAsset(media: Attachment, listener: (blob: Blob | null) => void): () => void;
   readAsset(media: Attachment): Promise<Blob | null>;
   deleteNotes(ids: string[]): Promise<void>;
+  /** Re-saves notes from the crash journal unless storage already has a newer version. */
+  recover(notes: Note[]): Promise<void>;
   putLabel(label: Label): Promise<void>;
   deleteLabel(id: string): Promise<void>;
   exportAll(): Promise<BackupFile>;
@@ -46,8 +55,11 @@ export interface SyncChange {
 export interface SyncAdapter {
   pendingChanges(limit: number): Promise<SyncChange[]>;
   /** Removes outbox entries that were uploaded (unless rewritten meanwhile). */
-  ackChanges(changes: Pick<SyncChange, 'key' | 'rev'>[]): Promise<void>;
-  /** Applies server changes; stale ones (older than what we know) are skipped. */
+  ackChanges(changes: SyncChange[]): Promise<void>;
+  /**
+   * Applies server changes; stale ones are skipped. A note with local changes
+   * not uploaded yet is merged with the remote version, never overwritten.
+   */
   applyRemote(changes: SyncChange[]): Promise<void>;
   /** Queues every existing record, e.g. when a device joins a sync space. */
   markAllChanged(): Promise<void>;
@@ -73,13 +85,15 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
     queueMicrotask(() => this.listeners.forEach((l) => l()));
   }
 
+  private get tables() {
+    return [this.db.notes, this.db.labels, this.db.mediaParts, this.db.outbox, this.db.revs, this.db.bases];
+  }
+
   private tx<T>(fn: () => Promise<T>): Promise<T> {
-    return this.db
-      .transaction('rw', [this.db.notes, this.db.labels, this.db.mediaParts, this.db.outbox, this.db.revs], fn)
-      .then((r) => {
-        this.changed();
-        return r;
-      });
+    return this.db.transaction('rw', this.tables, fn).then((r) => {
+      this.changed();
+      return r;
+    });
   }
 
   subscribe(listener: (snapshot: Snapshot) => void): () => void {
@@ -90,13 +104,25 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
     return () => sub.unsubscribe();
   }
 
-  putNotes(notes: Note[], parts: AssetPart[] = []): Promise<void> {
+  putNotes(notes: Note[], parts: AssetPart[] = [], expected?: ReadonlyMap<string, Note>): Promise<void> {
     return this.tx(async () => {
       const old = await this.db.notes.bulkGet(notes.map((n) => n.id));
-      await this.db.notes.bulkPut(notes);
+      const extra: Note[] = [];
+      const now = Date.now();
+      const toWrite = notes.map((note, i) => {
+        const current = old[i];
+        const believed = expected?.get(note.id);
+        if (!current || !believed || deepEqual(current, believed)) return note;
+        // Storage moved on underneath us (sync): merge, don't overwrite.
+        const { merged, conflict } = mergeNote(believed, note, current, { conflictId: newId(), now });
+        if (conflict) extra.push(conflict);
+        return merged;
+      });
+      const written = [...toWrite, ...extra];
+      await this.db.notes.bulkPut(written);
       if (parts.length) await this.db.mediaParts.bulkPut(parts);
-      await this.track([...notes.map((n) => `n:${n.id}` as const), ...parts.map((p) => `m:${p.id}` as const)]);
-      const attached = new Set(notes.flatMap((n) => n.media?.map((m) => m.id) ?? []));
+      await this.track([...written.map((n) => `n:${n.id}` as const), ...parts.map((p) => `m:${p.id}` as const)]);
+      const attached = new Set(written.flatMap((n) => n.media?.map((m) => m.id) ?? []));
       await this.cleanAssets(old.flatMap((n) => n?.media?.filter((m) => !attached.has(m.id)) ?? []));
     });
   }
@@ -107,6 +133,16 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
       await this.db.notes.bulkDelete(ids);
       await this.cleanAssets(removed.flatMap((n) => n?.media ?? []));
       await this.track(ids.map((id) => `n:${id}` as const));
+    });
+  }
+
+  recover(notes: Note[]): Promise<void> {
+    return this.tx(async () => {
+      const current = await this.db.notes.bulkGet(notes.map((n) => n.id));
+      const newer = notes.filter((n, i) => !current[i] || current[i]!.updatedAt < n.updatedAt);
+      if (!newer.length) return;
+      await this.db.notes.bulkPut(newer);
+      await this.track(newer.map((n) => `n:${n.id}` as const));
     });
   }
 
@@ -179,11 +215,19 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
     );
   }
 
-  async ackChanges(changes: Pick<SyncChange, 'key' | 'rev'>[]): Promise<void> {
-    await this.db.transaction('rw', this.db.outbox, async () => {
+  async ackChanges(changes: SyncChange[]): Promise<void> {
+    await this.db.transaction('rw', [this.db.outbox, this.db.bases], async () => {
       const current = await this.db.outbox.bulkGet(changes.map((c) => c.key));
       const done = changes.filter((c, i) => current[i]?.rev === c.rev).map((c) => c.key);
       await this.db.outbox.bulkDelete(done);
+      // What the server now holds is the base for future merges.
+      const notes = changes.filter((c) => c.key.startsWith('n:'));
+      const known = await this.db.bases.bulkGet(notes.map((c) => c.key));
+      await this.db.bases.bulkPut(
+        notes
+          .filter((c, i) => c.rev > (known[i]?.rev ?? 0))
+          .map((c) => ({ key: c.key, rev: c.rev, data: (c.data as Note | null) ?? null })),
+      );
     });
   }
 
@@ -194,24 +238,68 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
 
   async applyRemote(changes: SyncChange[]): Promise<void> {
     if (!changes.length) return;
-    await this.db.transaction(
-      'rw',
-      [this.db.notes, this.db.labels, this.db.mediaParts, this.db.outbox, this.db.revs],
-      async () => {
-        const known = await this.db.revs.bulkGet(changes.map((c) => c.key));
-        const fresh = changes.filter((c, i) => c.rev > (known[i]?.rev ?? 0));
-        if (!fresh.length) return;
-        for (const c of fresh) {
-          const id = c.key.slice(2);
-          const table = this.table(c.key);
-          if (c.data) await (table as typeof this.db.notes).put(c.data as Note);
-          else await table.delete(id);
+    await this.db.transaction('rw', this.tables, async () => {
+      const keys = changes.map((c) => c.key);
+      const [known, bases, pending] = await Promise.all([
+        this.db.revs.bulkGet(keys),
+        this.db.bases.bulkGet(keys),
+        this.db.outbox.bulkGet(keys),
+      ]);
+      const conflicts: Note[] = [];
+      for (const [i, c] of changes.entries()) {
+        const id = c.key.slice(2);
+        const knownRev = known[i]?.rev ?? 0;
+        const base = bases[i];
+        const isNote = c.key.startsWith('n:');
+        const localPending = Boolean(pending[i]);
+        // Already seen (our own upload echoed back, or an older server version).
+        if (base ? c.rev <= base.rev : c.rev <= knownRev && !(isNote && localPending)) continue;
+        if (isNote) await this.db.bases.put({ key: c.key, rev: c.rev, data: (c.data as Note | null) ?? null });
+
+        if (isNote && localPending) {
+          const local = await this.db.notes.get(id);
+          const remote = c.data as Note | null;
+          // Edited here, deleted there (or the other way round): keep the note.
+          if (local && remote) {
+            if (deepEqual(local, remote)) {
+              await this.db.outbox.delete(c.key);
+              await this.db.revs.put({ key: c.key, rev: Math.max(c.rev, knownRev) });
+              continue;
+            }
+            const { merged, conflict } = mergeNote(base?.data ?? null, local, remote, {
+              conflictId: newId(),
+              now: Date.now(),
+            });
+            await this.db.notes.put(merged);
+            if (conflict) conflicts.push(conflict);
+          } else if (!local && remote) {
+            await this.db.notes.put(remote);
+            await this.db.outbox.delete(c.key);
+            await this.db.revs.put({ key: c.key, rev: Math.max(c.rev, knownRev) });
+            continue;
+          } else if (!local) {
+            await this.db.outbox.delete(c.key);
+            continue;
+          }
+          // Our merged/kept version must beat the remote one on the server.
+          const rev = Math.max(Date.now(), c.rev + 1, knownRev + 1);
+          await this.db.revs.put({ key: c.key, rev });
+          await this.db.outbox.put({ key: c.key, rev });
+          continue;
         }
-        await this.db.revs.bulkPut(fresh.map(({ key, rev }) => ({ key, rev })));
+
+        const table = this.table(c.key);
+        if (c.data) await (table as typeof this.db.notes).put(c.data as Note);
+        else await table.delete(id);
+        await this.db.revs.put({ key: c.key, rev: Math.max(c.rev, knownRev) });
         // A remote revision newer than our pending one wins: drop the stale upload.
-        await this.db.outbox.bulkDelete(fresh.map((c) => c.key));
-      },
-    );
+        await this.db.outbox.delete(c.key);
+      }
+      if (conflicts.length) {
+        await this.db.notes.bulkPut(conflicts);
+        await this.track(conflicts.map((n) => `n:${n.id}` as const));
+      }
+    });
   }
 
   async markAllChanged(): Promise<void> {
@@ -221,11 +309,18 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
         this.db.labels.toCollection().primaryKeys(),
         this.db.mediaParts.toCollection().primaryKeys(),
       ]);
-      await this.track([
+      const keys: SyncKey[] = [
         ...notes.map((id) => `n:${id}` as const),
         ...labels.map((id) => `l:${id}` as const),
         ...parts.map((id) => `m:${id}` as const),
-      ]);
+      ];
+      // Keep each record's revision: joining must never make old copies look newer
+      // than what other devices already uploaded.
+      const known = await this.db.revs.bulkGet(keys);
+      const now = Date.now();
+      const entries = keys.map((key, i) => ({ key, rev: known[i]?.rev ?? now }));
+      await this.db.revs.bulkPut(entries);
+      await this.db.outbox.bulkPut(entries);
     });
   }
 
@@ -246,9 +341,12 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
       const parts = backup.mediaParts ?? [];
       if (parts.length) await this.db.mediaParts.bulkPut(parts);
       await this.db.labels.bulkPut(backup.labels);
-      await this.db.notes.bulkPut(backup.notes);
+      // Restoring an old backup must never roll back notes edited since.
+      const current = await this.db.notes.bulkGet(backup.notes.map((n) => n.id));
+      const notes = backup.notes.filter((n, i) => !current[i] || current[i]!.updatedAt < n.updatedAt);
+      await this.db.notes.bulkPut(notes);
       await this.track([
-        ...backup.notes.map((n) => `n:${n.id}` as const),
+        ...notes.map((n) => `n:${n.id}` as const),
         ...backup.labels.map((l) => `l:${l.id}` as const),
         ...parts.map((p) => `m:${p.id}` as const),
       ]);

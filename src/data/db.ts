@@ -11,6 +11,13 @@ export interface OutboxEntry {
   rev: number;
 }
 
+/** Last version of a note agreed with the sync server: the base of three-way merges. */
+export interface BaseEntry {
+  key: SyncKey;
+  rev: number;
+  data: Note | null;
+}
+
 /** Highest revision known for a record (written locally or received). */
 export interface RevEntry {
   key: SyncKey;
@@ -27,6 +34,7 @@ export class NotesDatabase extends Dexie {
   labels!: EntityTable<Label, 'id'>;
   outbox!: EntityTable<OutboxEntry, 'key'>;
   revs!: EntityTable<RevEntry, 'key'>;
+  bases!: EntityTable<BaseEntry, 'key'>;
 
   constructor(name = 'cookyecatnotes') {
     super(name);
@@ -40,5 +48,7 @@ export class NotesDatabase extends Dexie {
       revs: 'key',
     });
     this.version(3).stores({ mediaParts: 'id, assetId' });
+    // v4: merge bases, so concurrent edits on two devices are merged, not overwritten.
+    this.version(4).stores({ bases: 'key' });
   }
 }

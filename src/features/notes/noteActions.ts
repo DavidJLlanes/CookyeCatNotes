@@ -63,8 +63,8 @@ export const noteActions = {
   deleteForever(id: string): void {
     feedback('trash');
     hintExit(id, 'trash');
-    useNotes.getState().deleteForever([id]);
-    useUi.getState().toast(t.toast.deleted);
+    const undo = useNotes.getState().deleteForever([id]);
+    useUi.getState().toast(t.toast.deleted, { label: t.toast.undo, run: undo });
   },
 
   /** Dropping one note onto another: the target absorbs it, the source goes to the trash. */
@@ -88,12 +88,20 @@ export const noteActions = {
     });
   },
 
+  /** Callers confirm first: this empties the whole trash (undoable for a few seconds). */
   emptyTrash(): void {
     const ids = Object.values(useNotes.getState().notes)
       .filter((n) => n.trashedAt !== null)
       .map((n) => n.id);
     if (!ids.length) return;
     feedback('trash');
-    useNotes.getState().deleteForever(ids);
+    ids.forEach((id) => hintExit(id, 'trash'));
+    const undo = useNotes.getState().deleteForever(ids);
+    useUi.getState().toast(t.toast.trashEmptied, { label: t.toast.undo, run: undo });
+  },
+
+  /** Several notes at once (selection): exit animations that match the action. */
+  hintMany(ids: string[], kind: 'trash' | 'archive'): void {
+    ids.forEach((id) => hintExit(id, kind));
   },
 };

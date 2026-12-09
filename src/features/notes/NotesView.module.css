@@ -6,7 +6,9 @@
 }
 
 @media (max-width: 720px) {
-  .view { padding: 4px 10px calc(var(--safe-bottom) + 120px); }
+  .view {
+    padding: 4px 10px calc(var(--safe-bottom) + 120px);
+  }
 }
 
 .sectionHeader {
@@ -75,4 +77,13 @@
   font-weight: 550;
 }
 
-.empty p { margin: 0; max-width: 320px; }
+.empty p {
+  margin: 0;
+  max-width: 320px;
+}
+
+.confirmRow {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}

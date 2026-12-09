@@ -69,3 +69,123 @@ describe('archivos, sincronización y copias de seguridad', () => {
     expect(await repo.readAsset(photo)).toBeNull();
   });
 });
+
+describe('sincronización sin pérdida de ediciones', () => {
+  const textDoc = (text: string) => ({
+    type: 'doc' as const,
+    content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+  });
+  async function synced(repo: DexieNotesRepository, note: ReturnType<typeof createNote>) {
+    await repo.putNotes([note]);
+    await repo.ackChanges(await repo.pendingChanges(10));
+  }
+
+  it('una edición remota no borra una edición local pendiente de subir', async () => {
+    const { repo } = setup();
+    const base = createNote('n', 1, { title: 'Lista', doc: textDoc('a'), text: 'a' });
+    await synced(repo, base);
+    const baseRev = (await repo.pendingChanges(10)).length;
+    expect(baseRev).toBe(0);
+    // Local edit (offline) on the body…
+    await repo.putNotes([{ ...base, doc: textDoc('a + local'), text: 'a + local', updatedAt: 2 }]);
+    // …while another device renamed it.
+    await repo.applyRemote([
+      { key: 'n:n', rev: Date.now() + 60_000, data: { ...base, title: 'Lista nueva', updatedAt: 3 } },
+    ]);
+    const [stored] = (await repo.exportAll()).notes;
+    expect(stored?.title).toBe('Lista nueva');
+    expect(stored?.text).toBe('a + local');
+    // The merged version is queued to upload, with a revision above the remote one.
+    const queued = await repo.pendingChanges(10);
+    expect(queued.map((c) => c.key)).toEqual(['n:n']);
+  });
+
+  it('el mismo texto editado en dos dispositivos deja las dos versiones', async () => {
+    const { repo } = setup();
+    const base = createNote('n', 1, { doc: textDoc('a'), text: 'a' });
+    await synced(repo, base);
+    await repo.putNotes([{ ...base, doc: textDoc('a + A'), text: 'a + A', updatedAt: 2 }]);
+    await repo.applyRemote([
+      { key: 'n:n', rev: Date.now() + 60_000, data: { ...base, doc: textDoc('a + B'), text: 'a + B', updatedAt: 3 } },
+    ]);
+    const texts = (await repo.exportAll()).notes.map((n) => n.text).sort();
+    expect(texts).toEqual(['a + A', 'a + B']);
+  });
+
+  it('borrada en otro dispositivo pero editada aquí: la nota se conserva', async () => {
+    const { repo } = setup();
+    const base = createNote('n', 1, { doc: textDoc('a'), text: 'a' });
+    await synced(repo, base);
+    await repo.putNotes([{ ...base, text: 'importante', updatedAt: 2 }]);
+    await repo.applyRemote([{ key: 'n:n', rev: Date.now() + 60_000, data: null }]);
+    expect((await repo.exportAll()).notes.map((n) => n.text)).toEqual(['importante']);
+    expect((await repo.pendingChanges(10))[0]?.rev).toBeGreaterThan(Date.now());
+  });
+
+  it('el eco de nuestra propia subida no cambia nada', async () => {
+    const { repo } = setup();
+    const note = createNote('n', 1, { text: 'x' });
+    await repo.putNotes([note]);
+    const sent = await repo.pendingChanges(10);
+    await repo.ackChanges(sent);
+    await repo.putNotes([{ ...note, text: 'y', updatedAt: 2 }]);
+    await repo.applyRemote(sent);
+    expect((await repo.exportAll()).notes[0]?.text).toBe('y');
+  });
+
+  it('unirse a la sincronización no hace que copias viejas parezcan más nuevas', async () => {
+    const { repo } = setup();
+    const note = createNote('n', 1, { text: 'vieja' });
+    await repo.applyRemote([{ key: 'n:n', rev: 500, data: note }]);
+    await repo.markAllChanged();
+    expect((await repo.pendingChanges(10))[0]?.rev).toBe(500);
+  });
+
+  it('putNotes fusiona si el almacenamiento cambió desde la versión que se editó', async () => {
+    const { repo } = setup();
+    const base = createNote('n', 1, { title: 'T', doc: textDoc('a'), text: 'a' });
+    await synced(repo, base);
+    await repo.applyRemote([
+      { key: 'n:n', rev: Date.now() + 60_000, data: { ...base, title: 'T remoto', updatedAt: 5 } },
+    ]);
+    await repo.putNotes(
+      [{ ...base, doc: textDoc('a local'), text: 'a local', updatedAt: 6 }],
+      [],
+      new Map([['n', base]]),
+    );
+    const all = (await repo.exportAll()).notes;
+    expect(all).toHaveLength(1);
+    const stored = all[0];
+    expect(stored?.title).toBe('T remoto');
+    expect(stored?.text).toBe('a local');
+  });
+
+  it('recover no pisa una versión más nueva y sí repone la perdida', async () => {
+    const { repo } = setup();
+    const newer = createNote('a', 1, { text: 'nueva', updatedAt: 10 });
+    await repo.putNotes([newer]);
+    await repo.recover([{ ...newer, text: 'vieja', updatedAt: 5 }, createNote('b', 1, { text: 'perdida' })]);
+    const notes = (await repo.exportAll()).notes;
+    expect(notes.find((n) => n.id === 'a')?.text).toBe('nueva');
+    expect(notes.find((n) => n.id === 'b')?.text).toBe('perdida');
+  });
+});
+
+describe('copias de seguridad', () => {
+  it('importar una copia antigua no deshace ediciones posteriores y repone lo que falta', async () => {
+    const { repo } = setup();
+    const old = createNote('a', 1, { text: 'antes', updatedAt: 1 });
+    const backup = {
+      app: 'cookyecatnotes' as const,
+      version: 2 as const,
+      exportedAt: 1,
+      labels: [],
+      notes: [old, createNote('b', 1, { text: 'borrada' })],
+    };
+    await repo.putNotes([{ ...old, text: 'después', updatedAt: 9 }]);
+    await repo.importAll(backup);
+    const notes = (await repo.exportAll()).notes;
+    expect(notes.find((n) => n.id === 'a')?.text).toBe('después');
+    expect(notes.find((n) => n.id === 'b')?.text).toBe('borrada');
+  });
+});

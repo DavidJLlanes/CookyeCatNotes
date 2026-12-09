@@ -63,7 +63,14 @@ export interface Note {
   /** Manual sort key; higher comes first. */
   order: number;
   createdAt: number;
+  /** Version stamp: bumped on every change (sync and merge rely on it). */
   updatedAt: number;
+  /**
+   * When the person last changed what the note says (title, body, media).
+   * Archiving, pinning, moving or undoing never touch it, so "recent" order
+   * stays put. Missing on notes saved before v1.6.4: fall back to updatedAt.
+   */
+  editedAt?: number;
   /** Private note: content hidden until the device owner verifies (Face ID / fingerprint). */
   locked?: boolean;
   media?: Attachment[];
@@ -99,6 +106,13 @@ export function createNote(id: string, now: number, init: Partial<Note> = {}): N
     updatedAt: now,
     ...init,
   };
+}
+
+/** Fields whose change counts as editing the note (see `Note.editedAt`). */
+export const CONTENT_FIELDS = ['title', 'doc', 'text', 'media'] as const;
+
+export function editedAt(note: Pick<Note, 'editedAt' | 'updatedAt'>): number {
+  return note.editedAt ?? note.updatedAt;
 }
 
 export function isNoteEmpty(note: Pick<Note, 'title' | 'text' | 'reminder' | 'doc' | 'media'>): boolean {

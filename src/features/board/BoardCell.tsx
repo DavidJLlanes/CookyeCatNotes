@@ -1,5 +1,5 @@
 import { useReducedEffects } from '@/ui/useReducedEffects';
-import { animate, motion, useMotionValue, useSpring, useTransform } from 'motion/react';
+import { animate, motion, useIsPresent, useMotionValue, useSpring, useTransform } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { feedback } from '@/features/sound/feedback';
 import { spring } from '@/ui/motion';
@@ -73,6 +73,9 @@ export function BoardCell(props: BoardCellProps) {
   const [swipeSide, setSwipeSide] = useState<'left' | 'right' | null>(null);
   const cb = useRef(props);
   cb.current = props;
+  const present = useIsPresent();
+  const presentRef = useRef(present);
+  presentRef.current = present;
 
   // Glide to the new slot whenever the layout changes (except while held).
   useEffect(() => {
@@ -216,8 +219,13 @@ export function BoardCell(props: BoardCellProps) {
         void animate(swipeX, Math.sign(v) * placement.width * 1.1, { duration: 0.22, ease: [0.4, 0, 1, 1] }).then(
           () => {
             action.run();
-            // If the card stays (e.g. restore in place), bring it back.
-            void animate(swipeX, 0, spring.bouncy);
+            // If the card stays (e.g. unarchive shown in place), bring it back.
+            // A card that is leaving must not slide back in before it exits.
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                if (presentRef.current) void animate(swipeX, 0, spring.bouncy);
+              }),
+            );
           },
         );
       } else {
@@ -324,6 +332,7 @@ export function BoardCell(props: BoardCellProps) {
       ref={ref}
       className={[styles.cell, draggable ? 'no-callout' : '', fixedHeight ? styles.fixed : ''].join(' ')}
       data-dragging={dragging || undefined}
+      data-exiting={!present || undefined}
       data-merge-target={mergeTarget || undefined}
       data-draggable={draggable || undefined}
       role={isHeader ? undefined : 'button'}
@@ -331,7 +340,14 @@ export function BoardCell(props: BoardCellProps) {
       style={{ x, y, width: placement.width, height: fixedHeight, scale: lift, rotate: tilt }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.3, delay: 0.12 } }}
+      variants={{
+        // Swiped away: it is already off to the side, just let it go.
+        leave: () =>
+          Math.abs(swipeX.get()) > 1
+            ? { opacity: 0, transition: { duration: 0.14 } }
+            : { opacity: 0, transition: { duration: 0.3, delay: 0.12 } },
+      }}
+      exit="leave"
       transition={{ duration: 0.25, delay: enterDelay }}
       onPointerDown={onPointerDown}
       onClick={(e) => {

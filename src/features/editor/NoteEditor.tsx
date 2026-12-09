@@ -6,7 +6,7 @@ import { displayTitle, firstLine } from '@/core/content';
 import { Capture } from '@/features/media/Capture';
 import { MediaView } from '@/features/media/MediaView';
 import { useSettings } from '@/features/settings/settingsStore';
-import { isNoteEmpty, type Note, type Reminder } from '@/core/note';
+import { editedAt, isNoteEmpty, type Note, type Reminder } from '@/core/note';
 import { isReminderPending } from '@/core/reminder';
 import { LabelPicker } from '@/features/labels/LabelPicker';
 import { noteActions } from '@/features/notes/noteActions';
@@ -20,6 +20,7 @@ import { IconButton } from '@/ui/IconButton';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
 import { burst } from '@/ui/burst';
+import { hintExit } from '@/features/board/exitHints';
 import { Sheet } from '@/ui/Sheet';
 import { usePrivacy, useUnlocked } from '@/features/privacy/privacyStore';
 import { useIsMobile, useMediaQuery } from '@/ui/useMediaQuery';
@@ -159,47 +160,59 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const finishClose = useCallback(async () => {
-    if (closing.current) return;
-    closing.current = true;
-    setLeaving(true);
-    editor?.commands.blur();
-    const current = useNotes.getState().notes[noteId];
-    const discard = current && isNoteEmpty(current);
-    if (discard) {
-      useNotes.getState().deleteForever([noteId]);
-      if (!isNew) useUi.getState().toast(t.toast.emptyDiscarded);
-    }
-    void useNotes.getState().flush();
-    feedback('soft');
+  const finishClose = useCallback(
+    async (opts: { toCard?: boolean } = {}) => {
+      if (closing.current) return;
+      closing.current = true;
+      setLeaving(true);
+      editor?.commands.blur();
+      const current = useNotes.getState().notes[noteId];
+      const discard = Boolean(current && current.trashedAt === null && isNoteEmpty(current));
+      if (discard && isNew) {
+        // A note that was opened and left blank never existed.
+        useNotes.getState().deleteForever([noteId]);
+      } else if (discard) {
+        // An existing note that was emptied goes to the trash, never straight to oblivion.
+        hintExit(noteId, 'trash');
+        useNotes.getState().trash(noteId);
+        useUi.getState().toast(t.toast.emptyDiscarded, {
+          label: t.toast.undo,
+          run: () => useNotes.getState().restore(noteId),
+        });
+      }
+      void useNotes.getState().flush();
+      feedback('soft');
 
-    const el = panelRef.current;
-    const target = discard ? null : cardRect(noteId);
-    // A quick, deterministic exit (iOS-like curve) instead of waiting for a spring to settle.
-    const exit = { duration: 0.28, ease: [0.32, 0.72, 0, 1] } as const;
-    void animate(scrim, 0, { duration: 0.22 });
-    void animate(contentOpacity, 0, { duration: 0.1 });
-    if (reduced) {
-      await animate(fade, 0, { duration: 0.12 });
-    } else if (el && target) {
-      const r = el.getBoundingClientRect();
-      const cur = { x: x.get(), y: y.get() };
-      // r already includes the current transform; compute against the untransformed box.
-      const baseLeft = r.left - cur.x;
-      const baseTop = r.top - cur.y;
-      const baseW = r.width / sx.get();
-      const baseH = r.height / sy.get();
-      await Promise.all([
-        animate(x, target.x - baseLeft, exit),
-        animate(y, target.y - baseTop, exit),
-        animate(sx, target.width / baseW, exit),
-        animate(sy, target.height / baseH, exit),
-      ]);
-    } else {
-      await Promise.all([animate(sx, 0.92, exit), animate(sy, 0.92, exit), animate(fade, 0, { duration: 0.2 })]);
-    }
-    if (useUi.getState().editor?.noteId === noteId) useUi.getState().closeEditor();
-  }, [reduced, editor, isNew, noteId, contentOpacity, scrim, sx, sy, x, y]);
+      const el = panelRef.current;
+      // The note left this view (archived, trashed, discarded): don't fly into its departing card.
+      const target = discard || opts.toCard === false ? null : cardRect(noteId);
+      // A quick, deterministic exit (iOS-like curve) instead of waiting for a spring to settle.
+      const exit = { duration: 0.28, ease: [0.32, 0.72, 0, 1] } as const;
+      void animate(scrim, 0, { duration: 0.22 });
+      void animate(contentOpacity, 0, { duration: 0.1 });
+      if (reduced) {
+        await animate(fade, 0, { duration: 0.12 });
+      } else if (el && target) {
+        const r = el.getBoundingClientRect();
+        const cur = { x: x.get(), y: y.get() };
+        // r already includes the current transform; compute against the untransformed box.
+        const baseLeft = r.left - cur.x;
+        const baseTop = r.top - cur.y;
+        const baseW = r.width / sx.get();
+        const baseH = r.height / sy.get();
+        await Promise.all([
+          animate(x, target.x - baseLeft, exit),
+          animate(y, target.y - baseTop, exit),
+          animate(sx, target.width / baseW, exit),
+          animate(sy, target.height / baseH, exit),
+        ]);
+      } else {
+        await Promise.all([animate(sx, 0.92, exit), animate(sy, 0.92, exit), animate(fade, 0, { duration: 0.2 })]);
+      }
+      if (useUi.getState().editor?.noteId === noteId) useUi.getState().closeEditor();
+    },
+    [reduced, editor, isNew, noteId, contentOpacity, scrim, sx, sy, x, y],
+  );
 
   // Android/desktop back button closes the editor instead of leaving the app.
   const finishCloseRef = useRef(finishClose);
@@ -222,13 +235,16 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
 
   // Close instantly; tidy the history entry afterwards (history.back() can take
   // a few hundred ms on iOS, so we never wait for it).
-  const close = useCallback(() => {
-    void finishClose();
-    if ((history.state as { ccnEditor?: string } | null)?.ccnEditor === noteId) {
-      ignorePop.current = true;
-      history.back();
-    }
-  }, [noteId, finishClose]);
+  const close = useCallback(
+    (opts?: { toCard?: boolean }) => {
+      void finishClose(opts);
+      if ((history.state as { ccnEditor?: string } | null)?.ccnEditor === noteId) {
+        ignorePop.current = true;
+        history.back();
+      }
+    },
+    [noteId, finishClose],
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -354,7 +370,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const afterLeave = (fn: () => void) => () => {
     setPanel(null);
     fn();
-    close();
+    close({ toCard: false });
   };
 
   const trashed = note.trashedAt !== null;
@@ -374,7 +390,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       }}
       style={{ ['--note-bg' as string]: `var(--note-${note.color})`, pointerEvents: leaving ? 'none' : undefined }}
     >
-      {mobile && <motion.div className={styles.scrim} style={{ opacity: scrim }} onClick={close} />}
+      {mobile && <motion.div className={styles.scrim} style={{ opacity: scrim }} onClick={() => close()} />}
       <motion.div
         ref={panelRef}
         className={styles.panel}
@@ -400,9 +416,9 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           >
             {mobile && <span className={styles.grabber} aria-hidden="true" />}
             {mobile ? (
-              <IconButton icon="back" label={t.common.back} onClick={close} />
+              <IconButton icon="back" label={t.common.back} onClick={() => close()} />
             ) : (
-              <IconButton icon="close" label={t.note.close} onClick={close} />
+              <IconButton icon="close" label={t.note.close} onClick={() => close()} />
             )}
             <span className={styles.headerSpacer} />
             {!trashed && (
@@ -484,7 +500,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
               )}
             </AnimatePresence>
             <p className={styles.meta} title={`${t.note.created} ${formatFull(note.createdAt)}`}>
-              {t.note.edited} {formatRelative(note.updatedAt)}
+              {t.note.edited} {formatRelative(editedAt(note))}
             </p>
           </div>
 
