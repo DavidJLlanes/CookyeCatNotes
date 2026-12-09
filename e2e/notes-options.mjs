@@ -103,9 +103,17 @@ async function waitFor(page, fn, what, timeout = 8000) {
 }
 const byTitle = (s, title) => s.notes.find((n) => n.title === title);
 
-async function open(browser, ctxOpts) {
+async function open(browser, ctxOpts, safari) {
   const ctx = await browser.newContext(ctxOpts);
   const page = await ctx.newPage();
+  // Like Safari: the canvas can't write WebP (falls back to PNG).
+  if (safari)
+    await page.addInitScript(() => {
+      const toBlob = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (cb, type, q) {
+        return toBlob.call(this, cb, type === 'image/webp' ? 'image/png' : type, q);
+      };
+    });
   page.on('pageerror', (e) => {
     console.log('  ! page error: ' + e.message);
     failures++;
@@ -193,9 +201,10 @@ async function editorFlow(page, { mobile, tag }) {
   s = await waitFor(page, (s) => byTitle(s, 'Alfa ' + tag)?.media?.length === 1, 'añadir foto', 15000);
   const photo = byTitle(s, 'Alfa ' + tag)?.media?.[0];
   check(
-    !!photo && Math.max(photo.width, photo.height) <= 1600,
-    'foto reducida a 1600 px (' + photo?.width + '×' + photo?.height + ')',
+    !!photo && Math.max(photo.width, photo.height) === 1200,
+    'foto reducida a 1200 px (' + photo?.width + '×' + photo?.height + ')',
   );
+  check(photo?.mime === 'image/webp', 'foto en WebP' + (mobile ? ' (Safari simulado: codificador WebAssembly)' : ''));
   const bytes = s.parts.filter((p) => p.assetId === photo?.id).reduce((a, p) => a + p.size, 0);
   check(bytes > 0 && bytes < 900_000, 'foto comprimida (' + Math.round(bytes / 1024) + ' KB en base64)');
   await settle(page, 800);
@@ -460,17 +469,57 @@ async function selectionFlow(page, { tag, mobile }) {
   await page.screenshot({ path: OUT + tag + '-6-muro-pila.png' });
 }
 
+async function optimizeFlow(page, { tag, mobile }) {
+  // An old photo as v1.9.1 and earlier saved it on iPhone: a big PNG.
+  const png = (await import('node:fs')).readFileSync(PHOTO).toString('base64');
+  await page.evaluate(async ({ t, png }) => {
+    const db = await new Promise((r) => { const q = indexedDB.open('cookyecatnotes'); q.onsuccess = () => r(q.result); });
+    const now = Date.now(), size = 96 * 1024 * 4 / 3, parts = [];
+    for (let i = 0; i * size < png.length; i++) parts.push({ id: 'old_' + i, assetId: 'old-' + t, index: i, data: png.slice(i * size, (i + 1) * size) });
+    parts.forEach((p) => (p.id = 'old-' + t + '_' + p.index));
+    await new Promise((r) => {
+      const tx = db.transaction(['notes', 'mediaParts'], 'readwrite');
+      tx.objectStore('notes').put({ id: 'old-' + t, title: 'Antigua ' + t, doc: { type: 'doc', content: [{ type: 'paragraph' }] }, text: '', color: 'default', pinned: false, archived: false, trashedAt: null, reminder: null, labels: [], order: 1, createdAt: 1, updatedAt: 1, editedAt: 1,
+        media: [{ id: 'old-' + t, kind: 'photo', mime: 'image/png', parts: parts.length, width: 2400, height: 3200, caption: 'pie', strokes: [{ color: '#f00', width: 0.01, points: [[0.1, 0.1], [0.9, 0.9]] }] }] });
+      parts.forEach((p) => tx.objectStore('mediaParts').put(p));
+      tx.oncomplete = r;
+    });
+    db.close();
+  }, { t: tag, png });
+  await page.reload();
+  await settle(page, 2000);
+  if (mobile) {
+    await page.getByRole('button', { name: 'Menú' }).first().click();
+    await settle(page, 600);
+  }
+  await page.getByRole('button', { name: 'Ajustes' }).first().click();
+  await settle(page, 800);
+  await page.getByRole('button', { name: 'Optimizar' }).click();
+  await settle(page, 300);
+  await page.getByRole('button', { name: 'Convertir' }).click();
+  let s = await waitFor(page, (s) => s.notes.find((n) => n.id === 'old-' + tag)?.media?.[0]?.mime === 'image/webp', 'optimizar foto antigua', 20000);
+  const m = s.notes.find((n) => n.id === 'old-' + tag)?.media?.[0];
+  check(m?.mime === 'image/webp' && m.width === 900 && m.height === 1200, 'foto antigua convertida a 1200 px WebP');
+  check(m?.caption === 'pie' && m.strokes.length === 1, 'conserva pie de foto y dibujo');
+  check(s.parts.some((p) => p.assetId === m?.id) && !s.parts.some((p) => p.assetId === 'old-' + tag), 'archivo nuevo guardado y el antiguo retirado');
+  check(s.notes.find((n) => n.id === 'old-' + tag)?.editedAt === 1, 'la nota no cambia de sitio en «recientes»');
+  await settle(page, 600);
+  await page.screenshot({ path: OUT + tag + '-7-ajustes-fotos.png' });
+  check(await page.getByText('Todas tus fotos ya están optimizadas.').isVisible(), 'Ajustes indica que no quedan fotos por optimizar');
+}
+
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 for (const [tag, opts, mobile] of [
   ['escritorio', { viewport: { width: 1280, height: 860 } }, false],
   ['iphone', { ...devices['iPhone 13'] }, true],
 ]) {
   console.log('\n' + tag);
-  const { ctx, page } = await open(browser, opts);
+  const { ctx, page } = await open(browser, opts, mobile);
   try {
     const id = await editorFlow(page, { mobile, tag });
     await wallFlow(page, { mobile, tag, id });
     if (process.env.ONLY !== 'wall') await selectionFlow(page, { tag, mobile });
+    await optimizeFlow(page, { tag, mobile });
   } catch (e) {
     failures++;
     console.log(

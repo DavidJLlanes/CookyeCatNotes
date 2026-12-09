@@ -9,6 +9,7 @@ import { Icon3D, type IconTone } from '@/ui/icons/Icon3D';
 import type { GlyphName } from '@/ui/icons/glyphs';
 import { Sheet } from '@/ui/Sheet';
 import { DataSettings } from './DataSettings';
+import { PhotoSettings } from '@/features/media/PhotoSettings';
 import { FeedbackSettings } from './FeedbackSettings';
 import { useSettings, type ThemePreference } from './settingsStore';
 import styles from './SettingsDialog.module.css';
@@ -97,10 +98,18 @@ export function SettingsDialog() {
               label={t.lock.lockAfter}
               value={String(s.lockAfterMin) as keyof typeof t.lock.lockAfterOptions}
               onChange={(v) => s.set('lockAfterMin', Number(v))}
-              options={(['-1', '1440', '60', '5', '0'] as const).map((v) => ({ value: v, label: t.lock.lockAfterOptions[v] }))}
+              options={(['-1', '1440', '60', '5', '0'] as const).map((v) => ({
+                value: v,
+                label: t.lock.lockAfterOptions[v],
+              }))}
             />
           </Row>
         )}
+      </section>
+
+      <section className={styles.group}>
+        <h3>Fotos</h3>
+        {open && <PhotoSettings />}
       </section>
 
       <section className={styles.group}>

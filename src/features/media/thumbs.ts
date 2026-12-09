@@ -28,14 +28,26 @@ function db(): ThumbCache | null {
   return cache;
 }
 
-/** Canvas → Blob in the best photo format this browser can write (Safari can't write WebP). */
+/**
+ * Canvas → WebP Blob. Browsers that can't write WebP themselves (Safari on
+ * iPhone and Mac) use a small WebAssembly libwebp encoder, loaded only
+ * there and only when needed. JPEG at the same quality is the last resort
+ * (encoder unreachable, e.g. first use while offline).
+ */
 export async function canvasToPhoto(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
-  const encode = (type: string) =>
+  const native = (type: string) =>
     new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), type, quality));
-  const webp = await encode('image/webp');
+  const webp = await native('image/webp');
   if (webp && webp.type === 'image/webp') return webp;
-  const jpeg = await encode('image/jpeg');
-  if (jpeg) return jpeg;
+  try {
+    const { default: encode } = await import('@jsquash/webp/encode');
+    const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+    const data = await encode(pixels, { quality: Math.round(quality * 100) });
+    return new Blob([data], { type: 'image/webp' });
+  } catch {
+    const jpeg = await native('image/jpeg');
+    if (jpeg) return jpeg;
+  }
   throw new Error('Imagen ilegible');
 }
 

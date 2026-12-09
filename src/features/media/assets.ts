@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { newId } from '@/core/id';
 import {
   PHOTO_MAX_EDGE,
+  PHOTO_QUALITY,
   THUMB_MAX_EDGE,
   type AssetPart,
   type Attachment,
@@ -118,16 +119,15 @@ export async function loadImage(url: string): Promise<HTMLImageElement> {
 }
 
 /**
- * A photo as the app keeps it: at most PHOTO_MAX_EDGE px, re-encoded (WebP, or
- * JPEG where the browser can't write WebP, like Safari) instead of the
- * multi-megabyte camera original. Its wall thumbnail is cached right away.
+ * A photo as the app keeps it: at most PHOTO_MAX_EDGE px, WebP at
+ * PHOTO_QUALITY, instead of the multi-megabyte camera original. Its wall thumbnail is cached right away.
  */
 export async function preparePhoto(file: Blob): Promise<{ media: Photo; parts: AssetPart[] }> {
   const url = URL.createObjectURL(file);
   try {
     const image = await loadImage(url);
     const canvas = drawScaled(image, image.naturalWidth, image.naturalHeight, PHOTO_MAX_EDGE);
-    const blob = await canvasToPhoto(canvas, 0.82);
+    const blob = await canvasToPhoto(canvas, PHOTO_QUALITY);
     const thumb = drawScaled(canvas, canvas.width, canvas.height, THUMB_MAX_EDGE);
     const small = await canvasToPhoto(thumb, 0.78).catch(() => null);
     const id = newId();
