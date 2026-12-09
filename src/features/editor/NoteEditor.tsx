@@ -172,7 +172,20 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       void animate(sy, 1, spring.bouncy);
       void animate(contentOpacity, 1, { duration: 0.2 });
     }
-    if (isNew) editor?.commands.focus('end', { scrollIntoView: false });
+    if (isNew && editor) {
+      // Focus now, inside the tap, so iOS opens the keyboard. A new checklist
+      // made ProseMirror reject this first focus ("mismatched transaction"),
+      // which crashed the app: never let it, and retry once the view settles.
+      const focusEnd = (): boolean => {
+        try {
+          if (!editor.isDestroyed) editor.commands.focus('end', { scrollIntoView: false });
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      if (!focusEnd()) requestAnimationFrame(() => void focusEnd());
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
