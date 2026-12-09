@@ -6,11 +6,11 @@ import { sectionKey, type Section } from '@/features/notes/selectors';
 import { useSettings } from '@/features/settings/settingsStore';
 import { feedback } from '@/features/sound/feedback';
 import { t } from '@/i18n';
-import { Icon } from '@/ui/icons/Icon';
 import { Icon3D } from '@/ui/icons/Icon3D';
 import { spring } from '@/ui/motion';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { Logo } from './Logo';
+import { MenuGlyph } from './MenuGlyph';
 import { sectionMeta } from './navigation';
 import { useUi } from './uiStore';
 import styles from './Sidebar.module.css';
@@ -118,12 +118,25 @@ function Drawer() {
   const x = useMotionValue(-400);
   const scrimOpacity = useTransform(drawerProgress, [0, 1], [0, 1]);
   const sheen = useTransform(drawerProgress, [0, 1], [0.6, 1]);
+  // ☰ → ✕ as the panel lands.
+  const closeMorph = useTransform(drawerProgress, [0.35, 1], [0, 1]);
 
   // x → shared progress
   useEffect(() => x.on('change', (v) => drawerProgress.set(Math.max(0, Math.min(1, 1 + v / width.current)))), [x]);
 
   // Mount as soon as it should open; the layout effect below then drives it.
   if (open && !mounted) setMounted(true);
+
+  // The menu opens on touch-down, so the same finger's lift lands on the
+  // scrim: that click must not close it again.
+  const openedAt = useRef(0);
+  useEffect(() => {
+    if (open) openedAt.current = performance.now();
+  }, [open]);
+  const closeFromScrim = (): void => {
+    if (performance.now() - openedAt.current < 500) return;
+    setDrawer(false);
+  };
 
   // One controller for both directions. Any tap mid-animation simply
   // retargets the same spring from where it is, so the menu always answers
@@ -138,7 +151,10 @@ function Drawer() {
     }
     const a = animate(x, -width.current, { ...DRAWER_SPRING, stiffness: 520, damping: 44 });
     void a.then(() => {
-      if (!useUi.getState().drawerOpen) setMounted(false);
+      if (useUi.getState().drawerOpen) return;
+      x.jump(-width.current); // exact rest: progress 0, page layer released
+      drawerProgress.set(0);
+      setMounted(false);
     });
     return () => a.stop();
   }, [open, mounted]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -147,7 +163,7 @@ function Drawer() {
   // Portalled out of the page so the page can recede in depth behind it.
   return createPortal(
     <div className={styles.drawerRoot} data-open={open || undefined}>
-      <motion.div className={styles.scrim} style={{ opacity: scrimOpacity }} onClick={() => setDrawer(false)} />
+      <motion.div className={styles.scrim} style={{ opacity: scrimOpacity }} onClick={closeFromScrim} />
       <motion.aside
         ref={panelRef}
         className={styles.drawer}
@@ -181,12 +197,10 @@ function Drawer() {
               feedback('soft');
               setDrawer(false);
             }}
-            initial={{ scale: 0, rotate: -90 }}
-            animate={{ scale: 1, rotate: 0 }}
             whileTap={{ scale: 0.86 }}
-            transition={{ ...spring.bouncy, delay: 0.12 }}
+            transition={spring.snappy}
           >
-            <Icon name="close" size={20} />
+            <MenuGlyph progress={closeMorph} />
           </motion.button>
         </motion.div>
         <NavList collapsed={false} animated />

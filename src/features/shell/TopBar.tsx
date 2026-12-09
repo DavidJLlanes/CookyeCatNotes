@@ -7,6 +7,7 @@ import { ThemeToggle } from '@/features/theme/ThemeToggle';
 import { t } from '@/i18n';
 import { Segmented } from '@/ui/Controls';
 import { IconButton } from '@/ui/IconButton';
+import { MenuButton } from './MenuButton';
 import { Icon } from '@/ui/icons/Icon';
 import type { GlyphName } from '@/ui/icons/glyphs';
 import { spring } from '@/ui/motion';
@@ -116,7 +117,7 @@ export function TopBar() {
         transition={spring.smooth}
       >
         <div className={styles.pill} data-scrolled={scrolled || undefined}>
-          <IconButton icon="menu" label={t.nav.menu} onClick={() => useUi.getState().setDrawer(true)} />
+          <MenuButton />
           <SearchField />
           <ViewCycleButton />
           <ThemeToggle />

@@ -36,7 +36,9 @@ export const useSettings = create<SettingsState & SettingsActions>()(
       reducedMotion: false,
       sidebarCollapsed: false,
       name: '',
-      tilt: true,
+      // Off by default: re-lighting every card on each gyroscope tick costs
+      // frames on phones, and smoothness comes first.
+      tilt: false,
       onboarded: false,
       // -1 = never: like any signed-in app, this device stays unlocked until you lock it.
       lockAfterMin: -1,
@@ -44,11 +46,14 @@ export const useSettings = create<SettingsState & SettingsActions>()(
     }),
     {
       name: 'ccn.settings',
-      version: 2,
-      // v2: remember the unlock on this device by default (David's choice).
+      version: 3,
       migrate: (old, from) => {
-        const state = old as Partial<SettingsState>;
-        return (from < 2 ? { ...state, lockAfterMin: -1 } : state) as SettingsState;
+        let state = old as Partial<SettingsState>;
+        // v2: remember the unlock on this device by default (David's choice).
+        if (from < 2) state = { ...state, lockAfterMin: -1 };
+        // v3: gyroscope parallax off; it made the whole UI lag on iPhone.
+        if (from < 3) state = { ...state, tilt: false };
+        return state as SettingsState;
       },
     },
   ),

@@ -1,6 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { requestTiltPermission } from '@/features/board/deviceTilt';
 import { useNotes } from '@/features/notes/notesStore';
 import { useSettings } from '@/features/settings/settingsStore';
 import { feedback } from '@/features/sound/feedback';
@@ -29,8 +28,6 @@ export function Onboarding() {
   }, [hydrated, onboarded]);
 
   const finish = (): void => {
-    // The final tap is a user gesture: the right moment for iOS motion access.
-    void requestTiltPermission().then((ok) => useSettings.getState().set('tilt', ok));
     useSettings.getState().set('onboarded', true);
   };
   const steps = t.onboarding.steps;
