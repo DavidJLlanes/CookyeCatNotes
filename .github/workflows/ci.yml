@@ -3,6 +3,7 @@ name: CI & deploy
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -59,3 +60,21 @@ jobs:
             -e "ssh -i ~/deploy_key -p $DEPLOY_PORT" \
             dist/ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
           rm -f ~/deploy_key
+
+  # Tag vX.Y.Z → GitHub release with the built site, consumed by deploy.sh on the server.
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - run: tar -czf cookyecatnotes-dist.tar.gz -C dist .
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: cookyecatnotes-dist.tar.gz
+          generate_release_notes: true

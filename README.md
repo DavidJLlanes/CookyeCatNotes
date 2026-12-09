@@ -59,9 +59,17 @@ npm run icons      # regenera los iconos PNG desde src/ui/brand/cookie-cat.svg
 
 ## Despliegue
 
-`npm run build` genera `dist/`. Su contenido se copia en `/var/www/djl.com.es/notas/`.
+Cada versión se publica como release de GitHub con la web ya compilada (`cookyecatnotes-dist.tar.gz`). Para crear una nueva, sube la versión en `package.json` y crea la etiqueta: `git tag v1.0.1 && git push --tags`. El workflow compila, prueba y publica la release.
 
-El workflow `.github/workflows/ci.yml` compila y prueba la app en cada push. Si existen los secretos del repositorio `DEPLOY_HOST`, `DEPLOY_USER` y `DEPLOY_SSH_KEY` (y opcionalmente `DEPLOY_PORT`), sube `dist/` por rsync a esa carpeta en cada push a `main`. Sin ellos, el despliegue se omite.
+En el servidor, para instalar o actualizar a la última versión:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/deploy.sh | sudo bash
+```
+
+El script descarga la release, guarda una copia de la versión anterior junto a la carpeta (`notas.backup-FECHA`) e instala en `/var/www/djl.com.es/notas`. Admite `VERSION=v1.0.0` para fijar una versión, `TARGET=` para otra ruta y `OWNER=www-data:www-data` para el propietario.
+
+Opcional: si en el futuro quieres despliegue automático, añade los secretos `DEPLOY_HOST`, `DEPLOY_USER` y `DEPLOY_SSH_KEY` y el workflow subirá `dist/` por rsync en cada push a `main`.
 
 Servidor:
 
