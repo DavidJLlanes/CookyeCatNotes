@@ -1,5 +1,9 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { Label, Note } from '@/core/note';
+import { displayTitle, firstLine, toggleTask } from '@/core/content';
+import { docToText } from '@/core/note';
+import { MediaView } from '@/features/media/MediaView';
+import { useNotes } from './notesStore';
 import { isReminderPending } from '@/core/reminder';
 import type { LayoutMode } from '@/features/board/layout';
 import { formatRelative, formatWhen, t } from '@/i18n';
@@ -19,11 +23,12 @@ interface NoteCardProps {
   highlight?: string;
   /** Show "edited 5 min ago" (list and timeline views). */
   showTime?: boolean;
+  selecting?: boolean;
 }
 
 const stop = (e: React.SyntheticEvent): void => e.stopPropagation();
 
-export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, showTime }: NoteCardProps) {
+export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, showTime, selecting }: NoteCardProps) {
   const reminder = note.reminder;
   const overdue = isReminderPending(reminder) && reminder.at < Date.now();
   const noteLabels = labels.filter((l) => note.labels.includes(l.id));
@@ -33,26 +38,50 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
   const hidden = Boolean(note.locked) && !unlocked;
   const overflow = useOverflow(hasBody && !hidden);
 
+  const first = note.doc.content?.[0];
+  const autoHeading =
+    !hidden &&
+    !note.title &&
+    first?.type === 'paragraph' &&
+    first.content?.every((n) => n.type === 'text' && !n.marks?.length) &&
+    firstLine(note) === docToText({ type: 'doc', content: [first] });
+  const title = note.title || (autoHeading ? displayTitle(note, unlocked) : '');
+  const phrase = !!autoHeading && note.doc.content?.length === 1 && note.text.length <= 110 && !note.media?.length;
+  const toggle = (path: number[]) => {
+    const store = useNotes.getState(),
+      current = store.notes[note.id];
+    if (current && !trashed && (!current.locked || unlocked)) store.setDoc(note.id, toggleTask(current.doc, path));
+  };
+
   return (
     <article
       className={styles.card}
       data-mode={mode}
+      data-phrase={phrase || undefined}
       data-color={note.color}
       style={{ ['--note-bg' as string]: `var(--note-${note.color})` }}
     >
-      {note.title && (
+      {!hidden &&
+        note.media?.map((media) => <MediaView key={media.id} noteId={note.id} media={media} query={highlight} />)}
+      {title && (
         <h3 className={styles.title}>
-          <Highlight text={note.title} query={highlight} />
+          <Highlight text={title} query={highlight} />
         </h3>
       )}
       {hidden ? (
         <LockedPreview />
       ) : hasBody ? (
         <div className={styles.body} ref={overflow.ref} data-overflow={overflow.value || undefined}>
-          <RichPreview doc={note.doc} maxBlocks={mode === 'list' ? 8 : 16} highlight={highlight} />
+          <RichPreview
+            doc={note.doc}
+            omitFirst={!!autoHeading}
+            maxBlocks={mode === 'list' ? Infinity : 16}
+            highlight={highlight}
+            onTask={trashed || selecting ? undefined : toggle}
+          />
         </div>
       ) : (
-        !note.title && <p className={styles.placeholder}>{t.note.bodyPlaceholder}</p>
+        !title && !note.media?.length && <p className={styles.placeholder}>{t.note.bodyPlaceholder}</p>
       )}
 
       {(reminder || noteLabels.length > 0) && (

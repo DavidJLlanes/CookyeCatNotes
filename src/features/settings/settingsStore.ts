@@ -11,6 +11,7 @@ interface SettingsState {
   sounds: boolean;
   haptics: boolean;
   reducedMotion: boolean;
+  sort: 'recent' | 'manual';
   sidebarCollapsed: boolean;
   /** Optional first name for the greeting. */
   name: string;
@@ -34,6 +35,7 @@ export const useSettings = create<SettingsState & SettingsActions>()(
       sounds: true,
       haptics: true,
       reducedMotion: false,
+      sort: 'recent',
       sidebarCollapsed: false,
       name: '',
       // Off by default: re-lighting every card on each gyroscope tick costs

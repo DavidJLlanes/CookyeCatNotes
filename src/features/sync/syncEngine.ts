@@ -1,3 +1,4 @@
+import type { AssetPart } from '@/core/media';
 import type { Label, Note } from '@/core/note';
 import type { SyncAdapter, SyncChange } from '@/data';
 import type { SyncKey } from '@/data/db';
@@ -82,13 +83,14 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
 
   async function pull(s: SyncSpace): Promise<void> {
     for (;;) {
-      const res = await fetch(url(s.spaceId, `?since=${useSync.getState().cursor}`), { cache: 'no-store' });
+      const res = await fetch(url(s.spaceId, `?media=1&since=${useSync.getState().cursor}`), { cache: 'no-store' });
       if (!res.ok) throw new Error(`pull ${res.status}`);
       const page = (await res.json()) as { seq: number; more: boolean; items: WireItem[] };
       const changes: SyncChange[] = [];
       for (const item of page.items) {
         try {
-          const data = item.deleted || !item.blob ? null : await open<Note | Label>(s.key, item.key, item.blob);
+          const data =
+            item.deleted || !item.blob ? null : await open<Note | Label | AssetPart>(s.key, item.key, item.blob);
           changes.push({ key: item.key, rev: item.rev, data });
         } catch {
           console.warn('[sync] skipped undecryptable record', item.key);

@@ -1,0 +1,147 @@
+.capture,
+.mediaTools,
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.capture {
+  gap: 2px;
+  flex: none;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--text-2);
+}
+.icon:is(:hover, :focus-visible) {
+  background: var(--surface-2);
+  color: var(--brand-2);
+}
+.captureMenu {
+  display: grid;
+  gap: 8px;
+}
+.captureMenu button,
+.mediaTools button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border-radius: 12px;
+  text-align: left;
+}
+.captureMenu button {
+  min-height: 46px;
+}
+.captureMenu p {
+  color: var(--text-2);
+}
+.figure {
+  margin: 0;
+  min-width: 0;
+}
+.image {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.image img,
+.image svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
+.image svg {
+  pointer-events: none;
+}
+.image svg[data-inking] {
+  touch-action: none;
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.image small {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.figure figcaption,
+.caption {
+  width: 100%;
+  padding: 8px 0;
+  font-size: 0.84rem;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+.mediaTools {
+  flex-wrap: wrap;
+  padding: 8px 0;
+  font-size: 0.8rem;
+}
+.mediaTools input[type='color'] {
+  width: 32px;
+  height: 30px;
+}
+.audio {
+  min-width: 0;
+  padding: 8px 0;
+}
+.transport {
+  gap: 6px;
+  min-width: 0;
+}
+.play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  background: var(--brand-2);
+  color: white;
+}
+.wave {
+  position: relative;
+  min-width: 12px;
+  flex: 1;
+  height: 32px;
+  color: var(--text-2);
+}
+.wave svg,
+.wave input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wave input {
+  opacity: 0;
+  cursor: pointer;
+}
+.wave:focus-within {
+  outline: 2px solid var(--focus);
+}
+.transport small,
+.segment time {
+  font-size: 0.72rem;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.segment {
+  display: block;
+  padding: 6px 0;
+  text-align: left;
+  font-size: 0.87rem;
+  line-height: 1.45;
+}
+.segment:hover {
+  color: var(--brand-2);
+}

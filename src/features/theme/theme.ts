@@ -5,7 +5,7 @@ import { useMediaQuery } from '@/ui/useMediaQuery';
 
 export type ResolvedTheme = 'light' | 'dark';
 
-const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#F6F2EC', dark: '#121113' };
+const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#F8F8F5', dark: '#101114' };
 
 export function useResolvedTheme(): ResolvedTheme {
   const pref = useSettings((s) => s.theme);

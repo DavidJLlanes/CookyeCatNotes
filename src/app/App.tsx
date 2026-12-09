@@ -8,6 +8,7 @@ import { NotesView } from '@/features/notes/NotesView';
 import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { useSettings } from '@/features/settings/settingsStore';
 import { Ambient } from '@/features/shell/Ambient';
+import { useUi } from '@/features/shell/uiStore';
 import { Sidebar } from '@/features/shell/Sidebar';
 import { Stage } from '@/features/shell/Stage';
 import { Splash } from '@/features/shell/Splash';
@@ -21,6 +22,7 @@ import styles from './App.module.css';
 export function App() {
   useApplyTheme();
   useAppLifecycle();
+  const editing = useUi((s) => !!s.editor);
   const reducedMotion = useSettings((s) => s.reducedMotion);
   // While locked, the notes are not rendered at all (nothing to peek at in the DOM).
   const open = useLock((s) => s.mode === 'open');
@@ -32,7 +34,7 @@ export function App() {
         <>
           <Stage>
             <TopBar />
-            <div className={styles.body}>
+            <div className={styles.body} data-editing={editing || undefined}>
               <Sidebar />
               <main className={styles.main}>
                 <NotesView />

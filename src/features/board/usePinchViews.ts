@@ -2,6 +2,7 @@ import { animate, useMotionValue, type MotionValue } from 'motion/react';
 import { useEffect, type RefObject } from 'react';
 import { useSettings, type ViewMode } from '@/features/settings/settingsStore';
 import { feedback } from '@/features/sound/feedback';
+import { useReducedEffects } from '@/ui/useReducedEffects';
 import { spring } from '@/ui/motion';
 
 /** Views from most spacious (one column) to densest. Timeline isn't part of the zoom. */
@@ -23,7 +24,12 @@ function step(dir: 1 | -1): boolean {
  * cards. The board follows the fingers (rubber-banded) and settles on a spring
  * while the cards glide into the new layout. Trackpad pinch (ctrl + wheel) too.
  */
-export function usePinchViews(ref: RefObject<HTMLElement | null>): { scale: MotionValue<number>; originX: MotionValue<number>; originY: MotionValue<number> } {
+export function usePinchViews(ref: RefObject<HTMLElement | null>): {
+  scale: MotionValue<number>;
+  originX: MotionValue<number>;
+  originY: MotionValue<number>;
+} {
+  const reduced = useReducedEffects();
   const scale = useMotionValue(1);
   const originX = useMotionValue(0.5);
   const originY = useMotionValue(0.5);
@@ -34,8 +40,12 @@ export function usePinchViews(ref: RefObject<HTMLElement | null>): { scale: Moti
     let start = 0;
     let raw = 1;
     let pinching = false;
+    let anchor: { id: string; top: number } | null = null;
+    let anchorTimer = 0;
     const dist = (t: TouchList): number => Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
     const setOrigin = (cx: number, cy: number): void => {
+      const card = document.elementFromPoint(cx, cy)?.closest<HTMLElement>('[data-note-id]');
+      anchor = card?.dataset.noteId ? { id: card.dataset.noteId, top: card.getBoundingClientRect().top } : null;
       const r = el.getBoundingClientRect();
       originX.set((cx - r.left) / Math.max(1, r.width));
       originY.set((cy - r.top) / Math.max(1, r.height));
@@ -46,7 +56,18 @@ export function usePinchViews(ref: RefObject<HTMLElement | null>): { scale: Moti
     const settle = (raw: number): void => {
       if (raw < 1 - COMMIT) step(1);
       else if (raw > 1 + COMMIT) step(-1);
-      void animate(scale, 1, spring.bouncy);
+      if (reduced) scale.set(1);
+      else void animate(scale, 1, spring.bouncy);
+      const saved = anchor;
+      window.clearTimeout(anchorTimer);
+      anchorTimer = window.setTimeout(
+        () => {
+          if (!saved) return;
+          const card = el.querySelector<HTMLElement>('[data-note-id="' + CSS.escape(saved.id) + '"]');
+          if (card) window.scrollBy({ top: card.getBoundingClientRect().top - saved.top, behavior: 'instant' });
+        },
+        reduced ? 50 : 600,
+      );
     };
 
     const onStart = (e: TouchEvent): void => {
@@ -54,13 +75,16 @@ export function usePinchViews(ref: RefObject<HTMLElement | null>): { scale: Moti
       pinching = true;
       raw = 1;
       start = dist(e.touches);
-      setOrigin((e.touches[0]!.clientX + e.touches[1]!.clientX) / 2, (e.touches[0]!.clientY + e.touches[1]!.clientY) / 2);
+      setOrigin(
+        (e.touches[0]!.clientX + e.touches[1]!.clientX) / 2,
+        (e.touches[0]!.clientY + e.touches[1]!.clientY) / 2,
+      );
     };
     const onMove = (e: TouchEvent): void => {
       if (!pinching || e.touches.length !== 2) return;
       e.preventDefault(); // keep the browser from zooming the page
       raw = dist(e.touches) / start;
-      scale.set(band(raw));
+      if (!reduced) scale.set(band(raw));
     };
     const onEnd = (e: TouchEvent): void => {
       if (!pinching || e.touches.length > 1) return;
@@ -78,7 +102,7 @@ export function usePinchViews(ref: RefObject<HTMLElement | null>): { scale: Moti
       e.preventDefault();
       setOrigin(e.clientX, e.clientY);
       wheelAcc *= Math.exp(-e.deltaY / 120);
-      scale.set(band(wheelAcc));
+      if (!reduced) scale.set(band(wheelAcc));
       window.clearTimeout(wheelTimer);
       wheelTimer = window.setTimeout(() => {
         settle(wheelAcc);
@@ -100,8 +124,9 @@ export function usePinchViews(ref: RefObject<HTMLElement | null>): { scale: Moti
       el.removeEventListener('gesturestart', noGesture);
       el.removeEventListener('wheel', onWheel);
       window.clearTimeout(wheelTimer);
+      window.clearTimeout(anchorTimer);
     };
-  }, [ref, scale, originX, originY]);
+  }, [ref, scale, originX, originY, reduced]);
 
   return { scale, originX, originY };
 }

@@ -13,7 +13,7 @@ import { join } from 'node:path';
  *   seq  = space-wide change counter; clients pull "everything after seq N".
  */
 export const SPACE_RE = /^[a-f0-9]{64}$/;
-const KEY_RE = /^[nl]:[A-Za-z0-9_-]{1,64}$/;
+const KEY_RE = /^[nlm]:[A-Za-z0-9_-]{1,64}$/;
 
 export const LIMITS = {
   maxItemsPerSpace: 20_000,
@@ -55,7 +55,10 @@ export class SyncStore {
       await writeFile(tmp, JSON.stringify(this.cache.get(id)));
       await rename(tmp, this.file(id));
     });
-    this.writes.set(id, next.catch(() => {}));
+    this.writes.set(
+      id,
+      next.catch(() => {}),
+    );
     return next;
   }
 
@@ -79,12 +82,19 @@ export class SyncStore {
   }
 
   /** Changes after `since`, oldest first, paginated. */
-  async pull(id, since) {
+  async pull(id, since, media = false) {
     const s = await this.space(id);
     const all = Object.entries(s.items)
-      .filter(([, v]) => v.seq > since)
+      .filter(([key, v]) => v.seq > since && (media || !key.startsWith('m:')))
       .sort((a, b) => a[1].seq - b[1].seq);
-    const page = all.slice(0, LIMITS.pageSize);
+    const page = [];
+    let bytes = 0;
+    for (const entry of all) {
+      const size = (entry[1].blob?.length ?? 0) + 128;
+      if (page.length && (page.length === LIMITS.pageSize || bytes + size > 1_000_000)) break;
+      page.push(entry);
+      bytes += size;
+    }
     const last = page.at(-1)?.[1].seq ?? s.seq;
     return {
       seq: page.length < all.length ? last : s.seq,
@@ -100,7 +110,8 @@ function sanitize(raw) {
   if (typeof key !== 'string' || !KEY_RE.test(key)) return null;
   if (!Number.isSafeInteger(rev) || rev <= 0) return null;
   if (deleted === true) return { key, rev, deleted: true, blob: null };
-  if (typeof blob !== 'string' || !blob || blob.length > LIMITS.maxBlobChars || !/^[A-Za-z0-9+/=]+$/.test(blob)) return null;
+  if (typeof blob !== 'string' || !blob || blob.length > LIMITS.maxBlobChars || !/^[A-Za-z0-9+/=]+$/.test(blob))
+    return null;
   return { key, rev, deleted: false, blob };
 }
 

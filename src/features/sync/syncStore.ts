@@ -38,8 +38,14 @@ export const useSync = create<SyncState & SyncActions>()(
     }),
     {
       name: 'ccn.sync',
-      version: 1,
-      partialize: ({ code, cursor, needsFullUpload, lastSyncedAt }) => ({ code, cursor, needsFullUpload, lastSyncedAt }),
+      version: 2,
+      migrate: (value) => ({ ...(value as Pick<SyncState, 'code' | 'needsFullUpload' | 'lastSyncedAt'>), cursor: 0 }),
+      partialize: ({ code, cursor, needsFullUpload, lastSyncedAt }) => ({
+        code,
+        cursor,
+        needsFullUpload,
+        lastSyncedAt,
+      }),
     },
   ),
 );
