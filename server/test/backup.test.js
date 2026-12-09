@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, writeFile, mkdir, chmod } from 'node:fs/promises';
+import { mkdtemp, readdir, writeFile, mkdir, chmod, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -65,7 +65,7 @@ test('only the newest copies are kept, one per day', async () => {
   }
   const days = (await readdir(t.bdir)).filter((d) => !d.startsWith('.'));
   assert.equal(days.length, 3);
-  assert.deepEqual(await readdir(join(t.bdir, days[0])), ['auth.json', 'sync']);
+  assert.deepEqual((await readdir(join(t.bdir, days[0]))).sort(), ['auth.json.gz', 'manifest.json', 'sync']);
   t.server.close();
 });
 
@@ -80,4 +80,32 @@ test('falls back to a second folder when the first is not writable', async () =>
   // root ignores permissions; either folder is fine then.
   assert.ok(b.dir);
   assert.equal((await b.status()).count, 1);
+});
+
+test('unchanged files share disk with the previous copy and a size cap drops old copies', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-bk-'));
+  await mkdir(join(dir, 'sync'));
+  const big = join(dir, 'sync', `${SPACE}.json`);
+  await writeFile(big, JSON.stringify({ seq: 1, items: { 'n:a': { seq: 1, rev: 1, blob: 'x'.repeat(5000) } } }));
+  let clock = new Date(2026, 11, 9, 10).getTime();
+  const b = new Backups(dir, [join(dir, 'copias')], { keep: 2, now: () => clock, log: () => {} });
+  await b.maybe();
+  clock += 86_400_000;
+  await b.maybe();
+  const [d2, d1] = await b.days();
+  const a = await stat(join(dir, 'copias', d1, 'sync', `${SPACE}.json.gz`));
+  const c = await stat(join(dir, 'copias', d2, 'sync', `${SPACE}.json.gz`));
+  assert.equal(a.ino, c.ino); // hard link, no extra space
+  const st = await b.status();
+  assert.equal(st.count, 2);
+  assert.ok(st.bytes < 1000); // compressed, counted once
+  // Restore still reads the compressed copy.
+  assert.equal((await b.pull(SPACE, d1)).items.length, 1);
+
+  // Over the cap: only the newest copy stays.
+  b.maxBytes = 10;
+  clock += 86_400_000;
+  await writeFile(big, JSON.stringify({ seq: 2, items: { 'n:b': { seq: 2, rev: 1, blob: 'y'.repeat(5000) } } }));
+  await b.maybe();
+  assert.equal((await b.days()).length, 1);
 });

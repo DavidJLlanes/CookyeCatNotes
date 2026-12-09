@@ -87,7 +87,7 @@ export type NotePatch = Partial<Omit<Note, 'id' | 'createdAt'>>;
 
 export const EMPTY_DOC: RichDoc = { type: 'doc', content: [{ type: 'paragraph' }] };
 
-/** Like Google Keep: 30 days to change your mind (the server keeps 14 daily copies on top). */
+/** Like Google Keep: 30 days to change your mind (the server keeps one daily copy on top). */
 export const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function createNote(id: string, now: number, init: Partial<Note> = {}): Note {

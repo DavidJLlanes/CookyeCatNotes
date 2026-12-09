@@ -15,11 +15,13 @@ export const config = {
   basePath: (process.env.BASE_PATH ?? '/notas-api').replace(/\/$/, ''),
   dataDir: resolve(process.env.DATA_DIR ?? './data'),
   /**
-   * Daily copies of the data. On the VPS BACKUP_DIR=/var/backups/cookyecat-push
+   * Daily copy of the data (one, overwritten each day). On the VPS BACKUP_DIR=/var/backups/cookyecat-push
    * (outside DATA_DIR); if it can't be written, DATA_DIR/backups is used.
    */
   backupDirs: [process.env.BACKUP_DIR, join(resolve(process.env.DATA_DIR ?? './data'), 'backups')].filter(Boolean),
-  backupKeep: Number(process.env.BACKUP_KEEP ?? 14),
+  /** A single copy of the notes: each day's replaces the previous one (David's decision). */
+  backupKeep: Number(process.env.BACKUP_KEEP ?? 1),
+  backupMaxBytes: Number(process.env.BACKUP_MAX_MB ?? 300) * 1024 * 1024,
   /** Contact for push services (required by the VAPID spec). */
   subject: process.env.VAPID_SUBJECT ?? 'mailto:admin@djl.com.es',
   /** Allowed browser origin for CORS (only needed if the API is on another origin). */

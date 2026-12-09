@@ -31,10 +31,10 @@ const requestUpdate = async () => {
   await writeFile(join(config.dataDir, 'update-request'), `${new Date().toISOString()}\n`);
 };
 
-const backups = new Backups(config.dataDir, config.backupDirs, { keep: config.backupKeep });
+const backups = new Backups(config.dataDir, config.backupDirs, { keep: config.backupKeep, maxBytes: config.backupMaxBytes });
 // Today's copy as soon as the service starts (later ones after the first write of each day).
 await backups.maybe();
-if (backups.dir) console.log(`[backup] copias diarias en ${backups.dir}`);
+if (backups.dir) console.log(`[backup] copia diaria en ${backups.dir}`);
 
 const { server, tick } = createApp({
   config,
