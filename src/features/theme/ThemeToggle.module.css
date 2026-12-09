@@ -11,5 +11,5 @@
 .toggle:hover { background: color-mix(in oklab, var(--text) 7%, transparent); }
 
 .glyph { display: grid; place-items: center; }
-.glyph[data-theme='light'] { color: #e8932a; }
-.glyph[data-theme='dark'] { color: #b9a6ff; }
+.glyph[data-theme='light'] { color: #f0782f; }
+.glyph[data-theme='dark'] { color: #f3c58a; }

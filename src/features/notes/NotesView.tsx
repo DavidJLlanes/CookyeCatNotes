@@ -415,7 +415,10 @@ export function NotesView() {
       )}
       {hydrated && count === 0 && (
         <div className={styles.empty}>
-          <CookieCat size={110} scene={query || filter !== 'all' ? 'search' : meta.scene} />
+          <div className={styles.emptyArt}>
+            <CookieCat size={110} scene={query || filter !== 'all' ? 'search' : meta.scene} />
+            <span className={styles.ground} aria-hidden="true" />
+          </div>
           <p>{query || filter !== 'all' ? t.search.noResults : meta.empty}</p>
         </div>
       )}

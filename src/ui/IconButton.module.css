@@ -8,6 +8,8 @@
   transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
 }
 
+.glyph { display: grid; place-items: center; }
+
 .button[data-size='sm'] { width: 34px; height: 34px; }
 .button[data-size='md'] { width: 42px; height: 42px; }
 .button[data-size='lg'] { width: 50px; height: 50px; }

@@ -31,14 +31,23 @@
   box-shadow: var(--shadow-3);
   outline: none;
   overflow: hidden;
-  border: 1px solid var(--line);
+}
+
+/* Inner 1px edge drawn above the content so scrolling children never cover it. */
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: var(--panel-edge);
+  pointer-events: none;
 }
 
 .root[data-mobile] .panel {
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   padding-bottom: var(--safe-bottom);
   max-height: 92dvh;
-  border-bottom: 0;
 }
 
 /* Extends the sheet below the screen so the bounce never shows a gap. */
@@ -71,9 +80,14 @@
 .title {
   margin: 0;
   padding: var(--space-5) var(--space-6) var(--space-2);
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  font-variation-settings:
+    'opsz' 48,
+    'SOFT' 50;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
   touch-action: none;
   flex: none;
 }

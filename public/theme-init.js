@@ -6,6 +6,6 @@
     var pref = s.theme || 'system';
     var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#121113');
+    if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#14110f');
   } catch (e) {}
 })();

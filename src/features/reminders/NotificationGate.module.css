@@ -4,8 +4,8 @@
   gap: 12px;
   padding: 12px;
   border-radius: var(--radius-md);
-  background: color-mix(in oklab, #8d64f5 12%, var(--surface));
-  border: 1px solid color-mix(in oklab, #8d64f5 25%, transparent);
+  background: color-mix(in oklab, var(--brand-2) 12%, var(--surface));
+  border: 1px solid color-mix(in oklab, var(--brand-2) 25%, transparent);
   flex-wrap: wrap;
 }
 
