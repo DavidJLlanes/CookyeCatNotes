@@ -76,4 +76,10 @@ else
   echo "✗ El servicio no responde. Revisa: journalctl -u $SERVICE -n 50" >&2
   exit 1
 fi
-echo "Recuerda enrutar https://djl.com.es/notas-api/ a 127.0.0.1:$PORT en tu servidor web (ver server/README.md)."
+# Sin la ruta /notas-api en el servidor web la app nunca llega a este servicio.
+if command -v nginx >/dev/null; then
+  echo "→ Enrutando https://djl.com.es/notas-api/ en nginx"
+  PORT="$PORT" bash "$APP_DIR/scripts/vps/nginx-route.sh" || echo "! No pude configurar nginx solo: mira server/README.md" >&2
+else
+  echo "Recuerda enrutar https://djl.com.es/notas-api/ a 127.0.0.1:$PORT en tu servidor web (ver server/README.md)."
+fi

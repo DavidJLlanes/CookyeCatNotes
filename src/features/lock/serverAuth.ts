@@ -93,6 +93,9 @@ type Status = { configured: true; salt: string } | { configured: false; lost?: b
 
 let lastProblem: Unreachable | null = null;
 export const probeProblem = (): Unreachable | null => lastProblem;
+/** What the server actually answered (status and start of the body), shown on the screen. */
+let lastDetail = '';
+export const probeDetail = (): string => lastDetail;
 
 /** Reads the password status once. Exported for tests. */
 export async function probeOnce(timeoutMs: number): Promise<Status | Unreachable> {
@@ -102,15 +105,25 @@ export async function probeOnce(timeoutMs: number): Promise<Status | Unreachable
   try {
     res = await fetch(`${API}/auth`, { cache: 'no-store', signal: ctrl.signal });
   } catch (e) {
+    lastDetail = `${(e as Error)?.name ?? 'Error'}: ${(e as Error)?.message ?? ''}`.slice(0, 120);
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'network';
     // A timeout means the request got out but nobody answered in time.
     return (e as Error)?.name === 'AbortError' ? 'down' : 'network';
   } finally {
     clearTimeout(timer);
   }
-  if (res.status === 404 || res.status === 405) return 'old';
+  const text = await res.text().catch(() => '');
+  lastDetail = `HTTP ${res.status} · ${res.headers.get('content-type') ?? '?'} · ${text.replace(/\s+/g, ' ').slice(0, 90)}`;
+  // A 404 page from the web server (HTML) means /notas-api isn't routed to the
+  // service; the service's own 404 is JSON (an old version without /auth).
+  if (res.status === 404 || res.status === 405) return /json/i.test(res.headers.get('content-type') ?? '') ? 'old' : 'route';
   if (!res.ok) return 'down'; // 502/503/504 from the proxy: service not running
-  const body = (await res.json().catch(() => undefined)) as { configured?: unknown; salt?: unknown; lost?: unknown } | undefined;
+  let body: { configured?: unknown; salt?: unknown; lost?: unknown } | undefined;
+  try {
+    body = JSON.parse(text) as typeof body;
+  } catch {
+    body = undefined;
+  }
   // A web page instead of JSON: the request reached the web, not the service.
   if (body === undefined) return 'route';
   // Anything that isn't a clear answer counts as "can't reach it", never as "no password".

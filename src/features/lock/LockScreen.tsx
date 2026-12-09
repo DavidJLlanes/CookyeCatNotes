@@ -9,8 +9,8 @@ import { CookieCat } from '@/ui/brand/CookieCat';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
 import { resolveStart, useLock } from './lockStore';
-import { AuthFailure, probeProblem, type AuthError } from './serverAuth';
-import { cancelChange, change, create, isChanging, remove, unlock, verifyCurrent } from './authFlow';
+import { AuthFailure, probeDetail, probeProblem, type AuthError } from './serverAuth';
+import { cancelChange, change, create, isChanging, isServerConfigured, remove, unlock, verifyCurrent } from './authFlow';
 import { eraseDevice } from './password';
 import styles from './LockScreen.module.css';
 
@@ -22,7 +22,7 @@ const COOLDOWN_S = 30;
 const SERVER_FIX = {
   down: 'sudo systemctl restart cookyecat-push',
   old: 'curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/server/install.sh | sudo bash',
-  route: 'proxy de https://djl.com.es/notas-api/ → http://127.0.0.1:8787/notas-api/ (ver server/README.md)',
+  route: 'curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/nginx-route.sh | sudo bash',
 } as const;
 
 /** Full-screen password gate in the app's own style: glass card, the cat, springy feedback. */
@@ -200,6 +200,7 @@ export function LockScreen() {
               <code>{SERVER_FIX[problem]}</code>
             </div>
           )}
+          {!lost && probeDetail() && <p className={styles.detail}>{fmt(t.lock.serverSaid, { d: probeDetail() })}</p>}
           <motion.button
             type="button"
             className={styles.submit}
@@ -250,7 +251,7 @@ export function LockScreen() {
         </motion.div>
 
         <h1 className={styles.title}>{title}</h1>
-        <p className={styles.subtitle}>{setup ? t.lock.setupText : notice === 'migrate' ? t.lock.migrateText : notice === 'sync' ? t.lock.syncText : notice === 'changed' ? t.lock.changedText : t.lock.welcome}</p>
+        <p className={styles.subtitle}>{setup ? (!cancellable && isServerConfigured() === false ? t.lock.setupFirstText : t.lock.setupText) : notice === 'migrate' ? t.lock.migrateText : notice === 'sync' ? t.lock.syncText : notice === 'changed' ? t.lock.changedText : t.lock.welcome}</p>
 
         <motion.div className={styles.fields} animate={shake}>
           <label className={styles.field} data-error={error ? '' : undefined}>
