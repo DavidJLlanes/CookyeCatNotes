@@ -24,6 +24,7 @@ import { NoteCard } from './NoteCard';
 import { noteActions } from './noteActions';
 import { useNotes } from './notesStore';
 import { sectionKey, selectSection, timelineBucket, type TimelineBucket } from './selectors';
+import { FilterBar } from './FilterBar';
 import styles from './NotesView.module.css';
 import wall from '@/features/board/Wall.module.css';
 
@@ -279,45 +280,19 @@ export function NotesView() {
     >
       {section.kind === 'notes' && !query ? <Greeting /> : <h1 className={styles.sectionTitle}>{meta.title}</h1>}
       {['notes', 'label'].includes(section.kind) && !query && <Composer labelId={label?.id} />}
-      <div className={wall.filters}>
-        <div className={wall.types} role="group" aria-label="Tipo de nota">
-          {FILTERS.map(([id, name]) => (
-            <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
-              {name}
-            </button>
-          ))}
-        </div>
-        <div className={wall.options}>
-          <select aria-label="Filtrar por etiqueta" value={labelId} onChange={(e) => setLabelId(e.target.value)}>
-            <option value="">Todas las etiquetas</option>
-            {labels.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Ordenar notas"
-            value={sort}
-            onChange={(e) => useSettings.getState().set('sort', e.target.value as 'recent' | 'manual')}
-          >
-            <option value="recent">Recientes</option>
-            <option value="manual">Orden personal</option>
-          </select>
-          <button
-            type="button"
-            aria-label={selecting ? 'Terminar' : 'Seleccionar'}
-            aria-pressed={selecting}
-            onClick={() => {
-              setSelecting(!selecting);
-              setSelected([]);
-            }}
-          >
-            <Icon name="selectNotes" size={19} />
-            <span>{selecting ? 'Terminar' : 'Seleccionar'}</span>
-          </button>
-        </div>
-      </div>
+      <FilterBar
+        filters={FILTERS}
+        filter={filter}
+        onFilter={setFilter}
+        labels={labels}
+        labelId={labelId}
+        onLabel={setLabelId}
+        selecting={selecting}
+        onToggleSelect={() => {
+          setSelecting(!selecting);
+          setSelected([]);
+        }}
+      />
       {selecting && (
         <div className={wall.selection} role="toolbar" aria-label="Acciones de selección">
           <strong>{chosen.length} seleccionadas</strong>
