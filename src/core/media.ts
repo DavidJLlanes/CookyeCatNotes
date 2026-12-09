@@ -44,3 +44,26 @@ export interface NoteStack {
   name: string;
   coverId: string;
 }
+
+/** Longest side kept for a photo: plenty for a phone screen, a fraction of a camera original. */
+export const PHOTO_MAX_EDGE = 1600;
+/** Longest side of the small copy shown on the wall. */
+export const THUMB_MAX_EDGE = 640;
+
+/** Scales `width`×`height` down (never up) so its longest side fits `max`. */
+export function fitWithin(width: number, height: number, max: number): { width: number; height: number } {
+  const w = Math.max(1, width || 1),
+    h = Math.max(1, height || 1);
+  const scale = Math.min(1, max / Math.max(w, h));
+  return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
+}
+
+/**
+ * Width / height of a photo's frame on a card: tall shots are cropped to a
+ * square and panoramas to 2:1, so one photo never turns a card into a poster
+ * (the whole photo is one tap away, in the note).
+ */
+export function cardAspect(width: number, height: number): number {
+  const ratio = (width || 1) / (height || 1);
+  return Math.min(2, Math.max(1, ratio));
+}

@@ -22,7 +22,8 @@ import styles from './App.module.css';
 export function App() {
   useApplyTheme();
   useAppLifecycle();
-  const editing = useUi((s) => !!s.editor);
+  // The wall takes its room back the moment the editor starts closing, so it settles while the panel lands.
+  const editing = useUi((s) => !!s.editor && !s.editor.leaving);
   const reducedMotion = useSettings((s) => s.reducedMotion);
   // While locked, the notes are not rendered at all (nothing to peek at in the DOM).
   const open = useLock((s) => s.mode === 'open');

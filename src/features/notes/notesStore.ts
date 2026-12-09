@@ -27,7 +27,11 @@ interface NotesActions {
   create(init?: Partial<Note>): Note;
   update(id: string, patch: NotePatch, opts?: { touch?: boolean }): void;
   updateMany(ids: string[], change: (note: Note) => NotePatch): void;
-  attach(id: string, media: Attachment, parts: AssetPart[]): Promise<void>;
+  /**
+   * Adds a photo or recording to a note. `replace` swaps an existing one in
+   * place; `at` puts it back at a position (undoing a removal).
+   */
+  attach(id: string, media: Attachment, parts: AssetPart[], opts?: { replace?: string; at?: number }): Promise<void>;
   setDoc(id: string, doc: RichDoc): void;
   togglePin(id: string): void;
   setArchived(id: string, archived: boolean): void;
@@ -322,12 +326,16 @@ export const useNotes = create<NotesStore>()((set, get) => {
       schedule(changed, true);
     },
 
-    async attach(id, media, parts) {
+    async attach(id, media, parts, opts = {}) {
       const note = get().notes[id];
       if (!note || !repo || note.trashedAt !== null) throw new Error('La nota ya no está disponible.');
+      const list = (note.media ?? []).filter((m) => m.id !== media.id);
+      const slot = opts.replace ? list.findIndex((m) => m.id === opts.replace) : -1;
+      if (slot >= 0) list.splice(slot, 1, media);
+      else list.splice(Math.min(list.length, Math.max(0, opts.at ?? list.length)), 0, media);
       const next = {
         ...note,
-        media: [...(note.media ?? []), media],
+        media: list,
         updatedAt: Math.max(Date.now(), note.updatedAt + 1),
         editedAt: Date.now(),
       };
@@ -344,7 +352,7 @@ export const useNotes = create<NotesStore>()((set, get) => {
           (partsPending.get(id) ?? []).filter((p) => p.assetId !== media.id),
         );
         const current = get().notes[id];
-        if (current) patch(id, { media: current.media?.filter((m) => m.id !== media.id) });
+        if (current) patch(id, { media: opts.replace ? note.media : current.media?.filter((m) => m.id !== media.id) });
         throw error;
       }
     },

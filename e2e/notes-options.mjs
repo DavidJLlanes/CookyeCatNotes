@@ -1,0 +1,485 @@
+/**
+ * End-to-end check of every note option, on a desktop window and an iPhone.
+ *
+ *   npm run build && npx vite preview --port 4173 &
+ *   node e2e/notes-options.mjs            (BASE=http://localhost:4173/notas/)
+ *
+ * Uses the system's Playwright (NODE_PATH) and Chrome (CHROME=/path) if set.
+ * Screenshots go to e2e/out/.
+ */
+import { createRequire } from 'node:module';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+const BASE = process.env.BASE ?? 'http://localhost:4173/notas/';
+const OUT = new URL('./out/', import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
+
+/** A real PNG photo (portrait, striped) generated on the fly: no binary fixtures in git. */
+function makePng(width, height, seed) {
+  const crc = (buf) => {
+    let c,
+      crcVal = ~0;
+    for (const b of buf) {
+      c = (crcVal ^ b) & 0xff;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      crcVal = (crcVal >>> 8) ^ c;
+    }
+    return ~crcVal >>> 0;
+  };
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const td = Buffer.concat([Buffer.from(type), data]);
+    const c = Buffer.alloc(4);
+    c.writeUInt32BE(crc(td));
+    return Buffer.concat([len, td, c]);
+  };
+  const raw = Buffer.alloc((width * 3 + 1) * height);
+  for (let y = 0; y < height; y++) {
+    raw[y * (width * 3 + 1)] = 0;
+    for (let x = 0; x < width; x++) {
+      const o = y * (width * 3 + 1) + 1 + x * 3;
+      const band = Math.floor((x + seed * 37) / 60) % 2;
+      raw[o] = band ? 235 : 40 + seed * 50;
+      raw[o + 1] = band ? 140 : 120;
+      raw[o + 2] = band ? 60 : 200 - (y * 120) / height;
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+const PHOTO = OUT + 'photo.png',
+  PHOTO2 = OUT + 'photo2.png';
+writeFileSync(PHOTO, makePng(2400, 3200, 0));
+writeFileSync(PHOTO2, makePng(3000, 2000, 1));
+
+let failures = 0;
+const check = (ok, what) => {
+  console.log((ok ? '  ✓ ' : '  ✗ ') + what);
+  if (!ok) failures++;
+};
+
+async function dump(page) {
+  return page.evaluate(async () => {
+    const db = await new Promise((r) => {
+      const q = indexedDB.open('cookyecatnotes');
+      q.onsuccess = () => r(q.result);
+    });
+    const all = (s) =>
+      new Promise((r) => {
+        const q = db.transaction(s).objectStore(s).getAll();
+        q.onsuccess = () => r(q.result);
+      });
+    const notes = await all('notes'),
+      parts = await all('mediaParts'),
+      labels = await all('labels');
+    db.close();
+    return { notes, labels, parts: parts.map((p) => ({ assetId: p.assetId, size: p.data.length })) };
+  });
+}
+const settle = (page, ms = 700) => page.waitForTimeout(ms);
+async function waitFor(page, fn, what, timeout = 8000) {
+  const end = Date.now() + timeout;
+  let last;
+  while (Date.now() < end) {
+    last = await dump(page);
+    if (fn(last)) return last;
+    await page.waitForTimeout(250);
+  }
+  check(false, what + ' (timeout)');
+  return last;
+}
+const byTitle = (s, title) => s.notes.find((n) => n.title === title);
+
+async function open(browser, ctxOpts) {
+  const ctx = await browser.newContext(ctxOpts);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => {
+    console.log('  ! page error: ' + e.message);
+    failures++;
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('ccn.lock', JSON.stringify({ v: 1, disabled: true }));
+    if (!localStorage.getItem('ccn.settings'))
+      localStorage.setItem(
+        'ccn.settings',
+        JSON.stringify({ state: { onboarded: true, name: 'David', sounds: false }, version: 4 }),
+      );
+  });
+  await page.goto(BASE);
+  await settle(page, 2000);
+  return { ctx, page };
+}
+
+/** The open note (side panel on desktop, full-screen sheet on phones). */
+const editorPanel = (page) =>
+  page
+    .locator('[role=complementary], [role=dialog]')
+    .filter({ has: page.getByRole('textbox', { name: 'Título' }) })
+    .first();
+
+async function editorFlow(page, { mobile, tag }) {
+  const dialog = editorPanel(page);
+  // --- Create ---------------------------------------------------------------
+  if (mobile) await page.getByRole('button', { name: 'Nueva nota' }).first().click();
+  else await page.getByText('Escribe una nota…').first().click();
+  await settle(page);
+  await page.getByRole('textbox', { name: 'Título' }).fill('Alfa ' + tag);
+  await page.locator('.ProseMirror').first().click();
+  await page.keyboard.type('Cuerpo de la nota');
+  let s = await waitFor(page, (s) => byTitle(s, 'Alfa ' + tag)?.text === 'Cuerpo de la nota', 'crear nota con texto');
+  check(!!byTitle(s, 'Alfa ' + tag), 'crear nota con título y texto');
+
+  // --- Pin ------------------------------------------------------------------
+  await dialog.getByRole('button', { name: 'Fijar' }).click();
+  s = await waitFor(page, (s) => byTitle(s, 'Alfa ' + tag)?.pinned, 'fijar');
+  check(byTitle(s, 'Alfa ' + tag)?.pinned, 'fijar desde el editor');
+
+  // --- Color ----------------------------------------------------------------
+  await dialog.getByRole('button', { name: 'Color' }).click();
+  await settle(page, 400);
+  await page.getByRole('radio', { name: 'Menta' }).click();
+  await page.keyboard.press('Escape');
+  s = await waitFor(page, (s) => byTitle(s, 'Alfa ' + tag)?.color === 'mint', 'color');
+  check(byTitle(s, 'Alfa ' + tag)?.color === 'mint', 'cambiar color');
+
+  // --- Labels ---------------------------------------------------------------
+  await dialog.getByRole('button', { name: 'Etiquetas' }).click();
+  await settle(page, 400);
+  await page.getByPlaceholder('Nombre de la etiqueta').fill('Casa ' + tag);
+  await page.keyboard.press('Enter');
+  await settle(page, 400);
+  await page.keyboard.press('Escape');
+  s = await waitFor(page, (s) => byTitle(s, 'Alfa ' + tag)?.labels.length === 1, 'etiqueta');
+  check(byTitle(s, 'Alfa ' + tag)?.labels.length === 1, 'crear y poner etiqueta');
+
+  // --- Reminder -------------------------------------------------------------
+  await dialog.getByRole('button', { name: 'Recordarme' }).click();
+  await settle(page, 400);
+  await page.getByText('Mañana', { exact: true }).first().click();
+  await settle(page, 300);
+  const save = page.getByRole('button', { name: 'Guardar' });
+  await save.click({ timeout: 800 }).catch(() => null);
+  await settle(page, 400);
+  s = await waitFor(page, (s) => !!byTitle(s, 'Alfa ' + tag)?.reminder, 'recordatorio');
+  check(!!byTitle(s, 'Alfa ' + tag)?.reminder, 'poner recordatorio');
+
+  // --- Checklist ------------------------------------------------------------
+  await dialog.getByRole('button', { name: 'Formato' }).click();
+  await settle(page, 400);
+  await page.locator('.ProseMirror').first().click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await dialog.getByRole('button', { name: 'Casillas' }).click();
+  await page.keyboard.type('Comprar pan');
+  s = await waitFor(page, (s) => JSON.stringify(byTitle(s, 'Alfa ' + tag)?.doc).includes('taskItem'), 'casillas');
+  check(JSON.stringify(byTitle(s, 'Alfa ' + tag)?.doc).includes('Comprar pan'), 'lista con casillas');
+  await dialog.getByRole('button', { name: 'Formato' }).click();
+
+  // --- Photo: add -----------------------------------------------------------
+  await dialog.locator('input[aria-label="Archivo de imagen"]').setInputFiles(PHOTO);
+  s = await waitFor(page, (s) => byTitle(s, 'Alfa ' + tag)?.media?.length === 1, 'añadir foto', 15000);
+  const photo = byTitle(s, 'Alfa ' + tag)?.media?.[0];
+  check(
+    !!photo && Math.max(photo.width, photo.height) <= 1600,
+    'foto reducida a 1600 px (' + photo?.width + '×' + photo?.height + ')',
+  );
+  const bytes = s.parts.filter((p) => p.assetId === photo?.id).reduce((a, p) => a + p.size, 0);
+  check(bytes > 0 && bytes < 900_000, 'foto comprimida (' + Math.round(bytes / 1024) + ' KB en base64)');
+  await settle(page, 800);
+  await page.screenshot({ path: OUT + tag + '-1-editor-foto.png' });
+
+  // --- Photo: menu → delete → undo ----------------------------------------
+  await dialog.getByRole('button', { name: 'Opciones de la foto' }).click();
+  await settle(page, 500);
+  await page.screenshot({ path: OUT + tag + '-2-menu-foto.png' });
+  await page.getByRole('button', { name: 'Eliminar foto' }).click();
+  s = await waitFor(page, (s) => byTitle(s, 'Alfa ' + tag)?.media?.length === 0, 'eliminar foto');
+  check(byTitle(s, 'Alfa ' + tag)?.media?.length === 0, 'eliminar foto');
+  await page.getByRole('button', { name: 'Deshacer' }).last().click();
+  s = await waitFor(page, (s) => byTitle(s, 'Alfa ' + tag)?.media?.length === 1, 'deshacer eliminar foto');
+  const back = byTitle(s, 'Alfa ' + tag)?.media?.[0];
+  check(
+    back?.id === photo?.id && s.parts.some((p) => p.assetId === back?.id),
+    'deshacer devuelve la foto con su archivo',
+  );
+
+  // --- Photo: replace -------------------------------------------------------
+  await settle(page, 400);
+  await dialog.getByRole('button', { name: 'Opciones de la foto' }).click();
+  await settle(page, 400);
+  await page.locator('input[aria-label="Foto nueva"]').setInputFiles(PHOTO2);
+  s = await waitFor(
+    page,
+    (s) => {
+      const m = byTitle(s, 'Alfa ' + tag)?.media;
+      return m?.length === 1 && m[0].id !== photo?.id;
+    },
+    'sustituir foto',
+    15000,
+  );
+  const replaced = byTitle(s, 'Alfa ' + tag)?.media?.[0];
+  check(replaced && replaced.width > replaced.height, 'sustituir foto (horizontal)');
+  check(!s.parts.some((p) => p.assetId === photo?.id), 'la foto sustituida no deja archivos huérfanos');
+
+  // --- Photo: full screen --------------------------------------------------
+  await settle(page, 400);
+  await dialog.getByRole('button', { name: 'Opciones de la foto' }).click();
+  await settle(page, 400);
+  await page.getByRole('button', { name: 'Ver a pantalla completa' }).click();
+  await settle(page, 500);
+  check(
+    await page.getByRole('dialog', { name: 'Foto a pantalla completa' }).isVisible(),
+    'ver foto a pantalla completa',
+  );
+  await page.screenshot({ path: OUT + tag + '-3-lightbox.png' });
+  await page.getByRole('button', { name: 'Cerrar foto' }).click();
+  await settle(page, 400);
+
+  const id = byTitle(s, 'Alfa ' + tag).id;
+  // --- Duplicate ------------------------------------------------------------
+  await dialog.getByRole('button', { name: 'Más opciones' }).click();
+  await settle(page, 400);
+  await page.getByRole('button', { name: 'Duplicar' }).click();
+  s = await waitFor(page, (s) => s.notes.filter((n) => n.title === 'Alfa ' + tag).length === 2, 'duplicar');
+  const copies = s.notes.filter((n) => n.title === 'Alfa ' + tag);
+  check(
+    copies.length === 2 &&
+      copies.every((n) => n.media?.length === 1) &&
+      copies[0].media[0].id !== copies[1].media[0].id,
+    'duplicar (con su propia foto)',
+  );
+
+  // --- Export ---------------------------------------------------------------
+  await dialog.getByRole('button', { name: 'Más opciones' }).click();
+  await settle(page, 400);
+  await page.getByRole('button', { name: 'Compartir o exportar' }).click();
+  await page.waitForSelector('[role=dialog] canvas', { timeout: 10000 }).catch(() => null);
+  check((await page.locator('[role=dialog] canvas').count()) > 0, 'compartir / exportar desde el editor');
+  await page.keyboard.press('Escape');
+  await settle(page, 500);
+
+  // --- Close: the card shows a thumbnail, not a poster ---------------------
+  await page.keyboard.press('Escape');
+  await settle(page, 1200);
+  const card = page.locator(`[data-note-id="${id}"]`).first();
+  await card
+    .locator('[data-photo-thumb] img')
+    .first()
+    .waitFor({ timeout: 8000 })
+    .catch(() => null);
+  const imgOk = await card
+    .locator('[data-photo-thumb] img')
+    .first()
+    .evaluate((i) => i.complete && i.naturalWidth > 0)
+    .catch(() => false);
+  check(imgOk, 'la tarjeta muestra la miniatura de la foto');
+  const box = await card.boundingBox();
+  const title = await card
+    .getByText('Alfa ' + tag)
+    .first()
+    .isVisible()
+    .catch(() => false);
+  check(title, 'la tarjeta muestra también el título');
+  check(!!box && box.height < 700, 'la tarjeta tiene una altura razonable (' + Math.round(box?.height ?? 0) + ' px)');
+  await page.screenshot({ path: OUT + tag + '-4-muro.png' });
+  return id;
+}
+
+async function wallFlow(page, { mobile, tag, id }) {
+  // --- Archive / undo / unarchive (card on desktop, swipe-less fallback via editor on phone)
+  let s;
+  if (!mobile) {
+    const card = page.locator(`[data-note-id="${id}"]`).first();
+    await card.hover();
+    await card.getByRole('button', { name: 'Archivar' }).click();
+    s = await waitFor(page, (s) => s.notes.find((n) => n.id === id)?.archived, 'archivar desde la tarjeta');
+    check(
+      s.notes.find((n) => n.id === id)?.archived && !s.notes.find((n) => n.id === id)?.pinned,
+      'archivar desde la tarjeta',
+    );
+    await page.getByRole('button', { name: 'Deshacer' }).last().click();
+    s = await waitFor(
+      page,
+      (s) => !s.notes.find((n) => n.id === id)?.archived && s.notes.find((n) => n.id === id)?.pinned,
+      'deshacer archivar',
+    );
+    check(s.notes.find((n) => n.id === id)?.pinned, 'deshacer archivar vuelve a fijarla');
+    if (!s.notes.find((n) => n.id === id)?.pinned)
+      console.log(
+        JSON.stringify(s.notes.map((n) => [n.title, n.pinned, n.archived])),
+        await page.locator('[role=status], [role=alert]').allInnerTexts(),
+      );
+    await settle(page, 600);
+    await card.hover();
+    await card.getByRole('button', { name: 'Dejar de fijar' }).click();
+    s = await waitFor(page, (s) => !s.notes.find((n) => n.id === id)?.pinned, 'desfijar');
+    check(!s.notes.find((n) => n.id === id)?.pinned, 'dejar de fijar desde la tarjeta');
+    await settle(page, 600);
+    await card.hover();
+    await card.getByRole('button', { name: 'Mover a la papelera' }).click();
+  } else {
+    await page.locator(`[data-note-id="${id}"]`).first().click();
+    await settle(page, 900);
+    const dialog = editorPanel(page);
+    await dialog.getByRole('button', { name: 'Archivar' }).click();
+    s = await waitFor(page, (s) => s.notes.find((n) => n.id === id)?.archived, 'archivar desde el editor');
+    check(s.notes.find((n) => n.id === id)?.archived, 'archivar desde el editor');
+    await settle(page, 900);
+    await page.getByRole('button', { name: 'Deshacer' }).last().click();
+    s = await waitFor(page, (s) => !s.notes.find((n) => n.id === id)?.archived, 'deshacer archivar');
+    check(!s.notes.find((n) => n.id === id)?.archived, 'deshacer archivar');
+    await settle(page, 900);
+    await page.locator(`[data-note-id="${id}"]`).first().click();
+    await settle(page, 900);
+    await dialog.getByRole('button', { name: 'Más opciones' }).click();
+    await settle(page, 400);
+    await page
+      .getByRole('dialog', { name: 'Más opciones' })
+      .getByRole('button', { name: 'Mover a la papelera' })
+      .click();
+  }
+  s = await waitFor(page, (s) => s.notes.find((n) => n.id === id)?.trashedAt, 'papelera');
+  check(!!s.notes.find((n) => n.id === id)?.trashedAt, 'mover a la papelera');
+  await settle(page, 900);
+
+  // --- Trash section: restore, then delete forever -------------------------
+  if (mobile) await page.getByRole('button', { name: 'Papelera' }).last().click();
+  else await page.getByRole('button', { name: 'Papelera' }).first().click();
+  await settle(page, 900);
+  await page.locator(`[data-note-id="${id}"]`).first().click();
+  await settle(page, 900);
+  const dialog = editorPanel(page);
+  await dialog.getByRole('button', { name: 'Restaurar' }).click();
+  s = await waitFor(page, (s) => s.notes.find((n) => n.id === id)?.trashedAt === null, 'restaurar');
+  check(s.notes.find((n) => n.id === id)?.trashedAt === null, 'restaurar desde la papelera');
+  await settle(page, 900);
+  // Trash the duplicate and delete it for good.
+  const dup = s.notes.find((n) => n.title === 'Alfa ' + tag && n.id !== id);
+  await page.getByRole('button', { name: 'Notas' }).first().click();
+  await settle(page, 900);
+  await page.locator(`[data-note-id="${dup.id}"]`).first().click();
+  await settle(page, 900);
+  await dialog.getByRole('button', { name: 'Más opciones' }).click();
+  await settle(page, 400);
+  await page.getByRole('dialog', { name: 'Más opciones' }).getByRole('button', { name: 'Mover a la papelera' }).click();
+  await settle(page, 900);
+  if (mobile) await page.getByRole('button', { name: 'Papelera' }).last().click();
+  else await page.getByRole('button', { name: 'Papelera' }).first().click();
+  await settle(page, 900);
+  await page.locator(`[data-note-id="${dup.id}"]`).first().click();
+  await settle(page, 900);
+  await dialog.getByRole('button', { name: 'Eliminar para siempre' }).click();
+  s = await waitFor(page, (s) => !s.notes.some((n) => n.id === dup.id), 'eliminar para siempre', 12000);
+  check(!s.notes.some((n) => n.id === dup.id), 'eliminar para siempre (tras el margen de deshacer)');
+  check(!s.parts.some((p) => p.assetId === dup.media[0].id), 'eliminar para siempre borra sus archivos');
+  await page.getByRole('button', { name: 'Notas' }).first().click();
+  await settle(page, 900);
+}
+
+async function selectionFlow(page, { tag, mobile }) {
+  // A second note to stack with.
+  let s;
+  await page.evaluate(async (t) => {
+    const db = await new Promise((r) => {
+      const q = indexedDB.open('cookyecatnotes');
+      q.onsuccess = () => r(q.result);
+    });
+    const now = Date.now();
+    await new Promise((r) => {
+      const tx = db.transaction('notes', 'readwrite');
+      tx.objectStore('notes').put({
+        id: 'beta-' + t,
+        title: 'Beta ' + t,
+        doc: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hola' }] }] },
+        text: 'Hola',
+        color: 'default',
+        pinned: false,
+        archived: false,
+        trashedAt: null,
+        reminder: null,
+        labels: [],
+        order: now,
+        createdAt: now,
+        updatedAt: now,
+      });
+      tx.oncomplete = r;
+    });
+    db.close();
+  }, tag);
+  await page.reload();
+  await settle(page, 2000);
+  await page.getByRole('button', { name: mobile ? 'Filtrar y ordenar' : 'Más filtros' }).click();
+  await settle(page, 600);
+  await page.getByRole('button', { name: 'Seleccionar notas' }).first().click();
+  await settle(page, 800);
+  await page.locator(`button[aria-label="Seleccionar Alfa ${tag}"]`).click();
+  await page.locator(`button[aria-label="Seleccionar Beta ${tag}"]`).click();
+  await settle(page, 300);
+  const bar = page.getByRole('toolbar', { name: 'Acciones de selección' });
+  await bar.getByRole('button', { name: 'Fijar' }).click();
+  s = await waitFor(
+    page,
+    (s) => byTitle(s, 'Beta ' + tag)?.pinned && byTitle(s, 'Alfa ' + tag)?.pinned,
+    'fijar selección',
+  );
+  check(byTitle(s, 'Beta ' + tag)?.pinned, 'selección: fijar');
+  await settle(page, 800);
+  await page.getByRole('button', { name: mobile ? 'Filtrar y ordenar' : 'Más filtros' }).click();
+  await settle(page, 600);
+  await page.getByRole('button', { name: 'Seleccionar notas' }).first().click();
+  await settle(page, 800);
+  await page.locator(`button[aria-label="Seleccionar Alfa ${tag}"]`).click();
+  await page.locator(`button[aria-label="Seleccionar Beta ${tag}"]`).click();
+  await bar.getByRole('button', { name: 'Crear pila' }).click();
+  await settle(page, 500);
+  await page.screenshot({ path: OUT + tag + '-5-pila.png' });
+  const create = page
+    .getByRole('dialog')
+    .getByRole('button', { name: /crear|guardar|listo|apilar/i })
+    .first();
+  await create.click().catch(() => null);
+  s = await waitFor(page, (s) => byTitle(s, 'Beta ' + tag)?.stack && byTitle(s, 'Alfa ' + tag)?.stack, 'crear pila');
+  check(
+    !!byTitle(s, 'Beta ' + tag)?.stack && byTitle(s, 'Beta ' + tag)?.stack?.id === byTitle(s, 'Alfa ' + tag)?.stack?.id,
+    'selección: crear pila',
+  );
+  await settle(page, 600);
+  await page.screenshot({ path: OUT + tag + '-6-muro-pila.png' });
+}
+
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+for (const [tag, opts, mobile] of [
+  ['escritorio', { viewport: { width: 1280, height: 860 } }, false],
+  ['iphone', { ...devices['iPhone 13'] }, true],
+]) {
+  console.log('\n' + tag);
+  const { ctx, page } = await open(browser, opts);
+  try {
+    const id = await editorFlow(page, { mobile, tag });
+    await wallFlow(page, { mobile, tag, id });
+    if (process.env.ONLY !== 'wall') await selectionFlow(page, { tag, mobile });
+  } catch (e) {
+    failures++;
+    console.log(
+      '  ✗ ' + e.message.split('\n').slice(0, 3).join(' | ') + ' @ ' + e.stack.match(/notes-options.mjs:(\d+)/)?.[1],
+    );
+    await page.screenshot({ path: OUT + tag + '-error.png' });
+  }
+  await ctx.close();
+}
+await browser.close();
+console.log(failures ? `\n${failures} fallos` : '\nTodo correcto');
+process.exit(failures ? 1 : 0);

@@ -1,24 +1,99 @@
 import { useEffect, useState } from 'react';
 import { newId } from '@/core/id';
-import type { AssetPart, Attachment, Photo, Recording } from '@/core/media';
+import {
+  PHOTO_MAX_EDGE,
+  THUMB_MAX_EDGE,
+  type AssetPart,
+  type Attachment,
+  type Photo,
+  type Recording,
+} from '@/core/media';
 import { repository } from '@/data';
+import { canvasToPhoto, drawScaled, peekThumbUrl, readThumb, saveThumb, thumbUrl } from './thumbs';
+
+/**
+ * Recently shown files keep their object URL, so reopening a note paints its
+ * photo on the first frame instead of re-reading and re-decoding it.
+ */
+const recent = new Map<string, { url: string; size: number }>();
+const RECENT_MAX = 12;
+function remember(key: string, blob: Blob): string {
+  const hit = recent.get(key);
+  if (hit && hit.size === blob.size) return hit.url;
+  if (hit) URL.revokeObjectURL(hit.url);
+  const url = URL.createObjectURL(blob);
+  recent.delete(key);
+  recent.set(key, { url, size: blob.size });
+  while (recent.size > RECENT_MAX) {
+    const [oldest, entry] = recent.entries().next().value!;
+    recent.delete(oldest);
+    URL.revokeObjectURL(entry.url);
+  }
+  return url;
+}
 
 export function useAssetUrl(media: Attachment): string | null {
-  const [value, setValue] = useState<{ id: string; url: string } | null>(null);
-  const { id, mime, parts } = media;
+  const key = media.id + ':' + media.parts;
+  const [value, setValue] = useState<{ key: string; url: string } | null>(() => {
+    const hit = recent.get(key);
+    return hit ? { key, url: hit.url } : null;
+  });
   useEffect(() => {
-    let url = '';
+    let alive = true;
     const stop = repository.watchAsset(media, (blob) => {
-      if (url) URL.revokeObjectURL(url);
-      url = blob ? URL.createObjectURL(blob) : '';
-      setValue(url ? { id, url } : null);
+      if (!alive) return;
+      if (!blob) return setValue((v) => (v?.key === key ? v : null));
+      const url = remember(key, blob);
+      setValue((v) => (v?.key === key && v.url === url ? v : { key, url }));
     });
     return () => {
+      alive = false;
       stop();
-      if (url) URL.revokeObjectURL(url);
     };
-  }, [id, mime, parts]);
-  return value?.id === id ? value.url : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, media.mime]);
+  return value?.key === key ? value.url : (recent.get(key)?.url ?? null);
+}
+
+/**
+ * Object URL of a photo's wall thumbnail, loaded only once `active` (near the
+ * viewport). `missing` is true when the photo isn't on this device yet.
+ */
+export function useThumbUrl(photo: Photo, active: boolean): { url: string | null; missing: boolean } {
+  const { id, parts } = photo;
+  const [state, setState] = useState<{ id: string; url: string | null; missing: boolean } | null>(() => {
+    const url = peekThumbUrl(id);
+    return url ? { id, url, missing: false } : null;
+  });
+  useEffect(() => {
+    if (!active || peekThumbUrl(id)) return;
+    let alive = true;
+    let stopWatch: (() => void) | null = null;
+    const show = (blob: Blob | null): void => {
+      if (!alive) return;
+      setState({ id, url: blob ? thumbUrl(id, blob) : null, missing: !blob });
+    };
+    void readThumb(photo).then((blob) => {
+      if (!alive) return;
+      show(blob);
+      if (blob) return;
+      // Still syncing: wait for the photo, then build its thumbnail.
+      stopWatch = repository.watchAsset(photo, (full) => {
+        if (!full || !alive) return;
+        stopWatch?.();
+        stopWatch = null;
+        void readThumb(photo).then(show);
+      });
+    });
+    return () => {
+      alive = false;
+      stopWatch?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, parts, active]);
+  const cached = peekThumbUrl(id);
+  if (cached) return { url: cached, missing: false };
+  return state?.id === id ? { url: state.url, missing: state.missing } : { url: null, missing: false };
 }
 
 // Immutable pieces also fit inside the encrypted sync service's existing record limit.
@@ -42,33 +117,35 @@ export async function loadImage(url: string): Promise<HTMLImageElement> {
   return image;
 }
 
-export async function preparePhoto(file: File): Promise<{ media: Photo; parts: AssetPart[] }> {
+/**
+ * A photo as the app keeps it: at most PHOTO_MAX_EDGE px, re-encoded (WebP, or
+ * JPEG where the browser can't write WebP, like Safari) instead of the
+ * multi-megabyte camera original. Its wall thumbnail is cached right away.
+ */
+export async function preparePhoto(file: Blob): Promise<{ media: Photo; parts: AssetPart[] }> {
   const url = URL.createObjectURL(file);
   try {
     const image = await loadImage(url);
-    const scale = Math.min(1, 2400 / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Imagen ilegible'))), 'image/webp', 0.9),
-    );
+    const canvas = drawScaled(image, image.naturalWidth, image.naturalHeight, PHOTO_MAX_EDGE);
+    const blob = await canvasToPhoto(canvas, 0.82);
+    const thumb = drawScaled(canvas, canvas.width, canvas.height, THUMB_MAX_EDGE);
+    const small = await canvasToPhoto(thumb, 0.78).catch(() => null);
     const id = newId();
+    if (small) await saveThumb(id, small);
     const parts = await encodeAsset(blob, id);
-    return {
-      media: {
-        id,
-        kind: 'photo',
-        mime: blob.type,
-        parts: parts.length,
-        width: canvas.width,
-        height: canvas.height,
-        strokes: [],
-        caption: '',
-      },
-      parts,
+    const media: Photo = {
+      id,
+      kind: 'photo',
+      mime: blob.type,
+      parts: parts.length,
+      width: canvas.width,
+      height: canvas.height,
+      strokes: [],
+      caption: '',
     };
+    // iOS keeps a canvas' memory until it is shrunk.
+    canvas.width = canvas.height = thumb.width = thumb.height = 0;
+    return { media, parts };
   } finally {
     URL.revokeObjectURL(url);
   }

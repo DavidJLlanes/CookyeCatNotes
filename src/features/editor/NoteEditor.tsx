@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import { displayTitle, firstLine } from '@/core/content';
 import { Capture } from '@/features/media/Capture';
+import { ExportDialog } from '@/features/share/ExportDialog';
 import { MediaView } from '@/features/media/MediaView';
 import { useSettings } from '@/features/settings/settingsStore';
 import { editedAt, isNoteEmpty, type Note, type Reminder } from '@/core/note';
@@ -65,6 +66,37 @@ function cardRect(noteId: string): OriginRect | null {
   return { x: r.left, y: r.top, width: r.width, height: r.height, radius: cornerRadius(el) };
 }
 
+/**
+ * Puts a copy of the note's card over the morphing panel, stretched to the
+ * panel's own (unscaled) box: while the panel is still card-sized it looks
+ * exactly like the card, so the morph never shows an empty coloured box.
+ */
+function mountGhost(host: HTMLElement | null, noteId: string, baseW: number, baseH: number): boolean {
+  if (!host) return false;
+  host.replaceChildren();
+  const card = document.querySelector(`[data-note-id="${CSS.escape(noteId)}"] article`);
+  if (!(card instanceof HTMLElement)) return false;
+  const r = card.getBoundingClientRect();
+  if (!r.width || !r.height) return false;
+  const clone = card.cloneNode(true) as HTMLElement;
+  clone.removeAttribute('id');
+  clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+  Object.assign(clone.style, {
+    width: r.width + 'px',
+    height: r.height + 'px',
+    minHeight: '0',
+    margin: '0',
+    boxShadow: 'none',
+    borderRadius: '0',
+    transform: 'none',
+  });
+  host.style.width = r.width + 'px';
+  host.style.height = r.height + 'px';
+  host.style.transform = `scale(${baseW / r.width}, ${baseH / r.height})`;
+  host.append(clone);
+  return true;
+}
+
 interface NoteEditorProps {
   noteId: string;
   origin: OriginRect | null;
@@ -81,6 +113,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const reduced = useSettings((s) => s.reducedMotion) || systemReduced;
   const fragment = useUi((s) => s.editor?.fragment);
   const [panel, setPanel] = useState<Panel>(null);
+  const [exporting, setExporting] = useState(false);
   const [showFormat, setShowFormat] = useState(() => localStorage.getItem('ccn.formatbar') === '1');
   const closing = useRef(false);
 
@@ -104,6 +137,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     return `${r / Math.max(sx.get(), 0.01)}px / ${r / Math.max(sy.get(), 0.01)}px`;
   });
   const fade = useMotionValue(1);
+  const ghostRef = useRef<HTMLDivElement>(null);
+  const ghost = useMotionValue(0);
   /** Set the moment closing starts: the board below is usable right away. */
   const [leaving, setLeaving] = useState(false);
   /** Our own history.back() after closing; its popstate must be ignored. */
@@ -151,6 +186,12 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       void animate(contentOpacity, 1, { duration: 0.14 });
     } else if (origin) {
       const r = el.getBoundingClientRect();
+      if (mountGhost(ghostRef.current, noteId, r.width, r.height)) {
+        ghost.set(1);
+        void animate(ghost, 0, { duration: 0.18, delay: 0.04, ease: 'easeIn' }).then(() => {
+          if (!closing.current) ghostRef.current?.replaceChildren();
+        });
+      }
       x.set(origin.x - r.left);
       y.set(origin.y - r.top);
       sx.set(origin.width / r.width);
@@ -222,7 +263,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       // A quick, deterministic exit (iOS-like curve) instead of waiting for a spring to settle.
       const exit = { duration: 0.28, ease: [0.32, 0.72, 0, 1] } as const;
       void animate(scrim, 0, { duration: 0.22 });
-      void animate(contentOpacity, 0, { duration: 0.1 });
+      void animate(contentOpacity, 0, { duration: 0.14 });
       const motionDone = (async () => {
         if (reduced) {
           await animate(fade, 0, { duration: 0.12 });
@@ -234,15 +275,29 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           const baseTop = r.top - cur.y;
           const baseW = r.width / sx.get();
           const baseH = r.height / sy.get();
+          // The card's face fades in as the panel lands, so it hands over to the real card.
+          if (mountGhost(ghostRef.current, noteId, baseW, baseH)) {
+            ghost.set(0);
+            void animate(ghost, 1, { duration: 0.13, ease: 'easeOut' });
+          }
           // Land with the card's own rounded corners, never a square box over a round card.
           if (radius.get() < 0) radius.set(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0);
-          await Promise.all([
-            animate(radius, target.radius, exit),
-            animate(x, target.x - baseLeft, exit),
-            animate(y, target.y - baseTop, exit),
-            animate(sx, target.width / baseW, exit),
-            animate(sy, target.height / baseH, exit),
-          ]);
+          // The wall may still be settling (desktop: it takes its room back as
+          // the panel leaves), so aim at where the card is on every frame.
+          const from = { x: x.get(), y: y.get(), sx: sx.get(), sy: sy.get(), r: radius.get() };
+          let aim = target;
+          const mix = (a: number, b: number, p: number): number => a + (b - a) * p;
+          await animate(0, 1, {
+            ...exit,
+            onUpdate: (p) => {
+              aim = cardRect(noteId) ?? aim;
+              x.set(mix(from.x, aim.x - baseLeft, p));
+              y.set(mix(from.y, aim.y - baseTop, p));
+              sx.set(mix(from.sx, aim.width / baseW, p));
+              sy.set(mix(from.sy, aim.height / baseH, p));
+              radius.set(mix(from.r, aim.radius, p));
+            },
+          });
         } else {
           await Promise.all([animate(sx, 0.92, exit), animate(sy, 0.92, exit), animate(fade, 0, { duration: 0.2 })]);
         }
@@ -258,7 +313,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
         if (useUi.getState().editor?.noteId === noteId) useUi.getState().closeEditor();
       }
     },
-    [reduced, editor, isNew, noteId, contentOpacity, scrim, radius, sx, sy, x, y],
+    [reduced, editor, isNew, noteId, contentOpacity, scrim, radius, sx, sy, x, y, ghost],
   );
 
   // Android/desktop back button closes the editor instead of leaving the app.
@@ -456,6 +511,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           ['--kb' as string]: `${keyboard}px`,
         }}
       >
+        <motion.div ref={ghostRef} className={styles.ghost} style={{ opacity: ghost }} aria-hidden="true" />
         <motion.div className={styles.inner} style={{ opacity: contentOpacity }}>
           <header
             className={styles.header}
@@ -500,14 +556,6 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
             {note.media?.map((media) => (
               <div key={media.id} className={styles.attachment}>
                 <MediaView media={media} noteId={note.id} editable={!trashed} />
-                {!trashed && (
-                  <button
-                    className={styles.removeMedia}
-                    onClick={() => store.update(noteId, { media: note.media?.filter((m) => m.id !== media.id) })}
-                  >
-                    Quitar {media.kind === 'photo' ? 'foto' : 'audio'}
-                  </button>
-                )}
               </div>
             ))}
             <EditorContent editor={editor} className={styles.body} />
@@ -616,6 +664,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
         </motion.div>
       </motion.div>
 
+      {exporting && <ExportDialog ids={[noteId]} close={() => setExporting(false)} />}
       <Sheet open={panel === 'color'} onClose={() => setPanel(null)} title={t.note.color}>
         <ColorPicker value={note.color} onChange={(color) => store.update(noteId, { color })} />
       </Sheet>
@@ -636,7 +685,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
               void store
                 .duplicate(noteId)
                 .then((copy) => {
-                  if (copy) useUi.getState().toast(t.note.duplicate);
+                  if (copy) useUi.getState().toast('Nota duplicada');
                 })
                 .catch(() =>
                   useUi
@@ -646,6 +695,19 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
             }}
           >
             <Icon name="copy" /> {t.note.duplicate}
+          </button>
+          <button
+            type="button"
+            className={styles.menuItem}
+            onClick={() => {
+              setPanel(null);
+              void useNotes
+                .getState()
+                .flush()
+                .then(() => setExporting(true));
+            }}
+          >
+            <Icon name="download" /> Compartir o exportar
           </button>
           <button
             type="button"

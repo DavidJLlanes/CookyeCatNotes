@@ -20,6 +20,12 @@ export interface LayoutOptions {
   minColumnWidth: number;
   maxColumns: number;
   listMaxWidth: number;
+  /**
+   * Keep this column width instead of stretching to fill: while the desktop
+   * editor is docked the wall loses columns, but cards keep their size and
+   * just glide aside (no card suddenly doubling in size under the morph).
+   */
+  fixedColumnWidth?: number;
 }
 
 export interface Placement {
@@ -40,6 +46,11 @@ export function columnGeometry(opts: LayoutOptions): { columns: number; columnWi
   if (opts.mode === 'list') {
     const w = Math.min(opts.width, opts.listMaxWidth);
     return { columns: 1, columnWidth: w, offsetX: Math.round((opts.width - w) / 2) };
+  }
+  if (opts.fixedColumnWidth) {
+    const cw = Math.min(opts.fixedColumnWidth, opts.width);
+    const n = Math.floor((opts.width + opts.gap) / (cw + opts.gap));
+    return { columns: Math.max(1, Math.min(opts.maxColumns, n)), columnWidth: cw, offsetX: 0 };
   }
   const fit = Math.floor((opts.width + opts.gap) / (opts.minColumnWidth + opts.gap));
   const columns = Math.max(1, Math.min(opts.maxColumns, fit));
