@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNote, type RichDoc } from './note';
+import { cardAspect, fitWithin } from './media';
 import { displayTitle, markedPassages, matchesType, toggleTask } from './content';
 import { selectSection } from '@/features/notes/selectors';
 import { stackItems } from '@/features/board/stacks';
@@ -95,5 +96,19 @@ describe('muro con notas existentes y contenido mixto', () => {
     expect(collapsed[0]?.note.id).toBe('a');
     expect(stackItems([a, b], new Set(['trip']), true)).toHaveLength(3);
     expect(stackItems([a], new Set(), true)[0]?.id).toBe('a');
+  });
+});
+
+describe('tamaño de las fotos', () => {
+  it('reduce sin deformar y nunca amplía', () => {
+    expect(fitWithin(4032, 3024, 1600)).toEqual({ width: 1600, height: 1200 });
+    expect(fitWithin(3024, 4032, 1600)).toEqual({ width: 1200, height: 1600 });
+    expect(fitWithin(800, 600, 1600)).toEqual({ width: 800, height: 600 });
+    expect(fitWithin(0, 0, 1600)).toEqual({ width: 1, height: 1 });
+  });
+  it('en la tarjeta, una foto vertical nunca la convierte en un póster', () => {
+    expect(cardAspect(1170, 2532)).toBe(1);
+    expect(cardAspect(4000, 1000)).toBe(2);
+    expect(cardAspect(1600, 1200)).toBeCloseTo(4 / 3);
   });
 });

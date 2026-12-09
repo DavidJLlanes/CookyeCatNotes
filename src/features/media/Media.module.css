@@ -38,6 +38,23 @@
 .captureMenu button {
   min-height: 46px;
 }
+.captureMenu button[data-danger],
+.mediaTools button[data-danger] {
+  color: var(--danger);
+}
+.captureMenu button:disabled {
+  opacity: 0.5;
+}
+.mediaTools button[data-primary] {
+  background: var(--brand-2);
+  color: #fff;
+}
+.mediaTools[data-ink] {
+  padding-top: 10px;
+}
+.mediaTools[data-ink] > span {
+  color: var(--text-2);
+}
 .captureMenu p {
   color: var(--text-2);
 }
@@ -46,10 +63,42 @@
   min-width: 0;
 }
 .image {
+  --max-h: min(62vh, 560px);
   position: relative;
-  width: 100%;
+  /* The box is exactly the photo's shape, so drawings land where the finger is. */
+  width: min(100%, calc(var(--max-h) * var(--ratio, 1)));
+  aspect-ratio: var(--ratio, 1);
+  margin-inline: auto;
   overflow: hidden;
-  background: var(--surface-2);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--text) 6%, transparent);
+  -webkit-tap-highlight-color: transparent;
+}
+.image[role='button'] {
+  cursor: zoom-in;
+}
+.image[data-editable][role='button'] {
+  cursor: pointer;
+}
+.image:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.photoBadge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(20 16 14 / 0.42);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.18) inset;
+  pointer-events: none;
 }
 .image img,
 .image svg {
@@ -62,16 +111,158 @@
 .image svg {
   pointer-events: none;
 }
+/* Full photo over its thumbnail: a soft fade, never a blink. */
+.image img.full {
+  opacity: 0;
+  transition: opacity 0.22s var(--ease-out);
+}
+.image img.full[data-loaded] {
+  opacity: 1;
+}
 .image svg[data-inking] {
   touch-action: none;
   pointer-events: auto;
   cursor: crosshair;
 }
-.image small {
+.placeholder {
   position: absolute;
   inset: 0;
   display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  color: var(--text-3);
+  background: linear-gradient(
+    110deg,
+    color-mix(in oklab, var(--text) 5%, transparent) 30%,
+    color-mix(in oklab, var(--text) 10%, transparent) 50%,
+    color-mix(in oklab, var(--text) 5%, transparent) 70%
+  );
+  background-size: 220% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+.placeholder small {
+  font-size: 0.74rem;
+  padding: 0 10px;
+  text-align: center;
+}
+.placeholder[data-missing] {
+  animation: none;
+  background: color-mix(in oklab, var(--text) 6%, transparent);
+}
+.placeholder[data-busy] {
+  color: #fff;
+  background: rgb(20 16 14 / 0.45);
+  animation: none;
+}
+@keyframes shimmer {
+  to {
+    background-position: -120% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .placeholder {
+    animation: none;
+  }
+}
+
+/* ---- Photo on a wall card ---------------------------------------------- */
+.thumb {
+  margin: 0;
+  min-width: 0;
+}
+.thumbFrame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--text) 6%, transparent);
+}
+.thumbFrame img,
+.thumbFrame svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.thumb figcaption {
+  font-size: 0.8rem;
+  color: var(--text-2);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.more {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgb(20 16 14 / 0.5);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* ---- Full-screen photo -------------------------------------------------- */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
   place-items: center;
+  align-content: center;
+  gap: 12px;
+  padding: max(56px, env(safe-area-inset-top)) 12px max(24px, env(safe-area-inset-bottom));
+  background: rgb(10 8 7 / 0.94);
+  touch-action: pinch-zoom;
+}
+.lightboxFrame {
+  position: relative;
+  width: min(100%, calc((100dvh - 140px) * var(--ratio, 1)));
+  aspect-ratio: var(--ratio, 1);
+}
+.lightboxFrame img,
+.lightboxFrame svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.lightboxCaption {
+  margin: 0;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 0.9rem;
+  text-align: center;
+}
+.lightboxClose {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(255 255 255 / 0.14);
+}
+.caption {
+  border: 0;
+  background: transparent;
+  outline: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  font: inherit;
+}
+.caption:focus {
+  border-bottom-color: color-mix(in oklab, var(--text) 16%, transparent);
 }
 .figure figcaption,
 .caption {

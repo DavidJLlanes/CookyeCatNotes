@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'motion/react';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { feedback } from '@/features/sound/feedback';
+import { useUi } from '@/features/shell/uiStore';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { BoardCell } from './BoardCell';
 import type { SwipeActions } from './swipe';
@@ -63,8 +64,12 @@ export function Board<T extends { id: string }>({
   const [drag, setDrag] = useState<{ key: string; group: string; order: string[]; merge: string | null } | null>(null);
   const pendingRef = useRef<{ target: string; kind: 'merge' | 'reorder'; timer: number } | null>(null);
 
+  // Desktop editor docked on the right: hold the column width it had before.
+  const docked = useUi((st) => !!st.editor) && !mobile && mode !== 'list';
+  const stableColumn = useRef(0);
   const options: LayoutOptions = useMemo(
     () => ({
+      fixedColumnWidth: docked && stableColumn.current ? stableColumn.current : undefined,
       width,
       mode,
       gap: mobile ? 12 : 20,
@@ -74,9 +79,10 @@ export function Board<T extends { id: string }>({
       maxColumns: mobile ? (mode === 'grid' ? 3 : 2) : 5,
       listMaxWidth: 640,
     }),
-    [width, mode, mobile],
+    [width, mode, mobile, docked],
   );
   const { columnWidth } = columnGeometry(options);
+  if (!docked && width) stableColumn.current = columnWidth;
 
   // Container width drives the column count.
   useLayoutEffect(() => {

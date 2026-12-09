@@ -2,7 +2,8 @@ import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { Label, Note } from '@/core/note';
 import { displayTitle, firstLine, toggleTask } from '@/core/content';
 import { docToText, editedAt } from '@/core/note';
-import { MediaView } from '@/features/media/MediaView';
+import { MediaView, PhotoThumb } from '@/features/media/MediaView';
+import type { Photo } from '@/core/media';
 import { useNotes } from './notesStore';
 import { isReminderPending } from '@/core/reminder';
 import type { LayoutMode } from '@/features/board/layout';
@@ -35,6 +36,8 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
   const trashed = note.trashedAt !== null;
   const hasBody = Boolean(note.text) || Boolean(note.doc.content?.some((n) => n.type === 'taskList'));
   const unlocked = useUnlocked();
+  const photos = note.media?.filter((m): m is Photo => m.kind === 'photo') ?? [];
+  const audios = note.media?.filter((m) => m.kind === 'audio') ?? [];
   const hidden = Boolean(note.locked) && !unlocked;
   const overflow = useOverflow(hasBody && !hidden);
 
@@ -58,11 +61,22 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
       className={styles.card}
       data-mode={mode}
       data-phrase={phrase || undefined}
+      data-bare-photo={
+        (!hidden &&
+          photos.length > 0 &&
+          !title &&
+          !hasBody &&
+          !audios.length &&
+          !reminder &&
+          !noteLabels.length &&
+          !showTime) ||
+        undefined
+      }
       data-color={note.color}
       style={{ ['--note-bg' as string]: `var(--note-${note.color})` }}
     >
-      {!hidden &&
-        note.media?.map((media) => <MediaView key={media.id} noteId={note.id} media={media} query={highlight} />)}
+      {!hidden && photos[0] && <PhotoThumb photo={photos[0]} more={photos.length - 1} fixed={mode === 'grid'} />}
+      {!hidden && audios.map((media) => <MediaView key={media.id} noteId={note.id} media={media} query={highlight} />)}
       {title && (
         <h3 className={styles.title}>
           <Highlight text={title} query={highlight} />

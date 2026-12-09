@@ -13,6 +13,7 @@ import { sectionMeta } from '@/features/shell/navigation';
 import { rectOf, useUi } from '@/features/shell/uiStore';
 import { useUnlocked, usePrivacy } from '@/features/privacy/privacyStore';
 import { ExportDialog } from '@/features/share/ExportDialog';
+import { pruneThumbs } from '@/features/media/thumbs';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Controls';
 import { Icon } from '@/ui/icons/Icon';
@@ -70,6 +71,15 @@ export function NotesView() {
     setSelecting(false);
     setLabelId('');
   }, [key]);
+  // Once per launch, when idle: drop wall thumbnails of photos that are gone.
+  useEffect(() => {
+    if (!hydrated) return;
+    const timer = window.setTimeout(() => {
+      const keep = new Set(Object.values(useNotes.getState().notes).flatMap((n) => n.media?.map((m) => m.id) ?? []));
+      void pruneThumbs(keep);
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [hydrated]);
   const composingId = useUi((s) => (s.editor?.isNew ? s.editor.noteId : null));
   const { pinned, others } = useMemo(() => {
     // A brand-new note stays off the wall until it has something in it, so
