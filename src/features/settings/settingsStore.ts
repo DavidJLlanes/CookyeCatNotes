@@ -18,6 +18,8 @@ interface SettingsState {
   tilt: boolean;
   /** The welcome tour has been seen. */
   onboarded: boolean;
+  /** Minutes away from the app before the password is asked again (0 = every time). */
+  lockAfterMin: number;
 }
 
 interface SettingsActions {
@@ -36,6 +38,7 @@ export const useSettings = create<SettingsState & SettingsActions>()(
       name: '',
       tilt: true,
       onboarded: false,
+      lockAfterMin: 5,
       set: (key, value) => set({ [key]: value } as Partial<SettingsState>),
     }),
     { name: 'ccn.settings', version: 1 },

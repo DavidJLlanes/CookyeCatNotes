@@ -141,6 +141,16 @@ export function SettingsDialog() {
             </Button>
           )}
         </Row>
+        {lockOn && (
+          <Row icon="clock" tone="violet" label={t.lock.lockAfter}>
+            <Segmented
+              label={t.lock.lockAfter}
+              value={String(s.lockAfterMin) as keyof typeof t.lock.lockAfterOptions}
+              onChange={(v) => s.set('lockAfterMin', Number(v))}
+              options={(['0', '1', '5', '15', '60'] as const).map((v) => ({ value: v, label: t.lock.lockAfterOptions[v] }))}
+            />
+          </Row>
+        )}
       </section>
 
       <section className={styles.group}>

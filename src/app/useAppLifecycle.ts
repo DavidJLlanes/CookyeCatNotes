@@ -39,6 +39,8 @@ export function useAppLifecycle(): void {
     const stopPush = startPushSync();
     const stopSync = startSyncEngine(syncAdapter);
     const stopTilt = startDeviceTilt();
+    // Ask the browser not to evict notes under storage pressure.
+    void navigator.storage?.persist?.().catch(() => false);
 
     // Deep link once data is loaded.
     const params = new URLSearchParams(window.location.search);

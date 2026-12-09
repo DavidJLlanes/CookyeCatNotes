@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useSettings } from '@/features/settings/settingsStore';
 import { passwordState } from './password';
 
 /**
@@ -9,8 +10,27 @@ import { passwordState } from './password';
  */
 export type LockMode = 'locked' | 'setup' | 'change' | 'remove' | 'open';
 
-/** Coming back after this long away asks for the password again. */
-const RELOCK_AFTER_MS = 60_000;
+/**
+ * Last moment the app was unlocked and in use, per tab (sessionStorage), so a
+ * reload or a quick trip to another app doesn't ask for the password again.
+ */
+const ACTIVE_KEY = 'ccn.activeAt';
+const relockMs = (): number => useSettings.getState().lockAfterMin * 60_000;
+function markActive(): void {
+  try {
+    sessionStorage.setItem(ACTIVE_KEY, String(Date.now()));
+  } catch {
+    /* storage blocked */
+  }
+}
+function recentlyActive(): boolean {
+  try {
+    const at = Number(sessionStorage.getItem(ACTIVE_KEY) ?? 0);
+    return relockMs() > 0 && Date.now() - at < relockMs();
+  } catch {
+    return false;
+  }
+}
 
 interface LockState {
   mode: LockMode;
@@ -21,21 +41,29 @@ interface LockState {
 
 const initial = (): LockMode => {
   const s = passwordState();
-  return s === 'on' ? 'locked' : s === 'unset' ? 'setup' : 'open';
+  if (s === 'on') return recentlyActive() ? 'open' : 'locked';
+  return s === 'unset' ? 'setup' : 'open';
 };
 
 export const useLock = create<LockState>()((set) => ({
   mode: initial(),
   cancellable: false,
-  go: (mode, cancellable = false) => set({ mode, cancellable }),
+  go: (mode, cancellable = false) => {
+    if (mode === 'open') markActive();
+    else if (mode === 'locked') sessionStorage.removeItem(ACTIVE_KEY);
+    set({ mode, cancellable });
+  },
 }));
 
-let hiddenAt = 0;
 if (typeof document !== 'undefined') {
+  const onLeave = (): void => {
+    if (useLock.getState().mode === 'open') markActive();
+  };
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') hiddenAt = Date.now();
-    else if (hiddenAt && Date.now() - hiddenAt > RELOCK_AFTER_MS && passwordState() === 'on') {
+    if (document.visibilityState === 'hidden') return onLeave();
+    if (useLock.getState().mode === 'open' && passwordState() === 'on' && !recentlyActive()) {
       useLock.getState().go('locked');
     }
   });
+  window.addEventListener('pagehide', onLeave);
 }

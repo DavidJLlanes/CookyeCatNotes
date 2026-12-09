@@ -248,6 +248,8 @@ export const es = {
     change: 'Cambiar',
     enable: 'Activar',
     saved: 'Contraseña guardada 🔒',
+    lockAfter: 'Pedirla tras salir',
+    lockAfterOptions: { '0': 'Siempre', '1': '1 min', '5': '5 min', '15': '15 min', '60': '1 h' },
     removed: 'Contraseña desactivada',
   },
   theme: { toLight: 'Cambiar a modo claro', toDark: 'Cambiar a modo oscuro' },
