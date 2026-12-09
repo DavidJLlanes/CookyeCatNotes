@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Punto de entrada estable del despliegue automático. setup-autodeploy.sh lo
+# instala en /usr/local/sbin/cookyecat-update y solo se ejecuta como root.
+#
+#   sudo cookyecat-update            # última versión publicada
+#   sudo cookyecat-update v1.6.1     # versión concreta
+#
+# GitHub Actions lo llama por SSH con una clave que solo puede ejecutar esto.
+# Descarga la versión pedida en /opt/cookyecatnotes y ejecuta el
+# scripts/vps/update.sh de ESA versión, así los cambios futuros del proceso
+# llegan solos sin volver a tocar el servidor.
+set -euo pipefail
+
+REPO="DavidJLlanes/CookyeCatNotes"
+APP_DIR="/opt/cookyecatnotes"
+TAG="${1:-latest}"
+
+[ "$(id -u)" -eq 0 ] || { echo "✗ Ejecútalo con sudo" >&2; exit 1; }
+
+if [ "$TAG" = "latest" ] || [ -z "$TAG" ]; then
+  TAG="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest")"
+  TAG="${TAG##*/}"
+fi
+if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "✗ Versión no válida: '$TAG' (se espera vX.Y.Z)" >&2
+  exit 2
+fi
+
+# Un despliegue cada vez.
+exec 9>/run/cookyecat-update.lock
+flock -w 900 9 || { echo "✗ Otro despliegue sigue en marcha" >&2; exit 1; }
+
+if [ ! -d "$APP_DIR/.git" ]; then
+  echo "→ Descargando el código en $APP_DIR"
+  git clone -q --depth 1 --branch "$TAG" "https://github.com/$REPO.git" "$APP_DIR"
+else
+  echo "→ Descargando $TAG"
+  git -C "$APP_DIR" fetch -q --force --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
+fi
+
+SCRIPT="$(mktemp)"
+trap 'rm -f "$SCRIPT"' EXIT
+git -C "$APP_DIR" show "$TAG:scripts/vps/update.sh" > "$SCRIPT"
+bash "$SCRIPT" "$TAG"

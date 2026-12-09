@@ -79,15 +79,29 @@ npm run icons      # regenera los iconos PNG desde src/ui/brand/cookie-cat.svg
 
 Cada versión se publica como release de GitHub con la web ya compilada (`cookyecatnotes-dist.tar.gz`). Para publicar una nueva, sube la versión en `package.json` y haz push a `main`: el workflow compila, prueba y crea la release `vX.Y.Z` automáticamente.
 
-En el servidor, para instalar o actualizar a la última versión:
+### Automático (recomendado)
+
+Con el despliegue automático configurado, cada release nueva se instala sola en el VPS: GitHub Actions entra por SSH y ejecuta `/usr/local/sbin/cookyecat-update`, que actualiza primero el servidor de sincronización (solo si cambió `server/`, y vuelve atrás si no arranca) y después la web en `/var/www/djl.com.es/notas`. No hay ningún servicio nuevo en el VPS: la clave de GitHub solo puede ejecutar ese comando y nada más. Los móviles y navegadores con la app abierta detectan la versión nueva al volver a la app y la cargan solos.
+
+Configuración, una sola vez, en el VPS:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/setup-autodeploy.sh | sudo bash
+```
+
+El script crea el usuario `cookyecat-deploy` (sin contraseña), una regla de `sudo` limitada a ese comando y una clave SSH, e imprime los valores que hay que pegar en GitHub → Settings → Secrets and variables → Actions: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PORT`, `DEPLOY_HOST_KEY` y `DEPLOY_SSH_KEY`. Para probarlo sin subir versión: Actions → "CI & deploy" → "Run workflow".
+
+Las 5 copias más recientes de la web anterior quedan en `/var/backups/cookyecatnotes/`.
+
+### A mano
+
+En el servidor, para instalar o actualizar a la última versión (o `sudo cookyecat-update` si ya configuraste el automático):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/deploy.sh | sudo bash
 ```
 
-El script descarga la release, guarda una copia de la versión anterior junto a la carpeta (`notas.backup-FECHA`) e instala en `/var/www/djl.com.es/notas`. Admite `VERSION=v1.0.0` para fijar una versión, `TARGET=` para otra ruta y `OWNER=www-data:www-data` para el propietario.
-
-Opcional: si en el futuro quieres despliegue automático, añade los secretos `DEPLOY_HOST`, `DEPLOY_USER` y `DEPLOY_SSH_KEY` y el workflow subirá `dist/` por rsync en cada push a `main`.
+El script descarga la release, guarda una copia de la versión anterior junto a la carpeta (`notas.backup-FECHA`) e instala en `/var/www/djl.com.es/notas`. Admite `VERSION=v1.0.0` para fijar una versión, `TARGET=` para otra ruta y `OWNER=www-data:www-data` para el propietario. No actualiza el servidor de sincronización.
 
 Servidor:
 
