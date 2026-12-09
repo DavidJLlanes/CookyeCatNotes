@@ -6,6 +6,10 @@
 # Uso (en el VPS):
 #   curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/nginx-route.sh | sudo bash
 # Variables opcionales: DOMAIN=djl.com.es PORT=8787
+# Deshacer:  curl -fsSL …/nginx-route.sh | sudo bash -s -- --undo
+#
+# Solo añade la ruta /notas-api/ (una línea include en el server { } HTTPS de
+# djl.com.es). No cambia /notas ni ninguna otra carpeta o app del dominio.
 #
 # Se puede ejecutar las veces que haga falta: si ya está, no cambia nada.
 # Hace copia de cada archivo que toca y, si `nginx -t` falla, lo deja como estaba.
@@ -20,6 +24,16 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP_DIR="/var/backups/cookyecatnotes/nginx-$STAMP"
 
 [ "$(id -u)" -eq 0 ] || { echo "✗ Ejecútalo con sudo" >&2; exit 1; }
+
+if [ "${1:-}" = "--undo" ]; then
+  # Quita solo lo que añadió este script.
+  mapfile -t FILES < <(grep -Rl "cookyecat-notas-api.conf" "$NGINX_DIR/sites-enabled" "$NGINX_DIR/conf.d" 2>/dev/null | xargs -r -n1 readlink -f | sort -u)
+  for f in "${FILES[@]}"; do sed -i '/cookyecat-notas-api\.conf/d' "$f"; echo "→ Quitado de $f"; done
+  rm -f "$SNIPPET"
+  nginx -t && { systemctl reload nginx 2>/dev/null || nginx -s reload; }
+  echo "✓ Deshecho"
+  exit 0
+fi
 command -v nginx >/dev/null || { echo "✗ nginx no está instalado (con Apache, mira server/README.md)" >&2; exit 1; }
 
 mkdir -p "$(dirname "$SNIPPET")"
@@ -53,22 +67,41 @@ for f in "${FILES[@]}"; do
     echo "✓ $f ya lo incluye"
     continue
   fi
-  if grep -qE "location[[:space:]]+[~^=[:space:]]*/notas-api" "$f"; then
-    echo "! $f ya tiene un location /notas-api propio: lo sustituyo por el bloque nuevo."
-  fi
   mkdir -p "$BACKUP_DIR"
   BAK="$BACKUP_DIR/$(echo "$f" | tr / _)"
   cp -a "$f" "$BAK"
   echo "  copia de $f en $BAK"
-  # Quita un location /notas-api antiguo (suele ser incompleto) y mete el include
-  # justo después de cada server_name del dominio.
+  # Solo se toca el server { } HTTPS de este dominio: se añade UNA línea
+  # (include del bloque de /notas-api/) y, si existía, se quita un location
+  # /notas-api antiguo. El resto del archivo (otras apps, /notas, etc.) queda igual.
   awk -v dom="$DOMAIN_RE" -v inc="    include $SNIPPET;" '
-    skip > 0 { depth += gsub(/\{/, "{"); depth -= gsub(/\}/, "}"); if (depth <= 0) skip = 0; next }
-    /^[[:space:]]*location[[:space:]]+[~^=[:space:]]*\/notas-api/ {
-      skip = 1; depth = gsub(/\{/, "{") - gsub(/\}/, "}"); if (depth <= 0 && /\}/) skip = 0; next
+    function count(str, ch,   n) { n = gsub(ch, "", str); return n }
+    function flush(   i, target, skip, d, line) {
+      target = 0
+      for (i = 1; i <= n; i++) if (buf[i] ~ "^[[:space:]]*server_name[^;]*(^|[[:space:].])" dom "([[:space:];]|$)") target++
+      ssl = 0
+      for (i = 1; i <= n; i++) if (buf[i] ~ /^[[:space:]]*listen[^;]*(443|ssl)/) ssl = 1
+      if (!(target && ssl)) { for (i = 1; i <= n; i++) print buf[i]; n = 0; return }
+      skip = 0
+      for (i = 1; i <= n; i++) {
+        line = buf[i]
+        if (skip) { d += count(line, "{") - count(line, "}"); if (d <= 0) skip = 0; continue }
+        if (line ~ /^[[:space:]]*location[[:space:]]+[~^=[:space:]]*\/notas-api/) {
+          d = count(line, "{") - count(line, "}"); skip = (d > 0); continue
+        }
+        print line
+        if (line ~ "^[[:space:]]*server_name[^;]*(^|[[:space:].])" dom "([[:space:];]|$)") print inc
+      }
+      n = 0
     }
-    { print }
-    $0 ~ "^[[:space:]]*server_name[^;]*(^|[[:space:].])" dom "([[:space:];]|$)" { print inc }
+    {
+      if (!inside && $0 ~ /^[[:space:]]*server[[:space:]]*\{/) { inside = 1; depth = 0; n = 0 }
+      if (!inside) { print; next }
+      buf[++n] = $0
+      depth += count($0, "{") - count($0, "}")
+      if (depth <= 0) { inside = 0; flush() }
+    }
+    END { if (inside) flush() }
   ' "$BAK" > "$f.cookyecat-tmp" || { rm -f "$f.cookyecat-tmp"; echo "✗ No pude editar $f; no lo he tocado." >&2; exit 1; }
   cat "$f.cookyecat-tmp" > "$f" && rm -f "$f.cookyecat-tmp"  # conserva dueño y permisos
   CHANGED+=("$f")
@@ -87,7 +120,8 @@ echo "✓ nginx recargado"
 sleep 1
 OUT="$(curl -fsSk --noproxy '*' --max-time 10 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/notas-api/auth" 2>&1 || true)"
 case "$OUT" in
-  *configured*) echo "✓ https://$DOMAIN/notas-api/auth responde: $OUT" ;;
+  *configured*) echo "✓ https://$DOMAIN/notas-api/auth responde: $OUT"
+     echo "  Para deshacerlo: curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/nginx-route.sh | sudo bash -s -- --undo" ;;
   *) echo "! Comprobación: $OUT"
      echo "  ¿Está el servicio en marcha?  systemctl status cookyecat-push --no-pager" ;;
 esac
