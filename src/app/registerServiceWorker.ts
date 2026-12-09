@@ -7,6 +7,11 @@ export function registerServiceWorker(): void {
   const update = registerSW({
     immediate: true,
     onNeedRefresh() {
+      // Nothing being edited: switch to the new version straight away.
+      if (!useUi.getState().editor) {
+        void update(true);
+        return;
+      }
       useUi.getState().toast(t.toast.updateReady, { label: t.toast.reload, run: () => void update(true) });
     },
   });

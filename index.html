@@ -10,6 +10,8 @@
     <meta name="description" content="Tus notas, listas y recordatorios con un diseño delicioso." />
     <meta name="theme-color" content="#F6F2EC" />
     <meta name="color-scheme" content="light dark" />
+    <!-- The app has its own dark mode: ask "dark mode" browser extensions (Dark Reader, Noir…) not to repaint it. -->
+    <meta name="darkreader-lock" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -27,6 +29,7 @@
           var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.dataset.theme = dark ? 'dark' : 'light';
           if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#121113');
+          document.querySelector('meta[name="color-scheme"]').setAttribute('content', dark ? 'dark' : 'light');
         } catch (e) {}
       })();
     </script>
