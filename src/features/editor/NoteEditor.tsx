@@ -260,22 +260,6 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     window.addEventListener('pointercancel', up);
   };
 
-  if (!note || !editor) return null;
-
-  const toggleFormat = (): void => {
-    feedback('toggle');
-    setShowFormat((v) => {
-      localStorage.setItem('ccn.formatbar', v ? '0' : '1');
-      return !v;
-    });
-  };
-
-  const setReminder = (reminder: Reminder | null): void => {
-    store.update(noteId, { reminder });
-    setPanel(null);
-    if (reminder) useUi.getState().toast(reminderSetMessage(reminder.at));
-  };
-
   // Focus mode: while you type, everything but the words steps back.
   const [focusMode, setFocusMode] = useState(false);
   const moveFrom = useRef<{ x: number; y: number } | null>(null);
@@ -291,6 +275,22 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     if (!focusMode || e.pointerType !== 'mouse') return;
     moveFrom.current ??= { x: e.clientX, y: e.clientY };
     if (Math.hypot(e.clientX - moveFrom.current.x, e.clientY - moveFrom.current.y) > 24) setFocusMode(false);
+  };
+
+  if (!note || !editor) return null;
+
+  const toggleFormat = (): void => {
+    feedback('toggle');
+    setShowFormat((v) => {
+      localStorage.setItem('ccn.formatbar', v ? '0' : '1');
+      return !v;
+    });
+  };
+
+  const setReminder = (reminder: Reminder | null): void => {
+    store.update(noteId, { reminder });
+    setPanel(null);
+    if (reminder) useUi.getState().toast(reminderSetMessage(reminder.at));
   };
 
   const afterLeave = (fn: () => void) => () => {
