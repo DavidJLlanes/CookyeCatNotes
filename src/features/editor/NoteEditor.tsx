@@ -81,6 +81,11 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const sy = useMotionValue(1);
   const contentOpacity = useMotionValue(origin ? 0 : 1);
   const scrim = useMotionValue(0);
+  const fade = useMotionValue(1);
+  /** Set the moment closing starts: the board below is usable right away. */
+  const [leaving, setLeaving] = useState(false);
+  /** Our own history.back() after closing; its popstate must be ignored. */
+  const ignorePop = useRef(false);
 
   const editor = useEditor({
     extensions: createExtensions(t.note.bodyPlaceholder),
@@ -121,6 +126,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const finishClose = useCallback(async () => {
     if (closing.current) return;
     closing.current = true;
+    setLeaving(true);
     editor?.commands.blur();
     const current = useNotes.getState().notes[noteId];
     const discard = current && isNoteEmpty(current);
@@ -133,8 +139,10 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
 
     const el = panelRef.current;
     const target = discard ? null : cardRect(noteId);
-    void animate(scrim, 0, { duration: 0.25 });
-    void animate(contentOpacity, 0, { duration: 0.12 });
+    // A quick, deterministic exit (iOS-like curve) instead of waiting for a spring to settle.
+    const exit = { duration: 0.28, ease: [0.32, 0.72, 0, 1] } as const;
+    void animate(scrim, 0, { duration: 0.22 });
+    void animate(contentOpacity, 0, { duration: 0.1 });
     if (el && target) {
       const r = el.getBoundingClientRect();
       const cur = { x: x.get(), y: y.get() };
@@ -144,13 +152,13 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       const baseW = r.width / sx.get();
       const baseH = r.height / sy.get();
       await Promise.all([
-        animate(x, target.x - baseLeft, spring.smooth),
-        animate(y, target.y - baseTop, spring.smooth),
-        animate(sx, target.width / baseW, spring.smooth),
-        animate(sy, target.height / baseH, spring.smooth),
+        animate(x, target.x - baseLeft, exit),
+        animate(y, target.y - baseTop, exit),
+        animate(sx, target.width / baseW, exit),
+        animate(sy, target.height / baseH, exit),
       ]);
     } else {
-      await Promise.all([animate(sx, 0.9, spring.snappy), animate(sy, 0.9, spring.snappy), animate(scrim, 0, { duration: 0.2 })]);
+      await Promise.all([animate(sx, 0.92, exit), animate(sy, 0.92, exit), animate(fade, 0, { duration: 0.2 })]);
     }
     useUi.getState().closeEditor();
   }, [editor, isNew, noteId, contentOpacity, scrim, sx, sy, x, y]);
@@ -162,14 +170,25 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     if ((history.state as { ccnEditor?: string } | null)?.ccnEditor !== noteId) {
       history.pushState({ ccnEditor: noteId }, '');
     }
-    const onPop = (): void => void finishCloseRef.current();
+    const onPop = (): void => {
+      if (ignorePop.current) {
+        ignorePop.current = false;
+        return;
+      }
+      void finishCloseRef.current();
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [noteId]);
 
+  // Close instantly; tidy the history entry afterwards (history.back() can take
+  // a few hundred ms on iOS, so we never wait for it).
   const close = useCallback(() => {
-    if ((history.state as { ccnEditor?: string } | null)?.ccnEditor === noteId) history.back();
-    else void finishClose();
+    void finishClose();
+    if ((history.state as { ccnEditor?: string } | null)?.ccnEditor === noteId) {
+      ignorePop.current = true;
+      history.back();
+    }
   }, [noteId, finishClose]);
 
   useEffect(() => {
@@ -313,7 +332,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       onPointerDownCapture={(e) => {
         if (!(e.target as HTMLElement).closest('.ProseMirror, textarea')) setFocusMode(false);
       }}
-      style={{ ['--note-bg' as string]: `var(--note-${note.color})` }}
+      style={{ ['--note-bg' as string]: `var(--note-${note.color})`, pointerEvents: leaving ? 'none' : undefined }}
     >
       <motion.div className={styles.scrim} style={{ opacity: scrim }} onClick={close} />
       <motion.div
@@ -328,6 +347,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           y,
           scaleX: sx,
           scaleY: sy,
+          opacity: fade,
           ['--note-bg' as string]: `var(--note-${note.color})`,
           ['--kb' as string]: `${keyboard}px`,
         }}
