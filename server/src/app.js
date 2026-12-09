@@ -11,9 +11,11 @@ import { SPACE_RE } from './sync.js';
  *   POST {base}/sync/:space         → { items[] } → { seq }
  *   GET  {base}/auth                → { configured, salt? }
  *   POST {base}/auth/{setup|login|change|vault|remove}  (see auth.js)
+ *   POST {base}/update { authKey } → 202   (asks the VPS to install the latest
+ *        release; needs the app password, see requestUpdate in index.js)
  * `send(subscription, payload)` is injected so tests don't hit push services.
  */
-export function createApp({ config, store, sync, auth, publicKey, send, now = () => Date.now() }) {
+export function createApp({ config, store, sync, auth, publicKey, send, requestUpdate, now = () => Date.now() }) {
   const json = (res, status, body) => {
     res.writeHead(status, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(body));
@@ -83,6 +85,12 @@ export function createApp({ config, store, sync, auth, publicKey, send, now = ()
         else if (action === 'vault') await auth.setVault(body);
         else await auth.remove(body);
         return json(res, 200, { ok: true });
+      }
+      if (auth && requestUpdate && path === '/update' && req.method === 'POST') {
+        const body = JSON.parse(await readBody(req)) ?? {};
+        await auth.verify(body.authKey);
+        await requestUpdate();
+        return json(res, 202, { ok: true });
       }
       const syncMatch = /^\/sync\/([^/]+)$/.exec(path);
       if (syncMatch && sync) {

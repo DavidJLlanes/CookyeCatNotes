@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Actualizador de CookyeCat Notes (web + servidor de sincronización).
+# install-autoupdate.sh lo instala en /usr/local/sbin/cookyecat-update; se
+# ejecuta con --auto solo cuando la app lo pide (ver cookyecat-update.path).
+#
+#   sudo cookyecat-update            # instala la última versión publicada
+#   sudo cookyecat-update v1.6.2     # instala una versión concreta
+#   cookyecat-update --auto          # (systemd) solo actúa si hay versión nueva
+#
+# Descarga la versión en /opt/cookyecatnotes y ejecuta el scripts/vps/update.sh
+# de ESA versión, así las mejoras futuras del proceso llegan solas.
+set -euo pipefail
+
+REPO="DavidJLlanes/CookyeCatNotes"
+APP_DIR="/opt/cookyecatnotes"
+STATE_DIR="/var/lib/cookyecatnotes"
+LOG="/var/log/cookyecat-update.log"
+
+AUTO=false
+TAG="latest"
+case "${1:-}" in
+  --auto) AUTO=true ;;
+  "") ;;
+  *) TAG="$1" ;;
+esac
+
+[ "$(id -u)" -eq 0 ] || { echo "✗ Ejecútalo con sudo" >&2; exit 1; }
+mkdir -p "$STATE_DIR"
+
+# Un despliegue cada vez; en automático, si ya hay uno en marcha, no espera.
+exec 9>/run/cookyecat-update.lock
+if $AUTO; then flock -n 9 || exit 0; else flock -w 900 9 || { echo "✗ Otro despliegue sigue en marcha" >&2; exit 1; }; fi
+
+if [ "$TAG" = "latest" ]; then
+  # github.com/…/releases/latest redirige a …/releases/tag/vX.Y.Z (no gasta cuota de la API).
+  TAG="$(curl -fsSLI --max-time 30 -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest")" || {
+    $AUTO && exit 0  # sin red: ya lo pedirá la app otra vez
+    echo "✗ No se pudo consultar GitHub" >&2; exit 1
+  }
+  TAG="${TAG##*/}"
+fi
+if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "✗ Versión no válida: '$TAG' (se espera vX.Y.Z)" >&2
+  exit 2
+fi
+
+if $AUTO; then
+  # Nada nuevo: silencio. Una versión que falla se reintenta 3 veces y luego
+  # solo a mano, para no reiniciar el servidor en bucle.
+  [ "$(cat "$STATE_DIR/installed" 2>/dev/null)" = "$TAG" ] && exit 0
+  [ -f "$STATE_DIR/failed" ] && read -r FAILED_TAG FAILED_N < "$STATE_DIR/failed"
+  [ "${FAILED_TAG:-}" = "$TAG" ] && [ "${FAILED_N:-0}" -ge 3 ] && exit 0
+  # Todo lo que sigue queda en el registro (máx. ~1 MB).
+  [ -f "$LOG" ] && [ "$(stat -c %s "$LOG")" -gt 1000000 ] && tail -c 200000 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+  exec >>"$LOG" 2>&1
+  echo "=== $(date '+%F %T') · actualización automática a $TAG"
+fi
+
+# (Dentro de un "if", bash ignora set -e: cada paso comprueba su error.)
+run() {
+  if [ ! -d "$APP_DIR/.git" ]; then
+    echo "→ Descargando el código en $APP_DIR"
+    git clone -q --depth 1 --branch "$TAG" "https://github.com/$REPO.git" "$APP_DIR" || return 1
+  else
+    echo "→ Descargando $TAG"
+    git -C "$APP_DIR" fetch -q --force --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG" || return 1
+  fi
+  local script rc=0
+  script="$(mktemp)"
+  git -C "$APP_DIR" show "$TAG:scripts/vps/update.sh" > "$script" && bash "$script" "$TAG" || rc=1
+  rm -f "$script"
+  return $rc
+}
+
+if run; then
+  echo "$TAG" > "$STATE_DIR/installed"
+  rm -f "$STATE_DIR/failed"
+else
+  N=3  # a mano: no reintentar solo
+  $AUTO && { N=1; [ "${FAILED_TAG:-}" = "$TAG" ] && N=$(( ${FAILED_N:-0} + 1 )); }
+  echo "$TAG $N" > "$STATE_DIR/failed"
+  echo "✗ No se pudo instalar $TAG. Detalles arriba; para reintentar: sudo cookyecat-update" >&2
+  exit 1
+fi

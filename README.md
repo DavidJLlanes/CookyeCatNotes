@@ -79,15 +79,31 @@ npm run icons      # regenera los iconos PNG desde src/ui/brand/cookie-cat.svg
 
 Cada versión se publica como release de GitHub con la web ya compilada (`cookyecatnotes-dist.tar.gz`). Para publicar una nueva, sube la versión en `package.json` y haz push a `main`: el workflow compila, prueba y crea la release `vX.Y.Z` automáticamente.
 
-En el servidor, para instalar o actualizar a la última versión:
+### Automático (recomendado)
+
+Con la actualización automática activada, el VPS instala solo cada release nueva sin cron, sin sondeos y sin nada que configurar en GitHub. Al abrir la app (con la sesión de la contraseña), esta pide al servidor de sincronización `POST /notas-api/update`. Ese servicio no tiene permisos: solo toca `/var/lib/cookyecat-push/update-request`. Una unidad `.path` de systemd, dormida hasta que ese archivo cambia, ejecuta entonces una vez `/usr/local/sbin/cookyecat-update --auto`, que mira cuál es la última release y, solo si es nueva, actualiza primero el servidor de sincronización (solo si cambió `server/`, y vuelve atrás si no arranca) y después la web. La petición no lleva datos: lo máximo que se puede provocar es instalar la última versión oficial, y el servidor la acepta como mucho cada 10 minutos. Si una versión falla 3 veces deja de intentarlo hasta que lo lances a mano. Los navegadores con la app abierta cargan la web nueva solos al volver a la app.
+
+Activarlo, una sola vez, en el VPS (necesita el servidor de sincronización ya instalado):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/install-autoupdate.sh | sudo bash
+```
+
+- Registro: `sudo tail -n 40 /var/log/cookyecat-update.log`
+- Forzar ahora: `sudo cookyecat-update` (o `sudo cookyecat-update v1.6.2` para una versión concreta)
+- Desactivar: `sudo systemctl disable --now cookyecat-update.path`
+
+Las 5 copias más recientes de la web anterior quedan en `/var/backups/cookyecatnotes/`.
+
+### A mano
+
+En el servidor, para instalar o actualizar a la última versión (o `sudo cookyecat-update` si ya configuraste el automático):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/deploy.sh | sudo bash
 ```
 
-El script descarga la release, guarda una copia de la versión anterior junto a la carpeta (`notas.backup-FECHA`) e instala en `/var/www/djl.com.es/notas`. Admite `VERSION=v1.0.0` para fijar una versión, `TARGET=` para otra ruta y `OWNER=www-data:www-data` para el propietario.
-
-Opcional: si en el futuro quieres despliegue automático, añade los secretos `DEPLOY_HOST`, `DEPLOY_USER` y `DEPLOY_SSH_KEY` y el workflow subirá `dist/` por rsync en cada push a `main`.
+El script descarga la release, guarda una copia de la versión anterior junto a la carpeta (`notas.backup-FECHA`) e instala en `/var/www/djl.com.es/notas`. Admite `VERSION=v1.0.0` para fijar una versión, `TARGET=` para otra ruta y `OWNER=www-data:www-data` para el propietario. No actualiza el servidor de sincronización.
 
 Servidor:
 
