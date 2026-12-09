@@ -1,5 +1,12 @@
 import { resolve } from 'node:path';
 
+/**
+ * Repeating reminders ("every day at 9:00") are rolled forward with local
+ * calendar maths, so the server must think in David's time zone or they drift
+ * an hour at every DST change. Node reads TZ when it is first needed.
+ */
+process.env.TZ ||= 'Europe/Madrid';
+
 /** All settings come from environment variables (see ../README.md). */
 export const config = {
   port: Number(process.env.PORT ?? 8787),

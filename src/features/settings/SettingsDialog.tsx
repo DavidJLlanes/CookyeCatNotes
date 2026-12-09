@@ -1,6 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { repository, type BackupFile } from '@/data';
-import { notificationStatus, requestNotificationPermission } from '@/features/reminders/notifications';
+import { NotificationSettings } from '@/features/reminders/NotificationSettings';
 import { useUi } from '@/features/shell/uiStore';
 import { requestTiltPermission, tiltSupported } from '@/features/board/deviceTilt';
 import { lockEnabled, useLock } from '@/features/lock/lockStore';
@@ -27,7 +27,6 @@ export function SettingsDialog() {
   const open = useUi((s) => s.dialog === 'settings');
   const s = useSettings();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [perm, setPerm] = useState(() => notificationStatus());
   const close = (): void => useUi.getState().openDialog(null);
   const lockOn = open && lockEnabled();
 
@@ -111,15 +110,7 @@ export function SettingsDialog() {
 
       <section className={styles.group}>
         <h3>{t.settings.notifications}</h3>
-        <Row icon="bellPlus" tone="violet" label={perm === 'granted' ? t.settings.notificationsOn : t.settings.notificationsOff}>
-          {perm === 'default' && (
-            <Button variant="primary" onClick={() => void requestNotificationPermission().then(setPerm)}>
-              {t.settings.enable}
-            </Button>
-          )}
-        </Row>
-        {perm === 'ios-needs-install' && <p className={styles.hint}>{t.reminder.iosInstall}</p>}
-        {perm === 'denied' && <p className={styles.hint}>{t.reminder.permissionDenied}</p>}
+        {open && <NotificationSettings />}
       </section>
 
       <section className={styles.group}>
