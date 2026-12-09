@@ -204,6 +204,26 @@ function Drawer() {
           </motion.button>
         </motion.div>
         <NavList collapsed={false} animated />
+        <motion.div
+          className={styles.drawerFooter}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ ...spring.smooth, delay: 0.18 }}
+        >
+          <motion.button
+            type="button"
+            className={styles.item}
+            whileTap={{ scale: 0.96 }}
+            transition={spring.snappy}
+            onClick={() => {
+              feedback('tap');
+              useUi.getState().openDialog('settings');
+            }}
+          >
+            <Icon3D name="settings" tone="slate" size={34} />
+            <span className={styles.itemLabel}>{t.nav.settings}</span>
+          </motion.button>
+        </motion.div>
       </motion.aside>
     </div>,
     document.body,
