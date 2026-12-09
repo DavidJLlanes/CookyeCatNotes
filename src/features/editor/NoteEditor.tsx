@@ -194,6 +194,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       if (closing.current) return;
       closing.current = true;
       setLeaving(true);
+      // The island comes back now, together with the exit, not after it.
+      useUi.getState().editorLeaving(noteId);
       editor?.commands.blur();
       const current = useNotes.getState().notes[noteId];
       const discard = Boolean(current && current.trashedAt === null && isNoteEmpty(current));
