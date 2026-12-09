@@ -2,13 +2,13 @@ import { api, serverAuthAvailable, sessionKeys } from '@/features/lock/serverAut
 
 /**
  * Keeps the VPS up to date with no scheduled tasks on it: when the app is
- * opened (at most every 6 h per device) it asks the server, with the app
+ * opened (at most every 10 min per device) it asks the server, with the app
  * password, to install the latest release. The VPS does nothing unless asked
  * and only installs when there really is a newer version; the service worker
  * then brings the new web to this device on its next update check.
  */
 const KEY = 'ccn.updateAskedAt';
-const EVERY_MS = 6 * 60 * 60 * 1000;
+const EVERY_MS = 10 * 60 * 1000;
 
 async function ask(): Promise<void> {
   try {

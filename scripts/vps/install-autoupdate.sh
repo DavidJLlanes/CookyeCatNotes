@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Activa, UNA SOLA VEZ, la actualización automática de CookyeCat Notes.
 # Sin cron, sin sondeos y sin ningún proceso nuevo en marcha: la app, al
-# abrirla (como mucho cada 6 h), pide al servidor de sincronización que
+# abrirla (como mucho cada 10 min), pide al servidor de sincronización que
 # compruebe si hay versión nueva. Ese servicio no tiene permisos, así que solo
 # toca un archivo; systemd (que ya está ahí, dormido) lo ve y ejecuta una vez
 # cookyecat-update, que instala la release nueva si la hay (servidor + web,
@@ -61,7 +61,7 @@ echo "→ Instalando ya la última versión"
 
 cat <<OUT
 
-✓ Listo. Cuando abras la app (como mucho cada 6 h), el VPS instalará la versión
+✓ Listo. Cuando abras la app (como mucho cada 10 min), el VPS instalará la versión
   nueva si la hay. Mientras tanto no se ejecuta nada.
   Ver qué ha hecho:      sudo tail -n 40 /var/log/cookyecat-update.log
   Forzar ahora:          sudo cookyecat-update
