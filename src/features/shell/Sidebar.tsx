@@ -6,6 +6,7 @@ import { sectionKey, type Section } from '@/features/notes/selectors';
 import { useSettings } from '@/features/settings/settingsStore';
 import { feedback } from '@/features/sound/feedback';
 import { t } from '@/i18n';
+import { Icon } from '@/ui/icons/Icon';
 import { Icon3D } from '@/ui/icons/Icon3D';
 import { spring } from '@/ui/motion';
 import { useIsMobile } from '@/ui/useMediaQuery';
@@ -21,12 +22,13 @@ import styles from './Sidebar.module.css';
 export const drawerProgress = motionValue(0);
 
 /** Physically damped: settles in ~350 ms without wobble, 60 fps on transforms only. */
-const DRAWER_SPRING = { type: 'spring', stiffness: 380, damping: 38, mass: 0.9 } as const;
+const DRAWER_SPRING = { type: 'spring', stiffness: 420, damping: 40, mass: 0.9, restDelta: 0.5, restSpeed: 20 } as const;
 
 /** In the drawer, items cascade in from the left. */
 const cascade = {
-  hidden: { opacity: 0, x: -28, scale: 0.96 },
-  shown: (i: number) => ({ opacity: 1, x: 0, scale: 1, transition: { ...spring.bouncy, delay: 0.06 + i * 0.035 } }),
+  // Translate + opacity only: no re-raster of the 3D icons on any frame.
+  hidden: { opacity: 0, x: -24 },
+  shown: (i: number) => ({ opacity: 1, x: 0, transition: { ...spring.smooth, delay: 0.05 + i * 0.03 } }),
 };
 
 function NavItem({ section, label, collapsed, index = 0 }: { section: Section; label?: string; collapsed: boolean; index?: number }) {
@@ -120,21 +122,26 @@ function Drawer() {
   // x → shared progress
   useEffect(() => x.on('change', (v) => drawerProgress.set(Math.max(0, Math.min(1, 1 + v / width.current)))), [x]);
 
-  useEffect(() => {
-    if (open) setMounted(true);
-    else if (mounted) {
-      void animate(x, -width.current, { ...DRAWER_SPRING, stiffness: 460 }).then(() => {
-        if (!useUi.getState().drawerOpen) setMounted(false);
-      });
-    }
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Mount as soon as it should open; the layout effect below then drives it.
+  if (open && !mounted) setMounted(true);
 
+  // One controller for both directions. Any tap mid-animation simply
+  // retargets the same spring from where it is, so the menu always answers
+  // the first tap (no waiting for a previous close to finish).
   useLayoutEffect(() => {
-    if (!mounted || !open) return;
-    width.current = (panelRef.current?.offsetWidth ?? 320) + 24;
-    x.jump(-width.current);
-    void animate(x, 0, DRAWER_SPRING);
-  }, [mounted]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!mounted) return;
+    if (open) {
+      width.current = (panelRef.current?.offsetWidth ?? 320) + 24;
+      if (drawerProgress.get() === 0) x.jump(-width.current);
+      const a = animate(x, 0, DRAWER_SPRING);
+      return () => a.stop();
+    }
+    const a = animate(x, -width.current, { ...DRAWER_SPRING, stiffness: 520, damping: 44 });
+    void a.then(() => {
+      if (!useUi.getState().drawerOpen) setMounted(false);
+    });
+    return () => a.stop();
+  }, [open, mounted]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!mounted) return null;
   // Portalled out of the page so the page can recede in depth behind it.
@@ -164,8 +171,23 @@ function Drawer() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...spring.bouncy, delay: 0.04 }}
         >
-          <Logo size={40} />
+          <Logo size={36} />
           <span className={styles.brand}>{t.app.name}</span>
+          <motion.button
+            type="button"
+            className={styles.close}
+            aria-label={t.common.close}
+            onClick={() => {
+              feedback('soft');
+              setDrawer(false);
+            }}
+            initial={{ scale: 0, rotate: -90 }}
+            animate={{ scale: 1, rotate: 0 }}
+            whileTap={{ scale: 0.86 }}
+            transition={{ ...spring.bouncy, delay: 0.12 }}
+          >
+            <Icon name="close" size={20} />
+          </motion.button>
         </motion.div>
         <NavList collapsed={false} animated />
       </motion.aside>

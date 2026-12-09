@@ -257,7 +257,7 @@ export const es = {
     removed: 'Contraseña desactivada',
   },
   theme: { toLight: 'Cambiar a modo claro', toDark: 'Cambiar a modo oscuro' },
-  common: { cancel: 'Cancelar', confirm: 'Confirmar', back: 'Atrás' },
+  common: { cancel: 'Cancelar', confirm: 'Confirmar', back: 'Atrás', close: 'Cerrar' },
 };
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };

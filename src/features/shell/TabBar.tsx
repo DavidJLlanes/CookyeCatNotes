@@ -59,15 +59,15 @@ export function TabBar() {
   const mobile = useIsMobile();
   const createRef = useRef<HTMLButtonElement>(null);
   // Recedes with the page while the side menu is open.
-  const scale = useTransform(drawerProgress, [0, 1], [1, 0.9]);
-  const opacity = useTransform(drawerProgress, [0, 1], [1, 0.35]);
+  const opacity = useTransform(drawerProgress, [0, 0.6], [1, 0]);
+  const visibility = useTransform(drawerProgress, (v) => (v > 0.6 ? 'hidden' : 'visible'));
   if (!mobile) return null;
   const [a, b, c, d] = TABS;
   return (
     <motion.nav
       className={styles.bar}
       aria-label={t.nav.menu}
-      style={{ scale, opacity }}
+      style={{ opacity, visibility }}
       initial={{ y: 120 }}
       animate={{ y: 0 }}
       transition={{ ...spring.smooth, delay: 0.9 }}
