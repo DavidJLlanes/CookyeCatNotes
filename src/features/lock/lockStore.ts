@@ -11,7 +11,7 @@ import { SESSION_STORAGE_KEY, forgetSession, hasSession } from './serverAuth';
  * - open:   app visible
  * - checking: asking the server whether a password exists (brief, at launch)
  */
-export type LockMode = 'checking' | 'offline' | 'locked' | 'setup' | 'change' | 'remove' | 'open';
+export type LockMode = 'checking' | 'offline' | 'lost' | 'locked' | 'setup' | 'change' | 'remove' | 'open';
 
 /** Password protection is on, on the server or on this device. */
 export const lockEnabled = (): boolean => isServerConfigured() === true || passwordState() === 'on';
@@ -130,7 +130,7 @@ export function resolveStart(): void {
   void startState().then((state) => {
     const lock = useLock.getState();
     if (lock.mode === 'open') return catchUp();
-    if (lock.mode !== 'checking' && lock.mode !== 'offline') return;
+    if (lock.mode !== 'checking' && lock.mode !== 'offline' && lock.mode !== 'lost') return;
     lock.go(state);
   });
 }
@@ -162,7 +162,7 @@ if (typeof window !== 'undefined') {
     if (e.key !== SESSION_STORAGE_KEY && e.key !== null) return;
     const lock = useLock.getState();
     if (hasSession()) {
-      if (lock.mode === 'locked' || lock.mode === 'checking' || lock.mode === 'offline') lock.go('open');
+      if (lock.mode === 'locked' || lock.mode === 'checking' || lock.mode === 'offline' || lock.mode === 'lost') lock.go('open');
     } else if (lock.mode === 'open' && passwordState() === 'on' && isServerConfigured() !== false) {
       lock.go('locked');
     }

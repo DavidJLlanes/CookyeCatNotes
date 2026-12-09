@@ -1,5 +1,5 @@
 import { randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
-import { copyFile, open, readFile, rename } from 'node:fs/promises';
+import { copyFile, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { httpError } from './sync.js';
@@ -33,6 +33,8 @@ export class AuthStore {
     this.data = null;
     this.failures = 0;
     this.lockedUntil = 0;
+    /** No password now, but this server clearly had one (backup copy or synced notes). */
+    this.lost = false;
   }
 
   /**
@@ -54,6 +56,16 @@ export class AuthStore {
       }
     }
     this.data = null;
+    this.lost = await this.#hadPassword();
+  }
+
+  /** Signs that a password existed: browsers must not be offered to create a different one. */
+  async #hadPassword() {
+    const dir = join(this.file, '..');
+    if (await stat(join(dir, 'auth.removed')).then(() => true, () => false)) return false;
+    if (await stat(`${this.file}.bak`).then(() => true, () => false)) return true;
+    const spaces = await readdir(join(dir, 'sync')).catch(() => []);
+    return spaces.some((f) => f.endsWith('.json'));
   }
 
   /** Atomic and flushed to disk, so a power cut or a restart mid-update can't leave it empty. */
@@ -71,7 +83,8 @@ export class AuthStore {
   }
 
   status() {
-    return this.data ? { configured: true, salt: this.data.salt } : { configured: false };
+    if (this.data) return { configured: true, salt: this.data.salt };
+    return this.lost ? { configured: false, lost: true } : { configured: false };
   }
 
   async #hash(authKey, hashSalt) {
@@ -106,7 +119,9 @@ export class AuthStore {
     if (vault != null && !B64.test(vault)) throw httpError(400, 'invalid vault');
     const hashSalt = randomBytes(16).toString('base64');
     this.data = { salt, hashSalt, hash: await this.#hash(authKey, hashSalt), vault: vault ?? null };
+    this.lost = false;
     await this.save();
+    await rm(join(this.file, '..', 'auth.removed'), { force: true });
   }
 
   /** First-time setup only. */
@@ -135,8 +150,9 @@ export class AuthStore {
   async remove({ authKey }) {
     await this.verify(authKey);
     this.data = null;
-    const { rm } = await import('node:fs/promises');
     await rm(this.file, { force: true });
     await rm(`${this.file}.bak`, { force: true });
+    // Removed on purpose: not "lost".
+    await writeFile(join(this.file, '..', 'auth.removed'), `${new Date().toISOString()}\n`);
   }
 }
