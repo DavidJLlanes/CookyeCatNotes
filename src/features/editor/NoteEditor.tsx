@@ -31,6 +31,9 @@ import { FormatBar } from './FormatBar';
 import { useKeyboardInset } from './useKeyboardInset';
 import styles from './NoteEditor.module.css';
 
+/** Extra room around the morph window so the panel's shadow isn't cut off. */
+const SHADOW_ROOM = 48;
+
 type Panel = 'color' | 'reminder' | 'labels' | 'more' | null;
 
 export function NoteEditorHost() {
@@ -67,11 +70,12 @@ function cardRect(noteId: string): OriginRect | null {
 }
 
 /**
- * Puts a copy of the note's card over the morphing panel, stretched to the
- * panel's own (unscaled) box: while the panel is still card-sized it looks
- * exactly like the card, so the morph never shows an empty coloured box.
+ * Puts a copy of the note's card in the panel's top-left corner, at the
+ * card's own size and never scaled: while the panel is still card-sized it
+ * looks exactly like the card (crisp text, no empty coloured box), and as the
+ * panel grows it simply fades away instead of being stretched.
  */
-function mountGhost(host: HTMLElement | null, noteId: string, baseW: number, baseH: number): boolean {
+function mountGhost(host: HTMLElement | null, noteId: string): boolean {
   if (!host) return false;
   host.replaceChildren();
   const card = document.querySelector(`[data-note-id="${CSS.escape(noteId)}"] article`);
@@ -92,7 +96,6 @@ function mountGhost(host: HTMLElement | null, noteId: string, baseW: number, bas
   });
   host.style.width = r.width + 'px';
   host.style.height = r.height + 'px';
-  host.style.transform = `scale(${baseW / r.width}, ${baseH / r.height})`;
   host.append(clone);
   return true;
 }
@@ -126,16 +129,24 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const contentOpacity = useMotionValue(origin ? 0 : 1);
   const scrim = useMotionValue(0);
   /**
-   * Corner radius in the panel's own (unscaled) pixels, or -1 for "use the CSS one".
-   * While the panel morphs to/from a card it carries the card's rounded corners;
-   * dividing by the scale keeps them round (not squashed) under scaleX ≠ scaleY.
+   * The card ↔ editor morph never scales the panel (scaling stretched and
+   * blurred its text). The panel keeps its real size and is revealed through
+   * a rounded window (clip-path inset, in the panel's own pixels) that grows
+   * from the card's box to the whole panel. Negative insets leave room for the
+   * panel's shadow. `clipOn` 0 means no clip at all.
    */
-  const radius = useMotionValue(-1);
-  const borderRadius = useTransform(() => {
-    const r = radius.get();
-    if (r < 0) return '';
-    return `${r / Math.max(sx.get(), 0.01)}px / ${r / Math.max(sy.get(), 0.01)}px`;
+  const clipOn = useMotionValue(0);
+  const cT = useMotionValue(0);
+  const cR = useMotionValue(0);
+  const cB = useMotionValue(0);
+  const cL = useMotionValue(0);
+  const cRad = useMotionValue(0);
+  const clipPath = useTransform(() => {
+    // Read every value on every run: the transform only follows what it reads.
+    const v = `inset(${cT.get()}px ${cR.get()}px ${cB.get()}px ${cL.get()}px round ${Math.max(0, cRad.get())}px)`;
+    return clipOn.get() ? v : 'none';
   });
+  const morph = useRef<{ stop: () => void } | null>(null);
   const fade = useMotionValue(1);
   const ghostRef = useRef<HTMLDivElement>(null);
   const ghost = useMotionValue(0);
@@ -186,26 +197,45 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       void animate(contentOpacity, 1, { duration: 0.14 });
     } else if (origin) {
       const r = el.getBoundingClientRect();
-      if (mountGhost(ghostRef.current, noteId, r.width, r.height)) {
+      // The card's face shows first, then hands over to the editor's own
+      // (crisp, full-size) content: one after the other, never two titles.
+      if (mountGhost(ghostRef.current, noteId)) {
         ghost.set(1);
-        void animate(ghost, 0, { duration: 0.18, delay: 0.04, ease: 'easeIn' }).then(() => {
+        void animate(ghost, 0, { duration: 0.07, ease: 'easeOut' }).then(() => {
           if (!closing.current) ghostRef.current?.replaceChildren();
         });
       }
-      x.set(origin.x - r.left);
-      y.set(origin.y - r.top);
-      sx.set(origin.width / r.width);
-      sy.set(origin.height / r.height);
-      // Grow from the card's rounded corners to the panel's own (square on mobile).
-      radius.set(origin.radius);
-      void animate(radius, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, spring.smooth).then(() => {
-        if (!closing.current) radius.set(-1);
+      const panelR = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+      const from = {
+        x: origin.x - r.left,
+        y: origin.y - r.top,
+        r: r.width - origin.width,
+        b: r.height - origin.height,
+        rad: origin.radius,
+      };
+      const mix = (a: number, b: number, p: number): number => a + (b - a) * p;
+      const frame = (p: number): void => {
+        x.set(mix(from.x, 0, p));
+        y.set(mix(from.y, 0, p));
+        cT.set(mix(0, -SHADOW_ROOM, p));
+        cL.set(mix(0, -SHADOW_ROOM, p));
+        cR.set(mix(from.r, -SHADOW_ROOM, p));
+        cB.set(mix(from.b, -SHADOW_ROOM, p));
+        cRad.set(mix(from.rad, panelR, p));
+      };
+      frame(0);
+      clipOn.set(1);
+      morph.current = animate(0, 1, {
+        ...spring.smooth,
+        onUpdate: frame,
+        onComplete: () => {
+          if (!closing.current) {
+            frame(1);
+            clipOn.set(0);
+          }
+        },
       });
-      void animate(x, 0, spring.smooth);
-      void animate(y, 0, spring.smooth);
-      void animate(sx, 1, spring.smooth);
-      void animate(sy, 1, spring.smooth);
-      void animate(contentOpacity, 1, { duration: 0.22, delay: 0.06 });
+      void animate(contentOpacity, 1, { duration: 0.18, delay: 0.07, ease: 'easeOut' });
     } else {
       sx.set(0.92);
       sy.set(0.92);
@@ -263,41 +293,63 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       // A quick, deterministic exit (iOS-like curve) instead of waiting for a spring to settle.
       const exit = { duration: 0.28, ease: [0.32, 0.72, 0, 1] } as const;
       void animate(scrim, 0, { duration: 0.22 });
-      void animate(contentOpacity, 0, { duration: 0.14 });
+      void animate(contentOpacity, 0, { duration: 0.09 });
       const motionDone = (async () => {
         if (reduced) {
           await animate(fade, 0, { duration: 0.12 });
         } else if (el && target) {
           const r = el.getBoundingClientRect();
-          const cur = { x: x.get(), y: y.get() };
-          // r already includes the current transform; compute against the untransformed box.
-          const baseLeft = r.left - cur.x;
-          const baseTop = r.top - cur.y;
-          const baseW = r.width / sx.get();
-          const baseH = r.height / sy.get();
-          // The card's face fades in as the panel lands, so it hands over to the real card.
-          if (mountGhost(ghostRef.current, noteId, baseW, baseH)) {
+          // Only a uniform scale is ever left here (pull-down to dismiss); it
+          // eases back to 1 so the card lands at its true size.
+          const s0 = sx.get();
+          // r already includes the current transform (origin 0 0); compute against the untransformed box.
+          const baseLeft = r.left - x.get();
+          const baseTop = r.top - y.get();
+          const baseW = r.width / s0;
+          const baseH = r.height / s0;
+          // What is visible right now (the whole panel, or a half-open window).
+          const on = clipOn.get() === 1;
+          const inset = (v: number): number => (on ? Math.max(0, v) : 0);
+          const vis = {
+            left: r.left + inset(cL.get()) * s0,
+            top: r.top + inset(cT.get()) * s0,
+            width: (baseW - inset(cL.get()) - inset(cR.get())) * s0,
+            height: (baseH - inset(cT.get()) - inset(cB.get())) * s0,
+            rad: on ? cRad.get() * s0 : parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0,
+            room: on ? Math.max(0, -cL.get()) : SHADOW_ROOM,
+          };
+          // The card's face fades in as the window lands, so it hands over to the real card.
+          if (mountGhost(ghostRef.current, noteId)) {
             ghost.set(0);
-            void animate(ghost, 1, { duration: 0.13, ease: 'easeOut' });
+            void animate(ghost, 1, { duration: 0.12, delay: 0.07, ease: 'easeOut' });
           }
-          // Land with the card's own rounded corners, never a square box over a round card.
-          if (radius.get() < 0) radius.set(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0);
           // The wall may still be settling (desktop: it takes its room back as
           // the panel leaves), so aim at where the card is on every frame.
-          const from = { x: x.get(), y: y.get(), sx: sx.get(), sy: sy.get(), r: radius.get() };
           let aim = target;
           const mix = (a: number, b: number, p: number): number => a + (b - a) * p;
-          await animate(0, 1, {
-            ...exit,
-            onUpdate: (p) => {
-              aim = cardRect(noteId) ?? aim;
-              x.set(mix(from.x, aim.x - baseLeft, p));
-              y.set(mix(from.y, aim.y - baseTop, p));
-              sx.set(mix(from.sx, aim.width / baseW, p));
-              sy.set(mix(from.sy, aim.height / baseH, p));
-              radius.set(mix(from.r, aim.radius, p));
-            },
-          });
+          const frame = (p: number): void => {
+            aim = cardRect(noteId) ?? aim;
+            const s = mix(s0, 1, p);
+            const left = mix(vis.left, aim.x, p);
+            const top = mix(vis.top, aim.y, p);
+            const w = mix(vis.width, aim.width, p);
+            const h = mix(vis.height, aim.height, p);
+            sx.set(s);
+            sy.set(s);
+            // The window's corner sits at the panel's corner: move the panel there.
+            x.set(left - baseLeft);
+            y.set(top - baseTop);
+            const room = vis.room * (1 - p);
+            cT.set(-room);
+            cL.set(-room);
+            cR.set(Math.max(0, baseW - w / s));
+            cB.set(Math.max(0, baseH - h / s));
+            cRad.set(mix(vis.rad, aim.radius, p) / s);
+          };
+          morph.current?.stop();
+          frame(0);
+          clipOn.set(1);
+          await animate(0, 1, { ...exit, onUpdate: frame });
         } else {
           await Promise.all([animate(sx, 0.92, exit), animate(sy, 0.92, exit), animate(fade, 0, { duration: 0.2 })]);
         }
@@ -313,7 +365,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
         if (useUi.getState().editor?.noteId === noteId) useUi.getState().closeEditor();
       }
     },
-    [reduced, editor, isNew, noteId, contentOpacity, scrim, radius, sx, sy, x, y, ghost],
+    [reduced, editor, isNew, noteId, contentOpacity, scrim, sx, sy, x, y, ghost, clipOn, cT, cR, cB, cL, cRad],
   );
 
   // Android/desktop back button closes the editor instead of leaving the app.
@@ -505,7 +557,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           y,
           scaleX: sx,
           scaleY: sy,
-          borderRadius,
+          clipPath,
+          WebkitClipPath: clipPath,
           opacity: fade,
           ['--note-bg' as string]: `var(--note-${note.color})`,
           ['--kb' as string]: `${keyboard}px`,
