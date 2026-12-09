@@ -213,12 +213,3 @@ export const isChanging = (): boolean => verifiedOld !== null;
 export function cancelChange(): void {
   verifiedOld = null;
 }
-
-// A new sync code (enabled or joined later) is saved in the vault, so other
-// browsers that log in pick it up.
-useSync.subscribe((s, prev) => {
-  if (!s.code || s.code === prev.code) return;
-  void sessionKeys().then(async (keys) => {
-    if (keys && serverConfigured) await api.setVault(keys, await vaultFor(keys, s.code)).catch(() => {});
-  });
-});
