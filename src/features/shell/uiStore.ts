@@ -27,7 +27,14 @@ interface UiState {
   query: string;
   drawerOpen: boolean;
   dialog: Dialog;
-  editor: { noteId: string; origin: OriginRect | null; isNew: boolean; fragment?: EditorFragment } | null;
+  editor: {
+    noteId: string;
+    origin: OriginRect | null;
+    isNew: boolean;
+    fragment?: EditorFragment;
+    /** The editor has started its exit: the page behind (and the phone's island) is already back. */
+    leaving?: boolean;
+  } | null;
   toasts: Toast[];
 }
 
@@ -37,6 +44,8 @@ interface UiActions {
   setDrawer(open: boolean): void;
   openDialog(dialog: Dialog): void;
   openEditor(noteId: string, origin: OriginRect | null, isNew?: boolean, fragment?: EditorFragment): void;
+  /** The editor began closing; it stays mounted until its exit finishes and closeEditor() runs. */
+  editorLeaving(noteId: string): void;
   closeEditor(): void;
   toast(message: string, action?: Toast['action']): void;
   dismissToast(id: number): void;
@@ -57,6 +66,8 @@ export const useUi = create<UiState & UiActions>()((set) => ({
   setDrawer: (drawerOpen) => set({ drawerOpen }),
   openDialog: (dialog) => set({ dialog, drawerOpen: false }),
   openEditor: (noteId, origin, isNew = false, fragment) => set({ editor: { noteId, origin, isNew, fragment } }),
+  editorLeaving: (noteId) =>
+    set((s) => (s.editor?.noteId === noteId && !s.editor.leaving ? { editor: { ...s.editor, leaving: true } } : s)),
   closeEditor: () => set({ editor: null }),
   toast: (message, action) => set((s) => ({ toasts: [...s.toasts.slice(-2), { id: ++toastSeq, message, action }] })),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),

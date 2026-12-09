@@ -76,7 +76,8 @@ const QUICK: { id: 'list' | 'photo' | 'audio'; icon: GlyphName; label: string; x
 export function TabBar() {
   const mobile = useIsMobile();
   const createRef = useRef<HTMLButtonElement>(null);
-  const editing = useUi((s) => !!s.editor);
+  // Hidden only while a note is open; it returns the moment the editor starts closing.
+  const editing = useUi((s) => !!s.editor && !s.editor.leaving);
   const sectionLabel = useUi((s) => (s.section.kind === 'label' ? s.section.labelId : undefined));
   const [menu, setMenu] = useState(false);
   const [capture, setCapture] = useState<CaptureRequest | null>(null);
@@ -92,7 +93,7 @@ export function TabBar() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [menu]);
-  if (!mobile || editing) return null;
+  if (!mobile) return null;
   const [a, b, c, d] = TABS;
   const labelId = () => {
     const { section, setSection } = useUi.getState();
@@ -132,9 +133,19 @@ export function TabBar() {
         className={styles.bar}
         aria-label={t.nav.menu}
         style={{ opacity, visibility }}
+        // Never unmounted while editing: it just slides under the editor and
+        // back, so it can't blink or lag behind the editor's exit.
+        inert={editing || undefined}
+        aria-hidden={editing || undefined}
         initial={{ y: 120 }}
-        animate={{ y: 0 }}
-        transition={{ ...spring.smooth, delay: launched ? 0.05 : 0.9 }}
+        animate={{ y: editing ? 120 : 0 }}
+        transition={
+          editing
+            ? { duration: 0.2, ease: [0.4, 0, 1, 1] }
+            : launched
+              ? { duration: 0.34, ease: [0.32, 0.72, 0, 1] }
+              : { ...spring.smooth, delay: 0.9 }
+        }
         onAnimationComplete={() => {
           launched = true;
         }}
