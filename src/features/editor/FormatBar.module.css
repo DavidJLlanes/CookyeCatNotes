@@ -10,7 +10,9 @@
   scroll-snap-type: x proximity;
 }
 
-.bar::-webkit-scrollbar { display: none; }
+.bar::-webkit-scrollbar {
+  display: none;
+}
 
 .group {
   display: flex;
@@ -40,14 +42,23 @@
   user-select: none;
 }
 
-.tool svg { position: relative; }
+.tool svg {
+  position: relative;
+}
 
-.tool[data-active] { color: #fff; }
+.tool[data-active] {
+  color: #fff;
+}
 
-.tool:disabled { opacity: 0.3; }
+.tool:disabled {
+  opacity: 0.3;
+}
 
 @media (hover: hover) {
-  .tool:not([data-active]):hover { background: color-mix(in oklab, var(--text) 8%, transparent); color: var(--text); }
+  .tool:not([data-active]):hover {
+    background: color-mix(in oklab, var(--text) 8%, transparent);
+    color: var(--text);
+  }
 }
 
 .activeBg {
@@ -55,5 +66,37 @@
   inset: 2px;
   border-radius: 10px;
   background: var(--brand-grad);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 4px 10px -4px rgba(240, 120, 47, 0.8);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.4) inset,
+    0 4px 10px -4px rgba(240, 120, 47, 0.8);
+}
+
+/* While writing: only what you need, in one quiet row. */
+.quick {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 10px;
+}
+
+.grow {
+  flex: 1;
+}
+
+.done {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--text);
+  background: color-mix(in oklab, var(--text) 8%, transparent);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (hover: hover) {
+  .done:hover {
+    background: color-mix(in oklab, var(--text) 13%, transparent);
+  }
 }

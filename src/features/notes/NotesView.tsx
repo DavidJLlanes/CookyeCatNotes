@@ -81,6 +81,13 @@ export function NotesView() {
     return () => clearTimeout(timer);
   }, [hydrated]);
   const composingId = useUi((s) => (s.editor?.isNew ? s.editor.noteId : null));
+  // The open note keeps its place on the wall while you edit it, so closing
+  // lands exactly where you opened it; «recent» moves it once it's back.
+  const frozen = useRef<{ id: string; at: number } | null>(null);
+  if (!editingId) frozen.current = null;
+  else if (frozen.current?.id !== editingId && notes[editingId])
+    frozen.current = { id: editingId, at: editedAt(notes[editingId]) };
+  const frozenAt = frozen.current?.at;
   const { pinned, others } = useMemo(() => {
     // A brand-new note stays off the wall until it has something in it, so
     // opening the composer doesn't shove every card down (and back on discard).
@@ -88,9 +95,13 @@ export function NotesView() {
     const source =
       composing && isNoteEmpty(composing)
         ? Object.fromEntries(Object.entries(notes).filter(([id]) => id !== composingId))
-        : notes;
-    return selectSection(source, section, query, { filter, labelId, sort, unlocked });
-  }, [notes, section, query, filter, labelId, sort, unlocked, composingId]);
+        : { ...notes };
+    const open = editingId ? source[editingId] : undefined;
+    if (open && frozenAt !== undefined) source[open.id] = { ...open, editedAt: frozenAt };
+    const real = (n: Note): Note => notes[n.id] ?? n;
+    const picked = selectSection(source, section, query, { filter, labelId, sort, unlocked });
+    return { pinned: picked.pinned.map(real), others: picked.others.map(real) };
+  }, [notes, section, query, filter, labelId, sort, unlocked, composingId, editingId, frozenAt]);
   const visible = [...pinned, ...others],
     count = visible.length;
   const chosen = selected.filter((id) => !!notes[id]);
