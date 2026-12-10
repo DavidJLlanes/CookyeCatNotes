@@ -326,6 +326,36 @@ async function editorFlow(page, { mobile, tag }) {
   return id;
 }
 
+/** The title is its own field: writing the text never fills or changes it. */
+async function titleFlow(page, { mobile, tag }) {
+  if (mobile) await page.getByRole('button', { name: 'Nueva nota' }).first().click();
+  else await page.getByText('Escribe una nota…').first().click();
+  await settle(page);
+  const titleBox = page.getByRole('textbox', { name: 'Título' });
+  await page.locator('.ProseMirror').first().click();
+  await page.keyboard.type('Solo texto ' + tag);
+  let s = await waitFor(page, (s) => s.notes.some((n) => n.text === 'Solo texto ' + tag), 'nota solo con texto');
+  check(
+    s.notes.find((n) => n.text === 'Solo texto ' + tag)?.title === '' &&
+      (await titleBox.inputValue()) === '' &&
+      (await titleBox.getAttribute('placeholder')) === 'Título',
+    'escribir el texto no rellena el título',
+  );
+  await titleBox.fill('Título propio ' + tag);
+  await page.locator('.ProseMirror').first().click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type(' y más');
+  s = await waitFor(page, (s) => byTitle(s, 'Título propio ' + tag)?.text === 'Solo texto ' + tag + ' y más', 'editar texto con título');
+  check(
+    byTitle(s, 'Título propio ' + tag) && (await titleBox.inputValue()) === 'Título propio ' + tag,
+    'editar el texto no cambia el título',
+  );
+  await page.keyboard.press('Escape');
+  await settle(page, 300);
+  await page.keyboard.press('Escape');
+  await settle(page, 1200);
+}
+
 async function wallFlow(page, { mobile, tag, id }) {
   // --- Archive / undo / unarchive (card on desktop, swipe-less fallback via editor on phone)
   let s;
@@ -535,6 +565,7 @@ for (const [tag, opts, mobile] of [
   console.log('\n' + tag);
   const { ctx, page } = await open(browser, opts, mobile);
   try {
+    await titleFlow(page, { mobile, tag });
     const id = await editorFlow(page, { mobile, tag });
     await wallFlow(page, { mobile, tag, id });
     if (process.env.ONLY !== 'wall') await selectionFlow(page, { tag, mobile });

@@ -2,7 +2,7 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { displayTitle, firstLine } from '@/core/content';
+import { displayTitle } from '@/core/content';
 import { Capture } from '@/features/media/Capture';
 import { ExportDialog } from '@/features/share/ExportDialog';
 import { MediaView } from '@/features/media/MediaView';
@@ -625,7 +625,9 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
               ref={titleRef}
               className={styles.title}
               rows={1}
-              placeholder={firstLine(note) || t.note.titlePlaceholder}
+              // Always the plain hint: echoing the body here made editing the
+              // text look like it was rewriting the title.
+              placeholder={t.note.titlePlaceholder}
               aria-label={t.note.titlePlaceholder}
               value={note.title}
               readOnly={trashed}
