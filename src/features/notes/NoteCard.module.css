@@ -107,8 +107,8 @@
   max-height: 12em;
 }
 .card[data-mode='list'] .body {
-  max-height: none;
-  overflow: visible;
+  max-height: 20em;
+  overflow: hidden;
 }
 
 .body {

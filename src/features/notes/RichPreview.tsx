@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode } from 'react';
+import { previewDoc } from '@/core/preview';
+import { Fragment, useMemo, type ReactNode } from 'react';
 import type { RichDoc, RichNode } from '@/core/note';
 import styles from './RichPreview.module.css';
 
@@ -20,11 +21,13 @@ export function RichPreview({
   onTask?: Toggle;
   omitFirst?: boolean;
 }) {
-  const blocks = (doc.content ?? []).slice(0, maxBlocks);
+  const preview = useMemo(() => previewDoc(doc, maxBlocks), [doc, maxBlocks]);
+  const blocks = preview.doc.content ?? [];
   const words = searchWords(highlight);
   return (
     <div className={styles.preview}>
       {blocks.map((n, i) => (omitFirst && i === 0 ? null : renderNode(n, i, words, [i], onTask)))}
+      {preview.truncated && <span className={styles.more}>Abrir nota completa…</span>}
     </div>
   );
 }

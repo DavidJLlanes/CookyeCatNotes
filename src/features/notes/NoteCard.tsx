@@ -51,7 +51,9 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
     firstLine(note) === docToText({ type: 'doc', content: [first] });
   const title = note.title || (autoHeading ? displayTitle(note, unlocked) : '');
   const phrase = !!autoHeading && note.doc.content?.length === 1 && note.text.length <= 110 && !note.media?.length;
-  const hasList = Boolean(note.doc.content?.some((n) => n.type === 'taskList' || n.type === 'bulletList' || n.type === 'orderedList'));
+  const hasList = Boolean(
+    note.doc.content?.some((n) => n.type === 'taskList' || n.type === 'bulletList' || n.type === 'orderedList'),
+  );
   /**
    * What the card mostly is, so each kind gets its own rhythm: a two-line
    * note stays compact, a list or a photo gets room to breathe.
@@ -73,7 +75,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
     if (current && !trashed && (!current.locked || unlocked)) {
       const nextDoc = toggleTask(current.doc, path);
       let node: { attrs?: Record<string, unknown>; content?: unknown[] } | undefined = nextDoc;
-      for (const idx of path) node = (node?.content as typeof node[] | undefined)?.[idx];
+      for (const idx of path) node = (node?.content as (typeof node)[] | undefined)?.[idx];
       feedback(node?.attrs?.checked ? 'pop' : 'soft');
       store.setDoc(note.id, nextDoc);
     }
@@ -114,7 +116,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
           <RichPreview
             doc={note.doc}
             omitFirst={!!autoHeading}
-            maxBlocks={mode === 'list' ? Infinity : 16}
+            maxBlocks={16}
             highlight={highlight}
             onTask={trashed || selecting ? undefined : toggle}
           />

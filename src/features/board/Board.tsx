@@ -1,4 +1,3 @@
-import { AnimatePresence } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { feedback } from '@/features/sound/feedback';
 import { useIsMobile } from '@/ui/useMediaQuery';
@@ -27,6 +26,7 @@ interface BoardProps<T extends { id: string }> {
   mode: LayoutMode;
   /** False until storage has hydrated, so initial cards settle in place before animations arm. */
   ready?: boolean;
+  itemVersion?(item: T): string;
   renderItem(item: T, mode: LayoutMode): ReactNode;
   renderHeader(title: string, groupKey: string): ReactNode;
   onOpen(item: T, el: HTMLElement): void;
@@ -49,6 +49,7 @@ export function Board<T extends { id: string }>({
   groups,
   mode,
   ready = true,
+  itemVersion,
   renderItem,
   renderHeader,
   onOpen,
@@ -59,7 +60,30 @@ export function Board<T extends { id: string }>({
 }: BoardProps<T>) {
   const mobile = useIsMobile();
   const containerRef = useRef<HTMLDivElement>(null);
-  const measureRef = useRef<HTMLDivElement>(null);
+  const [windowRange, setWindowRange] = useState({ top: 0, bottom: 1600 });
+  useLayoutEffect(() => {
+    let raf = 0;
+    const update = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const top = -(containerRef.current?.getBoundingClientRect().top ?? 0);
+        setWindowRange((prev) =>
+          Math.abs(prev.top - top) < 80 && Math.abs(prev.bottom - top - window.innerHeight) < 80
+            ? prev
+            : { top, bottom: top + window.innerHeight },
+        );
+      });
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+  const anchorRef = useRef<{ key: string; top: number; scroll: number } | null>(null);
   const [width, setWidth] = useState(0);
   const [heights, setHeights] = useState<Map<string, number>>(() => new Map());
   const [settled, setSettled] = useState(false);
@@ -110,43 +134,53 @@ export function Board<T extends { id: string }>({
   }, [groups, drag, byId]);
 
   const sizeKey = `${mode}:${Math.round(columnWidth)}`;
-  const heightOf = useCallback((key: string) => heights.get(`${sizeKey}|${key}`), [heights, sizeKey]);
-  const unmeasured = flat.filter((r) => heightOf(r.key) === undefined);
-
+  const versions = new Map(flat.map((r) => [r.key, r.header ?? itemVersion?.(byId.get(r.key)!) ?? '']));
+  const heightsRef = useRef(heights);
+  heightsRef.current = heights;
+  const versionsRef = useRef(versions);
+  versionsRef.current = versions;
+  const heightOf = (key: string) => heights.get(`${sizeKey}|${key}|${versions.get(key)}`);
   const commitHeights = useCallback(
     (entries: [string, number][]) => {
+      if (
+        !entries.some(
+          ([key, h]) =>
+            Math.abs((heightsRef.current.get(`${sizeKey}|${key}|${versionsRef.current.get(key)}`) ?? -1) - h) > 0.5,
+        )
+      )
+        return;
+      if (!anchorRef.current) {
+        const cells = containerRef.current?.querySelectorAll<HTMLElement>('[data-cell-key]') ?? [];
+        for (const cell of cells) {
+          const rect = cell.getBoundingClientRect();
+          if (rect.top >= 0 && rect.top < window.innerHeight && !cell.dataset.cellKey?.startsWith(HEADER_PREFIX)) {
+            anchorRef.current = { key: cell.dataset.cellKey!, top: rect.top, scroll: window.scrollY };
+            break;
+          }
+        }
+      }
       setHeights((prev) => {
+        const next = new Map(prev);
         let changed = false;
-        const next = new Map([...prev].filter(([k]) => k.startsWith(`${sizeKey}|`)));
-        if (next.size !== prev.size) changed = true;
         for (const [key, h] of entries) {
-          const k = `${sizeKey}|${key}`;
-          if (Math.abs((next.get(k) ?? -1) - h) > 0.5) {
-            next.set(k, h);
+          const cacheKey = `${sizeKey}|${key}|${versionsRef.current.get(key)}`;
+          if (Math.abs((next.get(cacheKey) ?? -1) - h) > 0.5) {
+            next.set(cacheKey, h);
             changed = true;
           }
         }
+        // Retain measurements across view switches, with a bounded cache.
+        while (next.size > 4000) next.delete(next.keys().next().value!);
         return changed ? next : prev;
       });
     },
     [sizeKey],
   );
 
-  // Off-screen measurement of new items, before paint, so they appear in place.
-  useLayoutEffect(() => {
-    const host = measureRef.current;
-    if (!host || !unmeasured.length || !width) return;
-    const entries: [string, number][] = [];
-    host.querySelectorAll<HTMLElement>('[data-measure]').forEach((el) => {
-      entries.push([el.dataset.measure!, el.offsetHeight]);
-    });
-    commitHeights(entries);
-  });
-
   // Keep initial cards motionless at their final coordinates while hydration,
   // web fonts and the launch splash finish; arm springs only afterwards.
   useEffect(() => {
-    if (settled || !ready || !width || unmeasured.length > 0) return;
+    if (settled || !ready || !width) return;
     let alive = true;
     let timer = 0;
     let raf = 0;
@@ -168,14 +202,27 @@ export function Board<T extends { id: string }>({
       window.clearTimeout(timer);
       cancelAnimationFrame(raf);
     };
-  }, [settled, ready, width, unmeasured.length]);
+  }, [settled, ready, width]);
 
   const layout = useMemo(() => {
-    const items: LayoutItem[] = flat
-      .filter((r) => heightOf(r.key) !== undefined)
-      .map((r) => ({ key: r.key, height: heightOf(r.key)!, span: r.header ? 'full' : undefined }));
+    const items: LayoutItem[] = flat.map((r) => ({
+      key: r.key,
+      height: heightOf(r.key) ?? (r.header ? 44 : 240),
+      span: r.header ? 'full' : undefined,
+    }));
     return computeLayout(items, options);
-  }, [flat, heightOf, options]);
+  }, [flat, heights, sizeKey, options, itemVersion]);
+
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current;
+    anchorRef.current = null;
+    if (!anchor || drag || Math.abs(window.scrollY - anchor.scroll) > 2) return;
+    const cell = containerRef.current?.querySelector<HTMLElement>(`[data-cell-key="${CSS.escape(anchor.key)}"]`);
+    if (cell) {
+      const delta = cell.getBoundingClientRect().top - anchor.top;
+      if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+    }
+  }, [layout, drag]);
 
   // --- Drag & drop reordering --------------------------------------------
   const layoutRef = useRef(layout);
@@ -267,44 +314,45 @@ export function Board<T extends { id: string }>({
     if (original !== d.order.join()) onReorder(d.group, d.order);
   }, [groups, onReorder, onMerge]);
 
+  const focusedKey = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-cell-key]')?.dataset
+    .cellKey;
   return (
     <div ref={containerRef} className={styles.board} data-tilt-scope="" style={{ height: layout.height }}>
-      <div ref={measureRef} className={styles.measure} aria-hidden="true">
-        {unmeasured.map((r) => (
-          <div key={r.key} data-measure={r.key} style={{ width: r.header ? width : columnWidth }}>
+      {flat.map((r) => {
+        const p = layout.placements.get(r.key);
+        if (!p) return null;
+        const focused = focusedKey === r.key;
+        if (
+          drag?.key !== r.key &&
+          !focused &&
+          (p.y + p.height < windowRange.top - 600 || p.y > windowRange.bottom + 600)
+        )
+          return null;
+        return (
+          <BoardCell
+            key={r.key}
+            cellKey={r.key}
+            measurementKey={`${sizeKey}|${versions.get(r.key)}`}
+            placement={p}
+            isHeader={!!r.header}
+            settled={settled && !!drag}
+            swipe={r.header ? undefined : swipeFor?.(byId.get(r.key)!)}
+            dragging={drag?.key === r.key}
+            merging={drag?.key === r.key && Boolean(drag.merge)}
+            mergeTarget={drag?.merge === r.key}
+            draggable={!r.header && !!groups.find((g) => g.key === r.group)?.reorderable}
+            containerRef={containerRef}
+            onMeasure={commitHeights}
+            onTap={(el) => !r.header && onOpen(byId.get(r.key)!, el)}
+            onSelect={r.header || !onSelect ? undefined : () => onSelect(byId.get(r.key)!)}
+            onDragStart={startDrag}
+            onDragMove={moveDrag}
+            onDragEnd={endDrag}
+          >
             {r.header ? renderHeader(r.header, r.group) : renderItem(byId.get(r.key)!, mode)}
-          </div>
-        ))}
-      </div>
-      <AnimatePresence>
-        {flat.map((r) => {
-          const p = layout.placements.get(r.key);
-          if (!p) return null;
-          return (
-            <BoardCell
-              key={r.key}
-              cellKey={r.key}
-              placement={p}
-              isHeader={!!r.header}
-              settled={settled}
-              swipe={r.header ? undefined : swipeFor?.(byId.get(r.key)!)}
-              dragging={drag?.key === r.key}
-              merging={drag?.key === r.key && Boolean(drag.merge)}
-              mergeTarget={drag?.merge === r.key}
-              draggable={!r.header && !!groups.find((g) => g.key === r.group)?.reorderable}
-              containerRef={containerRef}
-              onMeasure={commitHeights}
-              onTap={(el) => !r.header && onOpen(byId.get(r.key)!, el)}
-              onSelect={r.header || !onSelect ? undefined : () => onSelect(byId.get(r.key)!)}
-              onDragStart={startDrag}
-              onDragMove={moveDrag}
-              onDragEnd={endDrag}
-            >
-              {r.header ? renderHeader(r.header, r.group) : renderItem(byId.get(r.key)!, mode)}
-            </BoardCell>
-          );
-        })}
-      </AnimatePresence>
+          </BoardCell>
+        );
+      })}
     </div>
   );
 }

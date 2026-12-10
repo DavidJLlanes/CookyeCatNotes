@@ -12,6 +12,7 @@ import styles from './Board.module.css';
 
 interface BoardCellProps {
   cellKey: string;
+  measurementKey?: string;
   placement: Placement;
   isHeader: boolean;
   fixedHeight?: number;
@@ -123,9 +124,10 @@ export function BoardCell(props: BoardCellProps) {
       const h = entry?.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight;
       cb.current.onMeasure([[cellKey, h]]);
     });
+    cb.current.onMeasure([[cellKey, el.getBoundingClientRect().height]]);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [cellKey, fixedHeight]);
+  }, [cellKey, fixedHeight, props.measurementKey]);
 
   // Gesture state lives in a ref: it changes at pointer rate and must not re-render.
   const g = useRef({
@@ -346,6 +348,7 @@ export function BoardCell(props: BoardCellProps) {
   return (
     <motion.div
       ref={ref}
+      data-cell-key={cellKey}
       className={[styles.cell, draggable ? 'no-callout' : '', fixedHeight ? styles.fixed : ''].join(' ')}
       data-dragging={dragging || undefined}
       data-exiting={!present || undefined}

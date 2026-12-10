@@ -426,6 +426,16 @@ export function NotesView() {
           groups={groups}
           mode={mode}
           ready={hydrated}
+          itemVersion={(item) =>
+            [
+              item.note.updatedAt,
+              item.members?.map((n) => n.id).join(','),
+              item.note.stack?.name,
+              labels.map((l) => l.name).join('|'),
+              unlocked,
+              view,
+            ].join(':')
+          }
           renderItem={renderItem}
           renderHeader={renderHeader}
           onOpen={open}

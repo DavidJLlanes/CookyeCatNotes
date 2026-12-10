@@ -1,7 +1,7 @@
 .board {
+  overflow-anchor: none;
   position: relative;
   width: 100%;
-  transition: height 0.45s var(--ease-out);
 }
 
 .measure {
@@ -17,7 +17,6 @@
   position: absolute;
   top: 0;
   left: 0;
-  will-change: transform;
   /* Vertical scrolling stays native; horizontal moves reach the swipe handler. */
   touch-action: pan-y;
   outline: none;
@@ -32,6 +31,7 @@
 }
 
 .cell[data-dragging] {
+  will-change: transform;
   z-index: 20;
   cursor: grabbing;
 }

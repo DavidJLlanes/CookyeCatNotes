@@ -37,7 +37,7 @@ interface NotesActions {
     parts: AssetPart[],
     opts?: { replace?: string; at?: number; touch?: boolean },
   ): Promise<void>;
-  setDoc(id: string, doc: RichDoc): void;
+  setDoc(id: string, doc: RichDoc, text?: string): void;
   togglePin(id: string): void;
   setArchived(id: string, archived: boolean): void;
   trash(id: string): void;
@@ -364,8 +364,8 @@ export const useNotes = create<NotesStore>()((set, get) => {
       }
     },
 
-    setDoc(id, doc) {
-      patch(id, { doc, text: docToText(doc) }, { immediate: false });
+    setDoc(id, doc, text = docToText(doc)) {
+      patch(id, { doc, text }, { immediate: false });
     },
 
     togglePin(id) {

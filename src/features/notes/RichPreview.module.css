@@ -204,3 +204,10 @@ li[data-checked] > .box {
   padding: 0 2px;
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--brand-2) 40%, transparent);
 }
+
+.more {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-3);
+}

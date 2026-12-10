@@ -1,3 +1,4 @@
+import { documentSnapshot, snapshotText } from './documentSnapshot';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -7,7 +8,7 @@ import { Capture } from '@/features/media/Capture';
 import { ExportDialog } from '@/features/share/ExportDialog';
 import { MediaView } from '@/features/media/MediaView';
 import { useSettings } from '@/features/settings/settingsStore';
-import { editedAt, isNoteEmpty, type Note, type Reminder } from '@/core/note';
+import { editedAt, isNoteEmpty, type Reminder } from '@/core/note';
 import { isReminderPending } from '@/core/reminder';
 import { LabelPicker } from '@/features/labels/LabelPicker';
 import { noteActions } from '@/features/notes/noteActions';
@@ -157,13 +158,18 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   /** Our own history.back() after closing; its popstate must be ignored. */
   const ignorePop = useRef(false);
 
+  const appliedDoc = useRef(note?.doc);
   const editor = useEditor({
     extensions: createExtensions(t.note.bodyPlaceholder),
     content: note?.doc,
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,
     editorProps: { attributes: { class: styles.prose!, spellcheck: 'true' } },
-    onUpdate: ({ editor: e }) => useNotes.getState().setDoc(noteId, e.getJSON() as Note['doc']),
+    onUpdate: ({ editor: e }) => {
+      const doc = documentSnapshot(e.state.doc);
+      appliedDoc.current = doc;
+      useNotes.getState().setDoc(noteId, doc, snapshotText(doc));
+    },
   });
 
   useEffect(() => {
@@ -184,7 +190,10 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   useEffect(() => {
     if (!editor || !note) return;
     editor.setEditable(note.trashedAt === null, false);
-    if (JSON.stringify(editor.getJSON()) !== JSON.stringify(note.doc)) {
+    if (appliedDoc.current !== note.doc) {
+      const incoming = editor.schema.nodeFromJSON(note.doc);
+      appliedDoc.current = note.doc;
+      if (editor.state.doc.eq(incoming)) return;
       editor.commands.setContent(note.doc, { emitUpdate: false });
     }
   }, [editor, note?.doc, note?.trashedAt]);
@@ -534,15 +543,15 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     <div
       className={styles.root}
       data-mobile={mobile || undefined}
-      data-keyboard={mobile && viewport.keyboardOpen || undefined}
+      data-keyboard={(mobile && viewport.keyboardOpen) || undefined}
       data-leaving={leaving || undefined}
-      style={{ ['--note-bg' as string]: `var(--note-${note.color})`, pointerEvents: leaving ? 'none' : undefined, ...(mobile ? { top: viewport.top, height: viewport.height, bottom: 'auto' } : {}) }}
+      style={{
+        ['--note-bg' as string]: `var(--note-${note.color})`,
+        pointerEvents: leaving ? 'none' : undefined,
+        ...(mobile ? { top: viewport.top, height: viewport.height, bottom: 'auto' } : {}),
+      }}
     >
-      <motion.div
-        className={styles.scrim}
-        style={{ opacity: scrim }}
-        onClick={() => close()}
-      />
+      <motion.div className={styles.scrim} style={{ opacity: scrim }} onClick={() => close()} />
       <motion.div
         ref={panelRef}
         className={styles.panel}
