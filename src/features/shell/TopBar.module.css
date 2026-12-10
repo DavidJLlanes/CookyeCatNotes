@@ -94,6 +94,27 @@
   padding: calc(var(--safe-top) + 8px) 10px 8px;
 }
 
+/* Atmospheric haze: cards fade into the page behind the floating glass island
+   instead of being cut off by it. Only once the wall has scrolled. */
+.mobileBar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -22px;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--bg) 94%, transparent) 0%,
+    color-mix(in oklab, var(--bg) 82%, transparent) 55%,
+    transparent 100%
+  );
+  opacity: 0;
+  transition: opacity 0.35s var(--ease-out);
+  pointer-events: none;
+}
+.mobileBar[data-scrolled]::before {
+  opacity: 1;
+}
+
 .pill {
   display: flex;
   align-items: center;

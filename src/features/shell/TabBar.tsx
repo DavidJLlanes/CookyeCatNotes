@@ -85,6 +85,7 @@ export function TabBar() {
   const held = useRef(false);
   // Recedes with the page while the side menu is open.
   const opacity = useTransform(drawerProgress, [0, 0.6], [1, 0]);
+  const veilOpacity = opacity;
   const visibility = useTransform(drawerProgress, (v) => (v > 0.6 ? 'hidden' : 'visible'));
   useEffect(() => () => window.clearTimeout(hold.current), []);
   useEffect(() => {
@@ -129,6 +130,12 @@ export function TabBar() {
           />
         )}
       </AnimatePresence>
+      <motion.div
+        className={styles.veil}
+        style={{ opacity: veilOpacity }}
+        data-away={editing || undefined}
+        aria-hidden="true"
+      />
       <motion.nav
         className={styles.bar}
         aria-label={t.nav.menu}

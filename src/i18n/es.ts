@@ -40,6 +40,8 @@ export const es = {
     labels: 'Etiquetas',
     close: 'Cerrar',
     saveAndHome: 'Guardar y volver a notas',
+    words: '{count} palabras',
+    oneWord: '1 palabra',
     edited: 'Editada',
     created: 'Creada',
     more: 'Más opciones',

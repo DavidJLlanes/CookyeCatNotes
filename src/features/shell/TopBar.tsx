@@ -114,6 +114,7 @@ export function TopBar() {
     return (
       <motion.header
         className={styles.mobileBar}
+        data-scrolled={scrolled || undefined}
         animate={{ y: hidden ? -96 : 0 }}
         transition={spring.smooth}
       >

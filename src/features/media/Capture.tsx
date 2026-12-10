@@ -29,6 +29,7 @@ export function Capture({
   bare?: boolean;
   ask?: CaptureRequest | null;
 }) {
+  const noteColor = useNotes((s) => (noteId ? s.notes[noteId]?.color : undefined));
   const [kind, setKind] = useState<'photo' | 'audio' | null>(null);
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -188,6 +189,7 @@ export function Capture({
           }
         }}
         title={kind === 'photo' ? 'Añadir foto' : 'Nota de voz'}
+        tint={noteColor ? `color-mix(in oklab, var(--note-${noteColor}) 70%, var(--bg-elevated))` : undefined}
       >
         <div className={styles.captureMenu}>
           {kind === 'photo' ? (

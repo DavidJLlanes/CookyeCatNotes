@@ -16,7 +16,7 @@ import { ReminderPicker } from '@/features/reminders/ReminderPicker';
 import { reminderSetMessage } from '@/features/reminders/scheduler';
 import { cornerRadius, useUi, type OriginRect } from '@/features/shell/uiStore';
 import { feedback } from '@/features/sound/feedback';
-import { formatFull, formatRelative, formatWhen, t } from '@/i18n';
+import { formatFull, formatRelative, formatWhen, fmt, t } from '@/i18n';
 import { IconButton } from '@/ui/IconButton';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
@@ -527,6 +527,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const trashed = note.trashedAt !== null;
   const noteLabels = labels.filter((l) => note.labels.includes(l.id));
   const reminder = note.reminder;
+  const wordCount = note.text.trim() ? note.text.trim().split(/\s+/).length : 0;
+  const sheetTint = `color-mix(in oklab, var(--note-${note.color}) 70%, var(--bg-elevated))`;
 
   return createPortal(
     <div
@@ -665,6 +667,12 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
               )}
             </AnimatePresence>
             <p className={styles.meta} title={`${t.note.created} ${formatFull(note.createdAt)}`}>
+              {wordCount > 0 && (
+                <>
+                  {wordCount === 1 ? t.note.oneWord : fmt(t.note.words, { count: wordCount })}
+                  {' · '}
+                </>
+              )}
               {t.note.edited} {formatRelative(editedAt(note))}
             </p>
           </div>
@@ -757,16 +765,16 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       </motion.div>
 
       {exporting && <ExportDialog ids={[noteId]} close={() => setExporting(false)} />}
-      <Sheet open={panel === 'color'} onClose={() => setPanel(null)} title={t.note.color}>
+      <Sheet open={panel === 'color'} onClose={() => setPanel(null)} title={t.note.color} tint={sheetTint}>
         <ColorPicker value={note.color} onChange={(color) => store.update(noteId, { color })} />
       </Sheet>
-      <Sheet open={panel === 'reminder'} onClose={() => setPanel(null)} title={t.reminder.title}>
+      <Sheet open={panel === 'reminder'} onClose={() => setPanel(null)} title={t.reminder.title} tint={sheetTint}>
         <ReminderPicker value={reminder} onSave={setReminder} />
       </Sheet>
-      <Sheet open={panel === 'labels'} onClose={() => setPanel(null)} title={t.note.labels}>
+      <Sheet open={panel === 'labels'} onClose={() => setPanel(null)} title={t.note.labels} tint={sheetTint}>
         <LabelPicker noteId={noteId} />
       </Sheet>
-      <Sheet open={panel === 'more'} onClose={() => setPanel(null)} title={t.note.more} width={360}>
+      <Sheet open={panel === 'more'} onClose={() => setPanel(null)} title={t.note.more} width={360} tint={sheetTint}>
         <div className={styles.menu}>
           <button
             type="button"

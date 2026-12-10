@@ -420,6 +420,7 @@ export function AudioView({ recording, noteId, editable, query = '' }: Props & {
           type="button"
           disabled={!url}
           className={styles.play}
+          data-playing={playing || undefined}
           aria-label={playing ? 'Pausar audio' : 'Reproducir audio'}
           onClick={() => play()}
         >

@@ -17,19 +17,25 @@
 }
 
 .toast {
+  position: relative;
+  overflow: hidden;
   pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   max-width: 100%;
   min-height: 52px;
-  padding: 8px 8px 8px 20px;
-  border-radius: var(--radius-md);
+  padding: 8px 8px 10px 22px;
+  border-radius: 26px;
   color: #f7f2ec;
-  background: rgba(32, 28, 26, 0.92);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
-  box-shadow: var(--shadow-3);
+  background: rgba(32, 28, 26, 0.9);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 18px 40px -14px rgba(20, 10, 4, 0.6),
+    0 4px 10px rgba(20, 10, 4, 0.18);
   touch-action: pan-y;
   cursor: grab;
 }
@@ -37,6 +43,10 @@
 :root[data-theme='dark'] .toast {
   background: rgba(250, 245, 238, 0.94);
   color: #1f1a16;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(60, 40, 20, 0.08),
+    0 18px 40px -14px rgba(0, 0, 0, 0.7);
 }
 
 .message {
@@ -46,12 +56,53 @@
 }
 
 .action {
-  height: 38px;
-  padding: 0 14px;
+  height: 36px;
+  padding: 0 16px;
   border-radius: var(--radius-pill);
-  font-weight: 700;
-  color: var(--brand-1);
+  font-weight: 750;
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, 0.4), transparent 55%),
+    var(--brand-grad);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 6px 14px -6px rgba(215, 92, 28, 0.7);
+  transition: transform 0.2s var(--ease-spring);
+}
+.action:active {
+  transform: scale(0.94);
 }
 
-:root[data-theme='dark'] .action { color: var(--brand-3); }
-.action:hover { background: rgba(255, 255, 255, 0.1); }
+/* A hairline that shrinks while the undo window is open. */
+.thread {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--brand-1), var(--brand-2));
+  opacity: 0.8;
+  transform-origin: 0 50%;
+  animation-name: toastThread;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes toastThread {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thread {
+    animation: none;
+    opacity: 0.35;
+  }
+}
+
+:root[data-theme='dark'] .action {
+  color: #fff;
+}

@@ -135,21 +135,69 @@
 .select:active {
   transform: scale(0.88);
 }
+/* A physical deck: two tinted sheets peek out from behind the front card and
+   fan out a little on hover / focus. */
 .stack {
   position: relative;
-  padding: 10px;
+  isolation: isolate;
+  padding: 10px 10px 12px;
   border-radius: var(--radius-lg);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  background: color-mix(in oklab, var(--bg-elevated) 82%, var(--brand-2) 5%);
   box-shadow:
-    0 5px 0 -2px var(--bg-elevated),
-    0 6px 0 -2px var(--line-strong);
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 0 0 1px var(--line),
+    0 10px 24px -14px color-mix(in oklab, var(--card-shadow-tint) 80%, transparent);
+}
+.stack::before,
+.stack::after {
+  content: '';
+  position: absolute;
+  inset: 6px 4px -6px;
+  z-index: -1;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--bg-elevated) 70%, var(--brand-2) 9%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 0 0 1px var(--line),
+    0 6px 14px -8px color-mix(in oklab, var(--card-shadow-tint) 70%, transparent);
+  transform-origin: 50% 100%;
+  transition: transform 0.4s var(--ease-spring);
+}
+.stack::before {
+  transform: rotate(-1.6deg);
+}
+.stack::after {
+  inset: 10px 8px -11px;
+  background: color-mix(in oklab, var(--bg-elevated) 60%, var(--brand-2) 13%);
+  transform: rotate(1.3deg);
+}
+@media (hover: hover) {
+  .card:hover .stack::before {
+    transform: rotate(-2.8deg) translateY(1px);
+  }
+  .card:hover .stack::after {
+    transform: rotate(2.4deg) translateY(2px);
+  }
+}
+:root[data-theme='dark'] .stack {
+  background: color-mix(in oklab, var(--surface-2) 88%, var(--brand-2) 4%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 240, 0.08),
+    inset 0 0 0 1px rgba(255, 245, 235, 0.07),
+    0 10px 24px -12px rgba(0, 0, 0, 0.7);
+}
+:root[data-theme='dark'] .stack::before,
+:root[data-theme='dark'] .stack::after {
+  background: color-mix(in oklab, var(--surface) 90%, var(--brand-2) 6%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 240, 0.06),
+    inset 0 0 0 1px rgba(255, 245, 235, 0.06);
 }
 .stackHeader {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 4px 12px;
+  gap: 8px;
+  padding: 4px 4px 11px;
   font-size: 13px;
 }
 .stackHeader strong {
@@ -157,8 +205,26 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* Count as a small glass medal. */
 .stackHeader span {
-  color: var(--text-2);
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-3);
+  background: color-mix(in oklab, var(--brand-2) 14%, var(--bg-elevated));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 0 0 1px color-mix(in oklab, var(--brand-2) 24%, transparent);
+}
+:root[data-theme='dark'] .stackHeader span {
+  color: var(--brand-1);
+  background: color-mix(in oklab, var(--brand-2) 20%, var(--surface));
 }
 .cover {
   pointer-events: none;
@@ -169,6 +235,29 @@
 .stack .actions {
   justify-content: space-between;
   margin-top: 10px;
+}
+.stack .actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-weight: 650;
+  color: var(--text-2);
+  background: color-mix(in oklab, var(--bg-elevated) 80%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 0 0 1px var(--line);
+  transition:
+    transform 0.2s var(--ease-spring),
+    color 0.2s var(--ease-out);
+}
+.stack .actions button:hover {
+  color: var(--text);
+}
+.stack .actions button:active {
+  transform: scale(0.94);
 }
 .form {
   display: grid;

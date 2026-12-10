@@ -44,6 +44,7 @@ function ToastItem({ toast }: { toast: Toast }) {
           {toast.action.label}
         </button>
       )}
+      <span className={styles.thread} style={{ animationDuration: `${TOAST_MS}ms` }} aria-hidden="true" />
     </motion.div>
   );
 }
