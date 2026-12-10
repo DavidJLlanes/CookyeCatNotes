@@ -515,7 +515,7 @@
 .chips {
   transition: opacity 0.2s var(--ease-out);
 }
-.root[data-writing] .headerTools {
+.root[data-writing] .headerTools:not(.backButton) {
   opacity: 0;
   pointer-events: none;
 }
