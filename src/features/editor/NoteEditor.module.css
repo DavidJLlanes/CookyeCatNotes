@@ -454,10 +454,9 @@
   padding-bottom: 2px;
 }
 
-/* iOS includes the home-indicator inset in the visual viewport difference.
-   Remove that overlap so the dock meets the keyboard without a blank strip. */
+/* The keyboard inset already excludes the home-indicator area. */
 .root[data-mobile] .panel {
-  padding-bottom: max(0px, calc(var(--kb) - var(--safe-bottom)));
+  padding-bottom: var(--kb);
   transition: padding-bottom 0.2s var(--ease-out);
 }
 

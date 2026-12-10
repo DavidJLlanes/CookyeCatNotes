@@ -9,11 +9,19 @@ export function useKeyboardInset(): number {
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
+    // On iOS the safe-area inset can become zero while the keyboard is open.
+    // Measure it before that happens and keep it for the whole editor session.
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)';
+    document.body.append(probe);
+    const homeInset = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+    probe.remove();
     let raf = 0;
     const update = (): void => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        setInset(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+        const hidden = window.innerHeight - vv.height - vv.offsetTop;
+        setInset(Math.max(0, Math.round(hidden > 100 ? hidden - homeInset : hidden)));
       });
     };
     vv.addEventListener('resize', update);
