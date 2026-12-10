@@ -454,9 +454,10 @@
   padding-bottom: 2px;
 }
 
-/* The panel stops above the on-screen keyboard so the dock stays reachable. */
+/* iOS includes the home-indicator inset in the visual viewport difference.
+   Remove that overlap so the dock meets the keyboard without a blank strip. */
 .root[data-mobile] .panel {
-  padding-bottom: var(--kb);
+  padding-bottom: max(0px, calc(var(--kb) - var(--safe-bottom)));
   transition: padding-bottom 0.2s var(--ease-out);
 }
 
