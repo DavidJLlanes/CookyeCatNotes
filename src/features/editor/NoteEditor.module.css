@@ -41,7 +41,7 @@
 
 .root[data-mobile] .panel {
   width: 100%;
-  height: 100dvh;
+  height: 100%;
   max-height: none;
   border-radius: 0;
 }
@@ -450,14 +450,13 @@
 }
 /* Keyboard up: the home-indicator room is under the keyboard, so the bar
    sits right on top of it, with no empty strip. */
-.root[data-mobile][data-writing] .dock {
-  padding-bottom: 2px;
+.root[data-mobile][data-keyboard] .dock {
+  padding-bottom: 0;
 }
 
-/* The keyboard inset already excludes the home-indicator area. */
+/* The root follows visualViewport; no keyboard spacer belongs in the panel. */
 .root[data-mobile] .panel {
-  padding-bottom: var(--kb);
-  transition: padding-bottom 0.2s var(--ease-out);
+  padding-bottom: 0;
 }
 
 .toolbar {

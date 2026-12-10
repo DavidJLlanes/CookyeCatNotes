@@ -28,7 +28,7 @@ import { useIsMobile, useMediaQuery } from '@/ui/useMediaQuery';
 import { ColorPicker } from './ColorPicker';
 import { createExtensions } from './extensions';
 import { WritingBar } from './FormatBar';
-import { useKeyboardInset } from './useKeyboardInset';
+import { useEditorViewport } from './useEditorViewport';
 import styles from './NoteEditor.module.css';
 
 /** Extra room around the morph window so the panel's shadow isn't cut off. */
@@ -114,7 +114,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const labels = useNotes((s) => s.labels);
   const store = useNotes.getState();
   const mobile = useIsMobile();
-  const keyboard = useKeyboardInset();
+  const viewport = useEditorViewport();
   const systemReduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const reduced = useSettings((s) => s.reducedMotion) || systemReduced;
   const fragment = useUi((s) => s.editor?.fragment);
@@ -557,6 +557,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     <div
       className={styles.root}
       data-mobile={mobile || undefined}
+      data-keyboard={mobile && viewport.keyboardOpen || undefined}
       data-leaving={leaving || undefined}
       data-writing={writing || undefined}
       onKeyDownCapture={onWriteKey}
@@ -566,7 +567,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
         const target = e.target as HTMLElement;
         if (!isText(target) && !target.closest('[data-writing-tools]')) setWriting(false);
       }}
-      style={{ ['--note-bg' as string]: `var(--note-${note.color})`, pointerEvents: leaving ? 'none' : undefined }}
+      style={{ ['--note-bg' as string]: `var(--note-${note.color})`, pointerEvents: leaving ? 'none' : undefined, ...(mobile ? { top: viewport.top, height: viewport.height, bottom: 'auto' } : {}) }}
     >
       <motion.div
         className={styles.scrim}
@@ -590,7 +591,6 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           WebkitClipPath: clipPath,
           opacity: fade,
           ['--note-bg' as string]: `var(--note-${note.color})`,
-          ['--kb' as string]: `${keyboard}px`,
         }}
       >
         <motion.div ref={ghostRef} className={styles.ghost} style={{ opacity: ghost }} aria-hidden="true" />
