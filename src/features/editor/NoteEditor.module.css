@@ -74,6 +74,17 @@
   flex: 1;
 }
 
+.backButton {
+  color: var(--text);
+  background: color-mix(in oklab, var(--brand-2) 12%, var(--note-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--brand-2) 18%, transparent);
+}
+
+.backButton:hover {
+  color: var(--text);
+  background: color-mix(in oklab, var(--brand-2) 20%, var(--note-bg));
+}
+
 .grabber {
   position: absolute;
   top: calc(var(--safe-top) + 6px);
@@ -382,6 +393,8 @@
 .dock {
   flex: none;
   position: relative;
+  display: flex;
+  align-items: center;
   /* Same paper as the card: just a hairline, no separate bar. */
   background: transparent;
   box-shadow: inset 0 1px 0 color-mix(in oklab, var(--text) 6%, transparent);
@@ -391,6 +404,22 @@
    nothing moves when you start or stop writing. */
 .bars {
   display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.saveAndHome {
+  width: 50px;
+  height: 50px;
+  margin: 0 12px 0 2px;
+  color: #fff;
+  background: var(--brand-grad);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 5px 16px -5px rgba(201, 79, 28, 0.55);
+}
+
+.saveAndHome:hover {
+  color: #fff;
+  background: var(--brand-grad);
 }
 .bars > * {
   grid-area: 1 / 1;

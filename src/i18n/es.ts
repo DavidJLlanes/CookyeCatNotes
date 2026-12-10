@@ -39,6 +39,7 @@ export const es = {
     deleteForever: 'Eliminar para siempre',
     labels: 'Etiquetas',
     close: 'Cerrar',
+    saveAndHome: 'Guardar y volver a notas',
     edited: 'Editada',
     created: 'Creada',
     more: 'Más opciones',

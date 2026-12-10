@@ -603,7 +603,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           >
             {mobile && <span className={styles.grabber} aria-hidden="true" />}
             {mobile ? (
-              <IconButton className={styles.headerTools} icon="back" label={t.common.back} onClick={() => close()} />
+              <IconButton className={`${styles.headerTools} ${styles.backButton}`} icon="back" iconSize={26} label={t.common.back} size="lg" onClick={() => close()} />
             ) : (
               <IconButton className={styles.headerTools} icon="close" label={t.note.close} onClick={() => close()} />
             )}
@@ -743,6 +743,18 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                 <span className={styles.headerSpacer} />
               </div>
             </div>
+            <IconButton
+              className={styles.saveAndHome}
+              icon="check"
+              iconSize={28}
+              label={t.note.saveAndHome}
+              sound={null}
+              onClick={() => {
+                useUi.getState().setSection({ kind: 'notes' });
+                useUi.getState().setQuery('');
+                close({ toCard: false });
+              }}
+            />
           </div>
         </motion.div>
       </motion.div>
