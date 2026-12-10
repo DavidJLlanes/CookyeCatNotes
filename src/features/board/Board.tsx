@@ -262,7 +262,6 @@ export function Board<T extends { id: string }>({
               cellKey={r.key}
               placement={p}
               isHeader={!!r.header}
-              fixedHeight={mode === 'grid' && !r.header ? p.height : undefined}
               enterDelay={enterDelay}
               launch={launch}
               swipe={r.header ? undefined : swipeFor?.(byId.get(r.key)!)}

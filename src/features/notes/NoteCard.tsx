@@ -50,6 +50,22 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
     firstLine(note) === docToText({ type: 'doc', content: [first] });
   const title = note.title || (autoHeading ? displayTitle(note, unlocked) : '');
   const phrase = !!autoHeading && note.doc.content?.length === 1 && note.text.length <= 110 && !note.media?.length;
+  const hasList = Boolean(note.doc.content?.some((n) => n.type === 'taskList' || n.type === 'bulletList' || n.type === 'orderedList'));
+  /**
+   * What the card mostly is, so each kind gets its own rhythm: a two-line
+   * note stays compact, a list or a photo gets room to breathe.
+   */
+  const kind: 'phrase' | 'short' | 'text' | 'list' | 'photo' = hidden
+    ? 'short'
+    : photos.length
+      ? 'photo'
+      : hasList
+        ? 'list'
+        : phrase
+          ? 'phrase'
+          : !audios.length && (note.doc.content?.length ?? 0) <= 2 && note.text.length <= 120
+            ? 'short'
+            : 'text';
   const toggle = (path: number[]) => {
     const store = useNotes.getState(),
       current = store.notes[note.id];
@@ -61,6 +77,8 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
       className={styles.card}
       data-mode={mode}
       data-phrase={phrase || undefined}
+      data-kind={kind}
+      data-pinned={note.pinned || undefined}
       data-bare-photo={
         (!hidden &&
           photos.length > 0 &&
@@ -98,23 +116,22 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
         !title && !note.media?.length && <p className={styles.placeholder}>{t.note.bodyPlaceholder}</p>
       )}
 
-      {(reminder || noteLabels.length > 0) && (
-        <div className={styles.chips}>
+      {(reminder || noteLabels.length > 0 || showTime) && (
+        <div className={styles.meta}>
           {reminder && (
             <span className={styles.chip} data-state={overdue ? 'overdue' : reminder.firedAt ? 'done' : 'pending'}>
-              <Icon name={reminder.repeat !== 'none' ? 'repeat' : 'bell'} size={14} strokeWidth={2.2} />
+              <Icon name={reminder.repeat !== 'none' ? 'repeat' : 'bell'} size={12} strokeWidth={2.2} />
               {formatWhen(reminder.at)}
             </span>
           )}
           {noteLabels.map((l) => (
-            <span key={l.id} className={styles.chip}>
+            <span key={l.id} className={styles.chip} data-label>
               {l.name}
             </span>
           ))}
+          {showTime && <span className={styles.time}>{formatRelative(editedAt(note))}</span>}
         </div>
       )}
-
-      {showTime && <span className={styles.time}>{formatRelative(editedAt(note))}</span>}
 
       {note.locked && unlocked && (
         <span className={styles.lockBadge} aria-label={t.privacy.locked}>
