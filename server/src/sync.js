@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, readdir, rename, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /**
@@ -42,6 +42,14 @@ export class SyncStore {
     /** @type {Map<string, {seq: number, items: Record<string, object>}>} */
     this.cache = new Map();
     this.writes = new Map();
+    /**
+     * Spaces whose memory copy is ahead of the disk: changes applied with
+     * `gen` > `saved`. A push answers OK only once its space is clean, so a
+     * retry after a failed write can't be told "done" while the change still
+     * lives only in memory (and would vanish on a restart).
+     * @type {Map<string, {gen: number, saved: number}>}
+     */
+    this.state = new Map();
   }
 
   /** Loads a space; `create` = false returns an empty view without registering a new one. */
@@ -84,19 +92,45 @@ export class SyncStore {
     return join(this.dir, `${id}.json`);
   }
 
+  /**
+   * Writes the space to disk (temp file flushed with fsync, then renamed) and
+   * resolves only once it is there. Writes are serialised per space; each one
+   * stores everything applied in memory up to the moment it runs.
+   */
   save(id) {
+    const st = this.#state(id);
     const prev = this.writes.get(id) ?? Promise.resolve();
     const next = prev.then(async () => {
+      const gen = st.gen;
       const tmp = `${this.file(id)}.tmp`;
       const { chars: _chars, ...data } = this.cache.get(id);
-      await writeFile(tmp, JSON.stringify(data), { mode: 0o600 });
+      const fh = await open(tmp, 'w', 0o600);
+      try {
+        await fh.writeFile(JSON.stringify(data));
+        await fh.sync();
+      } finally {
+        await fh.close();
+      }
       await rename(tmp, this.file(id));
+      st.saved = Math.max(st.saved, gen);
     });
     this.writes.set(
       id,
       next.catch(() => {}),
     );
     return next;
+  }
+
+  #state(id) {
+    let st = this.state.get(id);
+    if (!st) this.state.set(id, (st = { gen: 0, saved: 0 }));
+    return st;
+  }
+
+  /** True while some change of this space is still only in memory. */
+  dirty(id) {
+    const st = this.state.get(id);
+    return Boolean(st && st.gen > st.saved);
   }
 
   /** Applies client changes; older revisions lose. Returns the new seq. */
@@ -122,7 +156,10 @@ export class SyncStore {
       s.items[item.key] = { ...item, seq: s.seq };
       changed = true;
     }
-    if (changed) await this.save(id);
+    if (changed) this.#state(id).gen += 1;
+    // Also when nothing changed: a retry of a push whose write failed finds its
+    // revisions already in memory, and must not hear "OK" until they're on disk.
+    if (this.dirty(id)) await this.save(id);
     return s.seq;
   }
 
@@ -154,7 +191,8 @@ export class SyncStore {
     return {
       seq: page.length < all.length ? last : s.seq,
       more: page.length < all.length,
-      items: page.map(([key, v]) => ({ key, rev: v.rev, deleted: v.deleted, blob: v.blob })),
+      // seq lets a client retry exactly the record it couldn't read.
+      items: page.map(([key, v]) => ({ key, rev: v.rev, deleted: v.deleted, blob: v.blob, seq: v.seq })),
     };
   }
 }

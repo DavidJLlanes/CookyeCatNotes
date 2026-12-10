@@ -41,13 +41,26 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
   let busy = false;
   let again = false;
   let debounce: ReturnType<typeof setTimeout> | null = null;
+  /** Cancels the requests of the run in flight when the sync code changes. */
+  let inflight: AbortController | null = null;
 
   const url = (spaceId: string, q = ''): string => `${API}/sync/${spaceId}${q}`;
 
+  /**
+   * One run talks to one space. If the code changes mid-run, nothing it
+   * receives afterwards may touch this device (notes, outbox or cursor): it
+   * belongs to the old space.
+   */
+  class SpaceChanged extends Error {}
+  const guard = (code: string): void => {
+    if (useSync.getState().code !== code) throw new SpaceChanged();
+  };
+
   /** Uploads the outbox; returns how many records were sent. */
-  async function push(s: SyncSpace): Promise<number> {
+  async function push(s: SyncSpace, code: string, signal: AbortSignal): Promise<number> {
     let sent = 0;
     for (;;) {
+      guard(code);
       const changes = await adapter.pendingChanges(PUSH_BATCH);
       if (!changes.length) return sent;
       sent += changes.length;
@@ -67,12 +80,16 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
       const authKey = (await sessionKeys())?.authKey;
       const send = async (): Promise<void> => {
         if (!chunk.length) return;
+        guard(code);
         const res = await fetch(url(s.spaceId), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ items: chunk, authKey }),
+          signal,
         });
         if (!res.ok) throw new Error(`push ${res.status}`);
+        // Uploaded to the OLD space: these changes are still pending for the new one.
+        guard(code);
         await adapter.ackChanges(chunk.map((item) => byKey.get(item.key)!));
         chunk = [];
         size = 0;
@@ -88,23 +105,42 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
     }
   }
 
-  async function pull(s: SyncSpace): Promise<void> {
+  /**
+   * Pulls everything after the cursor. A record that can't be decrypted is
+   * not skipped for good: the cursor still moves on (so the rest arrives), but
+   * `retryFrom` remembers where to read it again next run, and the run ends
+   * in "error" instead of "synced".
+   */
+  async function pull(s: SyncSpace, code: string, signal: AbortSignal): Promise<void> {
     for (;;) {
-      const res = await fetch(url(s.spaceId, `?media=1&since=${useSync.getState().cursor}`), { cache: 'no-store' });
+      const from = useSync.getState().cursor;
+      const res = await fetch(url(s.spaceId, `?media=1&since=${from}`), { cache: 'no-store', signal });
       if (!res.ok) throw new Error(`pull ${res.status}`);
-      const page = (await res.json()) as { seq: number; more: boolean; items: WireItem[] };
+      const page = (await res.json()) as { seq: number; more: boolean; items: (WireItem & { seq?: number })[] };
       const changes: SyncChange[] = [];
+      let failedFrom: number | null = null;
+      let failed = 0;
       for (const item of page.items) {
         try {
           const data =
             item.deleted || !item.blob ? null : await open<Note | Label | AssetPart>(s.key, item.key, item.blob);
           changes.push({ key: item.key, rev: item.rev, data });
         } catch {
-          console.warn('[sync] skipped undecryptable record', item.key);
+          console.warn('[sync] could not decrypt record, will retry', item.key);
+          failed += 1;
+          // Older servers don't send seq: retry the whole page then.
+          const at = typeof item.seq === 'number' ? item.seq - 1 : from;
+          failedFrom = Math.min(failedFrom ?? at, at);
         }
       }
+      guard(code);
       await adapter.applyRemote(changes);
-      useSync.getState().setCursor(page.seq);
+      guard(code);
+      if (failed) {
+        const st = useSync.getState();
+        st.setRetry(Math.min(st.retryFrom ?? failedFrom!, failedFrom!), st.unreadable + failed, code);
+      }
+      useSync.getState().setCursor(page.seq, code);
       if (!page.more) return;
     }
   }
@@ -117,37 +153,58 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
       return;
     }
     busy = true;
+    const ctrl = new AbortController();
+    inflight = ctrl;
     useSync.getState().setStatus('syncing');
+    let switched = false;
     try {
       if (!space || spaceCode !== code) {
         space = await deriveSpace(code);
         spaceCode = code;
       }
+      const s = space;
+      guard(code);
       // Storage wiped under us (browser cleared site data, Safari evicted
       // IndexedDB) but the cursor survived: start over, or the notes already
       // on the server would never come back to this device.
-      if (useSync.getState().cursor > 0 && (await adapter.isEmpty())) useSync.getState().setCursor(0);
+      if (useSync.getState().cursor > 0 && (await adapter.isEmpty())) useSync.getState().setCursor(0, code);
+      // Records the last run couldn't read: go back and read them again.
+      const { retryFrom, cursor } = useSync.getState();
+      if (retryFrom !== null) {
+        useSync.getState().setCursor(Math.min(cursor, retryFrom), code);
+        useSync.getState().setRetry(null, 0, code);
+      }
       if (useSync.getState().needsFullUpload) {
         // Joining: take what the other devices already have first, then offer
         // ours without making old copies look newer than theirs.
-        await pull(space);
+        await pull(s, code, ctrl.signal);
+        guard(code);
         await adapter.markAllChanged();
-        useSync.getState().fullUploadDone();
+        useSync.getState().fullUploadDone(code);
       }
       do {
         again = false;
         // Pull before pushing, so remote edits are merged with local ones
         // instead of being overwritten by them.
-        await pull(space);
-        if (await push(space)) await pull(space);
+        await pull(s, code, ctrl.signal);
+        if (await push(s, code, ctrl.signal)) await pull(s, code, ctrl.signal);
       } while (again && useSync.getState().code === code);
-      useSync.getState().setStatus('synced');
+      guard(code);
+      useSync.getState().setStatus(useSync.getState().retryFrom === null ? 'synced' : 'error');
     } catch (e) {
-      console.warn('[sync]', e);
-      useSync.getState().setStatus(navigator.onLine ? 'error' : 'offline');
+      if (e instanceof SpaceChanged || useSync.getState().code !== code) {
+        switched = true;
+      } else {
+        console.warn('[sync]', e);
+        useSync.getState().setStatus(navigator.onLine ? 'error' : 'offline');
+      }
     } finally {
       busy = false;
+      if (inflight === ctrl) inflight = null;
     }
+    // The code changed while this run worked on the old space: start over
+    // with the new one (the run it asked for was folded into this one).
+    if (switched || useSync.getState().code !== code) void run();
   }
 
   const soon = (): void => {
@@ -160,7 +217,9 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
 
   const offChange = adapter.onLocalChange(soon);
   const offStore = useSync.subscribe((s, prev) => {
-    if (s.code !== prev.code) void run();
+    if (s.code === prev.code) return;
+    inflight?.abort();
+    void run();
   });
   const poll = setInterval(() => document.visibilityState === 'visible' && void run(), POLL_MS);
   document.addEventListener('visibilitychange', onVisible);
@@ -174,6 +233,7 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
     if (debounce) clearTimeout(debounce);
     document.removeEventListener('visibilitychange', onVisible);
     window.removeEventListener('online', onVisible);
+    inflight?.abort();
   };
 }
 
@@ -215,7 +275,14 @@ export async function loadServerBackup(day: string): Promise<BackupFile> {
   const { code } = useSync.getState();
   if (!API || !code) throw new Error('no-sync');
   const s = await deriveSpace(code);
-  const out: BackupFile = { app: 'cookyecatnotes', version: 2, exportedAt: Date.now(), notes: [], labels: [], mediaParts: [] };
+  const out: BackupFile = {
+    app: 'cookyecatnotes',
+    version: 2,
+    exportedAt: Date.now(),
+    notes: [],
+    labels: [],
+    mediaParts: [],
+  };
   let since = 0;
   for (;;) {
     const res = await fetch(`${API}/backups/${s.spaceId}/${day}?since=${since}`, { cache: 'no-store' });

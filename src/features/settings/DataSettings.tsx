@@ -108,8 +108,12 @@ export function DataSettings() {
     setBusy(true);
     try {
       const n = await repository.importAll(await loadServerBackup(day));
-      setResult(n ? { level: 'ok', text: (n === 1 ? b.restoreDoneOne : fmt(b.restoreDone, { n })) } : { level: 'ok', text: b.restoreNothing });
-      if (n) useUi.getState().toast((n === 1 ? b.restoreDoneOne : fmt(b.restoreDone, { n })));
+      setResult(
+        n
+          ? { level: 'ok', text: n === 1 ? b.restoreDoneOne : fmt(b.restoreDone, { n }) }
+          : { level: 'ok', text: b.restoreNothing },
+      );
+      if (n) useUi.getState().toast(n === 1 ? b.restoreDoneOne : fmt(b.restoreDone, { n }));
     } catch {
       setResult({ level: 'bad', text: b.restoreFailed });
     } finally {
@@ -133,15 +137,17 @@ export function DataSettings() {
       label: b.server,
       ...(!sync.code
         ? { value: b.serverOff, level: 'bad' as const }
-        : sync.status === 'error'
-          ? { value: b.serverError, level: 'warn' as const }
-          : sync.status === 'offline'
-            ? { value: b.serverOffline, level: 'warn' as const }
-            : local?.pending
-              ? { value: fmt(b.serverPending, { n: local.pending }), level: 'warn' as const }
-              : sync.lastSyncedAt
-                ? { value: fmt(b.serverSynced, { when: ago(sync.lastSyncedAt) }), level: 'ok' as const }
-                : { value: b.serverSyncing, level: 'warn' as const }),
+        : sync.retryFrom !== null && sync.unreadable > 0
+          ? { value: fmt(b.serverUnreadable, { n: sync.unreadable }), level: 'warn' as const }
+          : sync.status === 'error'
+            ? { value: b.serverError, level: 'warn' as const }
+            : sync.status === 'offline'
+              ? { value: b.serverOffline, level: 'warn' as const }
+              : local?.pending
+                ? { value: fmt(b.serverPending, { n: local.pending }), level: 'warn' as const }
+                : sync.lastSyncedAt
+                  ? { value: fmt(b.serverSynced, { when: ago(sync.lastSyncedAt) }), level: 'ok' as const }
+                  : { value: b.serverSyncing, level: 'warn' as const }),
     },
     {
       label: b.daily,
