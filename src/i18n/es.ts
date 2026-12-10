@@ -287,7 +287,8 @@ export const es = {
       network: 'Este dispositivo no tiene conexión. En cuanto vuelva, entro solo.',
       down: 'El servidor de tus notas no responde: suele ser un reinicio tras actualizarse. Lo vuelvo a intentar solo cada pocos segundos.',
       old: 'El servidor responde, pero no tiene la contraseña única: está sin actualizar.',
-      route: 'El servidor web (nginx) no está pasando /notas-api al servicio de notas: por eso ni la contraseña ni la sincronización llegan al servidor.',
+      route:
+        'El servidor web (nginx) no está pasando /notas-api al servicio de notas: por eso ni la contraseña ni la sincronización llegan al servidor.',
     },
     fixOnServer: 'Si sigue así, en el VPS:',
     serverSaid: 'Respuesta de djl.com.es/notas-api/auth: {d}',
@@ -321,6 +322,7 @@ export const es = {
     serverPending: '{n} cambios esperando para subir',
     serverOffline: 'Sin conexión: se subirán al volver',
     serverError: 'El servidor no responde; tus notas siguen aquí',
+    serverUnreadable: '{n} cambios del servidor no se pudieron leer; se reintentará solo',
     serverSyncing: 'Sincronizando…',
     daily: 'Copia diaria',
     dailyValue: 'Una sola copia, se renueva cada día · {when}',
@@ -329,7 +331,8 @@ export const es = {
     manual: 'Copia en un archivo',
     manualNever: 'Nunca',
     restore: 'Recuperar notas borradas',
-    restoreIntro: 'El servidor guarda una sola copia de tus notas y la sobrescribe cada día, así que solo puedes recuperar las que borraste desde la última copia (hoy o ayer). Vuelven las que faltan; no se cambia ni se borra nada de lo actual. Para guardar más tiempo, usa «Copia en un archivo».',
+    restoreIntro:
+      'El servidor guarda una sola copia de tus notas y la sobrescribe cada día, así que solo puedes recuperar las que borraste desde la última copia (hoy o ayer). Vuelven las que faltan; no se cambia ni se borra nada de lo actual. Para guardar más tiempo, usa «Copia en un archivo».',
     restoreAction: 'Recuperar del {day}',
     restoreNone: 'El servidor aún no tiene copias de tus notas.',
     restoreDone: '{n} notas recuperadas',

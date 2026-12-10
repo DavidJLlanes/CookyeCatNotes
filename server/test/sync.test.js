@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -27,8 +27,8 @@ test('sync API: push, last-writer-wins, paginated pull, persistence', async () =
   const all = await (await fetch(`${url}?since=0`)).json();
   assert.equal(all.seq, 2);
   assert.deepEqual(all.items, [
-    { key: 'n:one', rev: 10, deleted: false, blob: 'QUJD' },
-    { key: 'l:lab', rev: 3, deleted: true, blob: null },
+    { key: 'n:one', rev: 10, deleted: false, blob: 'QUJD', seq: 1 },
+    { key: 'l:lab', rev: 3, deleted: true, blob: null, seq: 2 },
   ]);
   const after = await (await fetch(`${url}?since=1`)).json();
   assert.deepEqual(after.items.map((i) => i.key), ['l:lab']);
@@ -36,4 +36,24 @@ test('sync API: push, last-writer-wins, paginated pull, persistence', async () =
 
   const again = await new SyncStore(dir).pull(space, 0);
   assert.equal(again.items.length, 2);
+});
+
+test('a push whose write failed is not acknowledged by its retry until it reaches the disk', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-sync-'));
+  const sync = new SyncStore(dir);
+  const space = 'b'.repeat(64);
+  const item = { key: 'n:one', rev: 10, deleted: false, blob: 'QUJD' };
+  await sync.space(space); // creates the folder
+  // A directory where the temp file should go makes the write fail.
+  await mkdir(`${sync.file(space)}.tmp`);
+  await assert.rejects(sync.push(space, [item]));
+  assert.equal(sync.dirty(space), true);
+  // Still failing: the retry must fail too, not answer OK from memory.
+  await assert.rejects(sync.push(space, [item]));
+  await rm(`${sync.file(space)}.tmp`, { recursive: true });
+  await sync.push(space, [item]);
+  assert.equal(sync.dirty(space), false);
+  // A restart (fresh store) finds it on disk.
+  const fresh = await new SyncStore(dir).pull(space, 0);
+  assert.deepEqual(fresh.items.map((i) => i.key), ['n:one']);
 });

@@ -12,39 +12,69 @@ interface SyncState {
   needsFullUpload: boolean;
   status: SyncStatus;
   lastSyncedAt: number | null;
+  /**
+   * Records that came down but couldn't be decrypted: the cursor to pull from
+   * again so they're retried next cycle (null = nothing left behind).
+   */
+  retryFrom: number | null;
+  /** How many records were left behind in the last pull (shown in Ajustes). */
+  unreadable: number;
 }
 
 interface SyncActions {
   enable(code: string): void;
   disable(): void;
   setStatus(status: SyncStatus): void;
-  setCursor(cursor: number): void;
-  fullUploadDone(): void;
+  /** Each of these is ignored if the sync code changed meanwhile (`forCode`). */
+  setCursor(cursor: number, forCode?: string): void;
+  fullUploadDone(forCode?: string): void;
+  setRetry(retryFrom: number | null, unreadable: number, forCode?: string): void;
 }
 
 export const useSync = create<SyncState & SyncActions>()(
   persist(
-    (set) => ({
-      code: null,
-      cursor: 0,
-      needsFullUpload: false,
-      status: 'off',
-      lastSyncedAt: null,
-      enable: (code) => set({ code, cursor: 0, needsFullUpload: true, status: 'syncing' }),
-      disable: () => set({ code: null, cursor: 0, needsFullUpload: false, status: 'off', lastSyncedAt: null }),
-      setStatus: (status) => set(status === 'synced' ? { status, lastSyncedAt: Date.now() } : { status }),
-      setCursor: (cursor) => set({ cursor }),
-      fullUploadDone: () => set({ needsFullUpload: false }),
-    }),
+    (set, get) => {
+      /** Applies `patch` only while `forCode` is still the active code. */
+      const setFor = (forCode: string | undefined, patch: Partial<SyncState>): void => {
+        if (forCode === undefined || get().code === forCode) set(patch);
+      };
+      return {
+        code: null,
+        cursor: 0,
+        needsFullUpload: false,
+        status: 'off',
+        lastSyncedAt: null,
+        retryFrom: null,
+        unreadable: 0,
+        enable: (code) =>
+          set({ code, cursor: 0, needsFullUpload: true, status: 'syncing', retryFrom: null, unreadable: 0 }),
+        disable: () =>
+          set({
+            code: null,
+            cursor: 0,
+            needsFullUpload: false,
+            status: 'off',
+            lastSyncedAt: null,
+            retryFrom: null,
+            unreadable: 0,
+          }),
+        setStatus: (status) => set(status === 'synced' ? { status, lastSyncedAt: Date.now() } : { status }),
+        setCursor: (cursor, forCode) => setFor(forCode, { cursor }),
+        fullUploadDone: (forCode) => setFor(forCode, { needsFullUpload: false }),
+        setRetry: (retryFrom, unreadable, forCode) => setFor(forCode, { retryFrom, unreadable }),
+      };
+    },
     {
       name: 'ccn.sync',
       version: 2,
       migrate: (value) => ({ ...(value as Pick<SyncState, 'code' | 'needsFullUpload' | 'lastSyncedAt'>), cursor: 0 }),
-      partialize: ({ code, cursor, needsFullUpload, lastSyncedAt }) => ({
+      partialize: ({ code, cursor, needsFullUpload, lastSyncedAt, retryFrom, unreadable }) => ({
         code,
         cursor,
         needsFullUpload,
         lastSyncedAt,
+        retryFrom,
+        unreadable,
       }),
     },
   ),
