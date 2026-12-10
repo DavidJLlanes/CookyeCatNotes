@@ -12,6 +12,7 @@ import { IconButton } from '@/ui/IconButton';
 import { Icon } from '@/ui/icons/Icon';
 import { LockedPreview } from '@/features/privacy/LockedPreview';
 import { useUnlocked } from '@/features/privacy/privacyStore';
+import { feedback } from '@/features/sound/feedback';
 import { noteActions } from './noteActions';
 import { Highlight, RichPreview } from './RichPreview';
 import styles from './NoteCard.module.css';
@@ -69,7 +70,13 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
   const toggle = (path: number[]) => {
     const store = useNotes.getState(),
       current = store.notes[note.id];
-    if (current && !trashed && (!current.locked || unlocked)) store.setDoc(note.id, toggleTask(current.doc, path));
+    if (current && !trashed && (!current.locked || unlocked)) {
+      const nextDoc = toggleTask(current.doc, path);
+      let node: { attrs?: Record<string, unknown>; content?: unknown[] } | undefined = nextDoc;
+      for (const idx of path) node = (node?.content as typeof node[] | undefined)?.[idx];
+      feedback(node?.attrs?.checked ? 'pop' : 'soft');
+      store.setDoc(note.id, nextDoc);
+    }
   };
 
   return (

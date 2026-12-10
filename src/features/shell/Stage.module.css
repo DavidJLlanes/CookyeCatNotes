@@ -1,5 +1,23 @@
-.stage { min-height: 100dvh; }
-.stage[data-moving] { will-change: transform; }
+.stage {
+  min-height: 100dvh;
+  transform-origin: 50% 8%;
+  transition:
+    scale 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    border-radius 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    filter 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.stage[data-moving] {
+  will-change: transform;
+}
+.stage[data-recessed] {
+  scale: 0.968;
+  border-radius: 22px;
+  filter: brightness(0.95);
+  overflow: hidden;
+}
 
 /* The receding page must never widen the layout viewport on phones. */
-:global(html), :global(body) { overflow-x: clip; }
+:global(html),
+:global(body) {
+  overflow-x: clip;
+}

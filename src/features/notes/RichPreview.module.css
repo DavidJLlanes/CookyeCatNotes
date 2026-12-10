@@ -94,35 +94,98 @@
 }
 .tasks li[data-checked] > div {
   color: var(--text-3);
+  transition: color 0.25s var(--ease-out);
 }
 .tasks li[data-checked] > div > p {
   width: fit-content;
   background: var(--strike) repeat-y 0 0 / 100% 1lh;
+  animation: preview-strike 0.4s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+@keyframes preview-strike {
+  from {
+    background-size: 0% 1lh;
+  }
+  to {
+    background-size: 100% 1lh;
+  }
 }
 
 .taskToggle {
   flex: none;
-  appearance: auto;
-  accent-color: var(--brand-2);
+  appearance: none;
+  -webkit-appearance: none;
   width: 18px;
   height: 18px;
   margin: 2px 0;
+  border-radius: 6px;
+  border: 1.75px solid color-mix(in oklab, var(--text) 32%, transparent);
+  background: color-mix(in oklab, var(--surface) 45%, transparent);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.04);
+  display: grid;
+  place-items: center;
   cursor: pointer;
+  transition:
+    transform 0.32s var(--ease-spring),
+    background-color 0.18s var(--ease-out),
+    border-color 0.18s var(--ease-out),
+    box-shadow 0.18s var(--ease-out);
 }
+.taskToggle:hover {
+  border-color: color-mix(in oklab, var(--brand-2) 65%, var(--text));
+}
+.taskToggle:active {
+  transform: scale(0.82);
+}
+.taskToggle:checked {
+  background: var(--brand-grad);
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 3px 8px -3px rgba(201, 79, 28, 0.55);
+  animation: preview-check-pop 0.42s var(--ease-spring);
+}
+.taskToggle:checked::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border-left: 2.2px solid #fff;
+  border-bottom: 2.2px solid #fff;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+@keyframes preview-check-pop {
+  0% {
+    transform: scale(0.62);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasks li[data-checked] > div > p,
+  .taskToggle:checked {
+    animation: none;
+  }
+}
+
 .box {
   flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 3px;
-  border-radius: 5px;
-  border: 1.8px solid color-mix(in oklab, var(--text) 40%, transparent);
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border-radius: 6px;
+  border: 1.75px solid color-mix(in oklab, var(--text) 32%, transparent);
+  background: color-mix(in oklab, var(--surface) 35%, transparent);
   display: grid;
   place-items: center;
 }
 
 li[data-checked] > .box {
-  background: var(--brand-2);
-  border-color: var(--brand-2);
+  background: var(--brand-grad);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38);
 }
 .box svg {
   width: 11px;

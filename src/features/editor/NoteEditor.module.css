@@ -8,7 +8,7 @@
 }
 
 .root[data-mobile] {
-  padding: 0;
+  padding: calc(var(--safe-top) + 4px) 0 0;
   place-items: stretch;
 }
 
@@ -35,20 +35,42 @@
 }
 
 .panel {
-  background: radial-gradient(120% 70% at 0% 0%, var(--card-glow), transparent 60%), var(--note-bg);
+  background:
+    linear-gradient(168deg, var(--card-sheen), transparent 42%),
+    radial-gradient(120% 70% at 0% 0%, var(--card-glow), transparent 60%),
+    var(--note-bg);
   box-shadow: var(--card-edge), var(--shadow-3);
+}
+
+/* Fine stationery paper grain matching the wall cards. */
+.panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--paper-grain);
+  background-size: 128px 128px;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
+  pointer-events: none;
 }
 
 .root[data-mobile] .panel {
   width: 100%;
   height: 100%;
   max-height: none;
-  border-radius: 0;
+  border-radius: 26px 26px 0 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(70, 45, 20, 0.07),
+    0 -10px 34px rgba(25, 15, 5, 0.22);
 }
 
-/* Edge to edge on phones: no inner hairline once it fills the screen. */
-.root[data-mobile] .panel {
-  box-shadow: var(--shadow-3);
+:root[data-theme='dark'] .root[data-mobile] .panel {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 240, 0.11),
+    inset 0 0 0 1px rgba(255, 245, 235, 0.07),
+    0 -12px 38px rgba(0, 0, 0, 0.65);
 }
 
 .inner {
@@ -67,7 +89,7 @@
 }
 
 .root[data-mobile] .header {
-  padding-top: calc(var(--safe-top) + 6px);
+  padding: 10px 10px 0;
 }
 
 .headerSpacer {
@@ -87,13 +109,13 @@
 
 .grabber {
   position: absolute;
-  top: calc(var(--safe-top) + 6px);
+  top: 7px;
   left: 50%;
-  width: 40px;
-  height: 5px;
-  margin-left: -20px;
+  width: 38px;
+  height: 4.5px;
+  margin-left: -19px;
   border-radius: 3px;
-  background: color-mix(in oklab, var(--text) 22%, transparent);
+  background: color-mix(in oklab, var(--text) 20%, transparent);
 }
 
 .header {
@@ -389,54 +411,92 @@
   color: var(--text-3);
 }
 
-/* Bottom dock: two stacked icon rows on the left, save-and-home button
-   centered vertically across both rows on the right. */
+/* Bottom dock: tactile capsule holding the two stacked icon rows on the left,
+   jewel save-and-home button centered vertically across both rows on the right. */
 .dock {
   flex: none;
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  /* Same paper as the card: just a hairline, no separate bar. */
+  padding: 4px 10px 6px 8px;
   background: transparent;
-  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--text) 6%, transparent);
 }
 
 .bars {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
-  padding: 3px 0;
+  gap: 0;
+  padding: 2px 0;
   flex: 1;
   min-width: 0;
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--surface) 60%, var(--note-bg));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.74),
+    inset 0 0 0 1px color-mix(in oklab, var(--text) 7.5%, transparent),
+    0 4px 14px -6px color-mix(in oklab, var(--card-shadow-tint) 42%, transparent);
+}
+
+:root[data-theme='dark'] .bars {
+  background: color-mix(in oklab, var(--surface-2) 66%, var(--note-bg));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 240, 0.09),
+    inset 0 0 0 1px rgba(255, 245, 235, 0.07),
+    0 6px 16px -8px rgba(0, 0, 0, 0.55);
 }
 
 .quickWrap {
   min-width: 0;
 }
 
+/* Tapered hairline dividing the format row and the note-actions row. */
+.quickWrap + .toolbar {
+  background: linear-gradient(
+      90deg,
+      transparent 10px,
+      color-mix(in oklab, var(--text) 7.5%, transparent) 28px,
+      color-mix(in oklab, var(--text) 7.5%, transparent) calc(100% - 28px),
+      transparent calc(100% - 10px)
+    )
+    no-repeat top / 100% 1px;
+}
+
 .saveAndHome {
   width: 50px;
   height: 50px;
-  margin: 4px 12px 4px 4px;
+  margin: 2px 2px 2px 8px;
   align-self: center;
   color: #fff;
-  background: var(--brand-grad);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 5px 16px -5px rgba(201, 79, 28, 0.55);
+  background:
+    radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, 0.54), transparent 55%),
+    var(--brand-grad);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2.5px 0 rgba(0, 0, 0, 0.16),
+    0 10px 22px -6px rgba(215, 92, 28, 0.65);
+}
+
+.saveAndHome svg {
+  filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.18));
 }
 
 .saveAndHome:hover {
   color: #fff;
-  background: var(--brand-grad);
+  background:
+    radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, 0.62), transparent 55%),
+    var(--brand-grad);
 }
 
 .root[data-mobile] .dock {
-  padding-bottom: max(var(--safe-bottom), 4px);
+  padding-bottom: max(var(--safe-bottom), 6px);
 }
-/* Keyboard up: the home-indicator room is under the keyboard, so the two
-   bars sit right on top of it, with no empty strip. */
+/* Keyboard up: the home-indicator room is under the keyboard, so the capsule
+   sits right on top of it, with no empty strip. */
 .root[data-mobile][data-keyboard] .dock {
-  padding-bottom: 0;
+  padding-top: 3px;
+  padding-bottom: 3px;
 }
 
 /* The root follows visualViewport; no keyboard spacer belongs in the panel. */

@@ -1,13 +1,20 @@
 .card {
+  --card-tint: color-mix(in oklab, var(--note-bg) 42%, var(--card-shadow-tint));
+  --card-border-tint: color-mix(in oklab, var(--text) 8%, color-mix(in oklab, var(--note-bg) 70%, #000 12%));
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 16px 18px 15px;
   border-radius: var(--radius-lg);
-  background: var(--note-bg);
-  /* No hard border: an inner hairline + soft layered shadow (--card-rest). */
-  box-shadow: var(--card-rest);
+  background: linear-gradient(168deg, var(--card-sheen), transparent 46%), var(--note-bg);
+  /* Tinted inner hairline + lit top bevel + colour-harmonised layered shadow. */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.82),
+    inset 0 0 0 1px color-mix(in oklab, var(--card-border-tint) 16%, transparent),
+    0 0.5px 1px color-mix(in oklab, var(--card-tint) 46%, transparent),
+    0 4px 10px -3px color-mix(in oklab, var(--card-tint) 52%, transparent),
+    0 14px 28px -15px color-mix(in oklab, var(--card-tint) 74%, transparent);
   overflow: hidden;
   isolation: isolate;
   transition:
@@ -15,13 +22,44 @@
     transform 0.35s var(--ease-out);
 }
 
+:root[data-theme='dark'] .card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 240, 0.09),
+    inset 0 0 0 1px rgba(255, 245, 235, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 6px 16px -4px rgba(0, 0, 0, 0.48),
+    0 16px 32px -14px rgba(0, 0, 0, 0.62);
+}
+
+/* Fine stationery paper texture. */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--paper-grain);
+  background-size: 128px 128px;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
+  pointer-events: none;
+}
+
 @media (hover: hover) {
   :global([role='button']):hover .card {
     box-shadow:
-      var(--card-edge),
-      0 2px 4px color-mix(in oklab, var(--card-shadow-tint) 60%, transparent),
-      0 22px 44px -18px color-mix(in oklab, var(--note-bg) 25%, var(--card-shadow-tint));
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 0 0 1px color-mix(in oklab, var(--card-border-tint) 22%, transparent),
+      0 2px 5px color-mix(in oklab, var(--card-tint) 58%, transparent),
+      0 22px 44px -18px color-mix(in oklab, var(--note-bg) 30%, var(--card-shadow-tint));
     transform: translateY(-3px);
+  }
+
+  :root[data-theme='dark'] :global([role='button']):hover .card {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 248, 240, 0.13),
+      inset 0 0 0 1px rgba(255, 245, 235, 0.1),
+      0 4px 10px rgba(0, 0, 0, 0.55),
+      0 24px 48px -16px rgba(0, 0, 0, 0.72);
   }
 
   :global([role='button']):hover .card .actions,
@@ -255,14 +293,17 @@
   display: none;
 }
 .card figure {
-  margin: -16px -18px 4px;
+  margin: -10px -12px 4px;
+}
+.card figure > div {
+  border-radius: 14px;
 }
 .card[data-kind='short'] figure,
 .card[data-kind='phrase'] figure {
-  margin: -14px -16px 4px;
+  margin: -8px -10px 4px;
 }
 .card figure figcaption {
-  padding: 8px 16px 0;
+  padding: 8px 6px 0;
 }
 .card figure + figure {
   margin-top: 4px;
@@ -294,11 +335,14 @@
     font-size: 18px;
   }
   .card figure {
-    margin: -14px -15px 4px;
+    margin: -8px -9px 4px;
+  }
+  .card figure > div {
+    border-radius: 13px;
   }
   .card[data-kind='short'] figure,
   .card[data-kind='phrase'] figure {
-    margin: -12px -14px 4px;
+    margin: -6px -8px 4px;
   }
 
   .card[data-mode='grid'] {
@@ -318,7 +362,10 @@
     max-height: 7.5em;
   }
   .card[data-mode='grid'] figure {
-    margin: -10px -10px 4px;
+    margin: -5px -5px 3px;
+  }
+  .card[data-mode='grid'] figure > div {
+    border-radius: 11px;
   }
   .card[data-mode='grid'] .meta {
     margin-top: 3px;
@@ -344,7 +391,18 @@
   padding-bottom: 0;
 }
 .card[data-bare-photo] figure {
-  margin-bottom: 0;
+  margin: -16px -18px 0;
+}
+.card[data-bare-photo] figure > div {
+  border-radius: 0;
+}
+@media (max-width: 720px) {
+  .card[data-bare-photo] figure {
+    margin: -14px -15px 0;
+  }
+  .card[data-mode='grid'][data-bare-photo] figure {
+    margin: -10px -10px 0;
+  }
 }
 .card[data-bare-photo] figure:has(figcaption) {
   margin-bottom: 12px;

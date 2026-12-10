@@ -88,6 +88,7 @@ export function startDeviceTilt(): () => void {
     if (Math.abs(cur.x - written.x) + Math.abs(cur.y - written.y) > 0.004) {
       written = cur;
       if (root.dataset.tilt === undefined) root.dataset.tilt = '';
+      root.style.setProperty('--shine-x', cur.x.toFixed(3));
       for (const el of document.querySelectorAll<HTMLElement>('[data-tilt-scope]')) {
         el.style.setProperty('--tilt-x', cur.x.toFixed(3));
         el.style.setProperty('--tilt-y', cur.y.toFixed(3));
@@ -102,6 +103,7 @@ export function startDeviceTilt(): () => void {
 
   const clear = (): void => {
     delete root.dataset.tilt;
+    root.style.removeProperty('--shine-x');
     for (const el of document.querySelectorAll<HTMLElement>('[data-tilt-scope]')) {
       el.style.removeProperty('--tilt-x');
       el.style.removeProperty('--tilt-y');

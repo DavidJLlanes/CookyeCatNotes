@@ -1,6 +1,8 @@
 /* Design tokens. Components only use these variables, never raw values. */
 
+/* Subtle tactile paper grain (fractalNoise SVG) + design tokens. */
 :root {
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
   --strike: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24' preserveAspectRatio='none'%3E%3Cpath d='M1 13.5c14-3 26 2 40-.5s27-3.5 40-.5 26 1.5 38-1' fill='none' stroke='%23a0603a' stroke-opacity='.75' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   /* "only": the light theme is final; Safari's adaptive dark mode must not recolour it. */
   color-scheme: light only;
@@ -89,7 +91,8 @@
     0 12px 24px -14px color-mix(in oklab, var(--card-shadow-tint) 70%, transparent);
   /* Inner 1px edge for floating panels: soft hairline + lit top edge. */
   --panel-edge: inset 0 0 0 1px rgba(70, 45, 20, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  --grain-opacity: 0.06;
+  --card-sheen: rgba(255, 255, 255, 0.5);
+  --grain-opacity: 0.032;
   --grain-blend: multiply;
 }
 
@@ -134,7 +137,8 @@
   --card-shadow-tint: rgba(0, 0, 0, 0.5);
   --card-glow: rgba(255, 255, 255, 0.06);
   --panel-edge: inset 0 0 0 1px rgba(255, 240, 225, 0.07), inset 0 1px 0 rgba(255, 240, 225, 0.08);
-  --grain-opacity: 0.08;
+  --card-sheen: rgba(255, 245, 235, 0.045);
+  --grain-opacity: 0.04;
   --grain-blend: overlay;
 }
 

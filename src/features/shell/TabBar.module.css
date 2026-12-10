@@ -85,14 +85,32 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.35) 45%, transparent 60%);
-  transform: translateX(-120%);
-  animation: sweep 5s var(--ease-out) 2s infinite;
+  background: linear-gradient(115deg, transparent 28%, rgba(255, 255, 255, 0.36) 45%, transparent 62%);
+  transform: translateX(-130%);
+  animation: sweepOnce 1.35s var(--ease-out) 1.2s 1 both;
 }
 
-@keyframes sweep {
-  0%, 70% { transform: translateX(-120%); }
-  100% { transform: translateX(120%); }
+/* Physical tilt specular reflection once the single entrance glint is done. */
+:global(:root[data-tilt]) .createShine::after {
+  animation: none;
+  opacity: 0.7;
+  transform: translateX(calc(var(--shine-x, 0) * 58%));
+  transition: transform 0.14s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .createShine::after {
+    animation: none;
+  }
+}
+
+@keyframes sweepOnce {
+  0% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(130%);
+  }
 }
 
 /* ── Hold + : list / photo / voice fan ──────────────────────────────── */

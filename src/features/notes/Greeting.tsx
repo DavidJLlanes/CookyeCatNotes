@@ -3,7 +3,10 @@ import { useMemo, type ReactNode } from 'react';
 import { isReminderPending } from '@/core/reminder';
 import { useSettings } from '@/features/settings/settingsStore';
 import { useDaypart } from '@/features/shell/daypart';
+import { useUi } from '@/features/shell/uiStore';
+import { feedback } from '@/features/sound/feedback';
 import { fmt, t } from '@/i18n';
+import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
 import { useNotes } from './notesStore';
 import styles from './Greeting.module.css';
@@ -14,25 +17,34 @@ export function Greeting({ aside }: { aside?: ReactNode }) {
   const name = useSettings((s) => s.name.trim());
   const notes = useNotes((s) => s.notes);
 
-  const summary = useMemo(() => {
+  const { countText, todayText, todayCount } = useMemo(() => {
     const active = Object.values(notes).filter((n) => n.trashedAt === null && !n.archived);
     const end = new Date();
     end.setHours(23, 59, 59, 999);
     const today = Object.values(notes).filter(
       (n) => n.trashedAt === null && isReminderPending(n.reminder) && n.reminder.at <= end.getTime(),
     ).length;
-    if (!active.length) return t.greeting.empty;
-    const parts = [active.length === 1 ? t.greeting.oneNote : fmt(t.greeting.notes, { count: active.length })];
-    if (today) parts.push(today === 1 ? t.greeting.oneReminderToday : fmt(t.greeting.remindersToday, { count: today }));
-    return parts.join(' · ');
+    if (!active.length) {
+      return {
+        countText: t.greeting.empty,
+        todayText: today ? (today === 1 ? t.greeting.oneReminderToday : fmt(t.greeting.remindersToday, { count: today })) : '',
+        todayCount: today,
+      };
+    }
+    return {
+      countText: active.length === 1 ? t.greeting.oneNote : fmt(t.greeting.notes, { count: active.length }),
+      todayText: today ? (today === 1 ? t.greeting.oneReminderToday : fmt(t.greeting.remindersToday, { count: today })) : '',
+      todayCount: today,
+    };
   }, [notes]);
 
-  const words = `${t.greeting[part]}${name ? `, ${name}` : ''}`.split(' ');
+  const salutationWords = `${t.greeting[part]}${name ? ',' : ''}`.split(' ');
+  const fullLabel = `${t.greeting[part]}${name ? `, ${name}` : ''}`;
 
   return (
     <header className={styles.greeting}>
-      <h1 className={styles.title} aria-label={words.join(' ')}>
-        {words.map((w, i) => (
+      <h1 className={styles.title} aria-label={fullLabel}>
+        {salutationWords.map((w, i) => (
           <motion.span
             key={`${w}-${i}`}
             className={styles.word}
@@ -43,16 +55,40 @@ export function Greeting({ aside }: { aside?: ReactNode }) {
             {w}
           </motion.span>
         ))}
+        {name && (
+          <motion.em
+            className={`${styles.word} ${styles.name}`}
+            initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={{ ...spring.smooth, delay: 0.08 + salutationWords.length * 0.07 }}
+          >
+            {name}
+          </motion.em>
+        )}
       </h1>
       <div className={styles.line}>
-        <motion.p
-          className={styles.summary}
+        <motion.div
+          className={styles.metaRow}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.35, duration: 0.5 }}
         >
-          {summary}
-        </motion.p>
+          <p className={styles.summary}>{countText}</p>
+          {todayCount > 0 && (
+            <button
+              type="button"
+              className={styles.todayPill}
+              onClick={() => {
+                feedback('pick');
+                useUi.getState().setSection({ kind: 'reminders' });
+              }}
+            >
+              <span className={styles.todayDot} aria-hidden="true" />
+              <Icon name="bell" size={13} strokeWidth={2.2} />
+              <span>{todayText}</span>
+            </button>
+          )}
+        </motion.div>
         {aside}
       </div>
     </header>
