@@ -2,8 +2,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 18px 18px 16px;
+  gap: 6px;
+  padding: 16px 18px 15px;
   border-radius: var(--radius-lg);
   background: var(--note-bg);
   /* No hard border: an inner hairline + soft layered shadow (--card-rest). */
@@ -35,8 +35,19 @@
   box-shadow: var(--shadow-lift) !important;
 }
 
-.card[data-mode='grid'] {
-  min-height: 100%;
+/*
+ * Rhythm by kind: short notes stay tight, lists and photos get air.
+ * Heights always follow the content (no stretched cards, no empty holes).
+ */
+.card[data-kind='short'],
+.card[data-kind='phrase'] {
+  gap: 4px;
+  padding: 14px 16px 13px;
+}
+.card[data-kind='list'],
+.card[data-kind='photo'] {
+  gap: 8px;
+  padding-bottom: 16px;
 }
 
 .body[data-overflow] {
@@ -45,11 +56,17 @@
 }
 
 .card[data-mode='masonry'] .body {
-  max-height: 420px;
+  /* About eleven lines of prose; a list may run longer. */
+  max-height: 16.5em;
+}
+.card[data-mode='masonry'][data-kind='list'] .body {
+  max-height: 26em;
 }
 .card[data-mode='grid'] .body {
-  flex: 1;
-  min-height: 0;
+  max-height: 9em;
+}
+.card[data-mode='grid'][data-kind='list'] .body {
+  max-height: 12em;
 }
 .card[data-mode='list'] .body {
   max-height: none;
@@ -59,21 +76,30 @@
 .body {
   position: relative;
   overflow: hidden;
+  font-size: 15px;
 }
 
 .title {
   position: relative;
   margin: 0;
-  padding-right: 22px;
   font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 18.5px;
+  font-weight: 650;
   font-variation-settings:
     'opsz' 36,
     'SOFT' 50;
-  letter-spacing: -0.012em;
-  line-height: 1.28;
+  letter-spacing: -0.015em;
+  line-height: 1.22;
+  color: var(--text);
   overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+/* Leave room for the pin only where there is one. */
+.card[data-pinned] .title {
+  padding-right: 22px;
+}
+.title + .body {
+  margin-top: 1px;
 }
 
 .placeholder {
@@ -82,30 +108,47 @@
   font-size: 15px;
 }
 
-.chips {
+/* Reminder, labels and time: one quiet line under the content. */
+.meta {
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
+  align-items: center;
+  gap: 4px 5px;
+  margin-top: 6px;
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 10px;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
   border-radius: var(--radius-pill);
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--text-2);
-  background: color-mix(in oklab, var(--text) 8%, transparent);
+  letter-spacing: 0.005em;
+  color: var(--text-3);
+  background: color-mix(in oklab, var(--text) 5.5%, transparent);
   white-space: nowrap;
+}
+/* Labels are context, not content: text only, with a tiny tag mark. */
+.chip[data-label] {
+  padding: 0 8px 0 7px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text) 10%, transparent);
+}
+.chip[data-label]::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
 }
 
 .chip[data-state='pending'] {
-  color: var(--text);
+  color: var(--text-2);
 }
 .chip[data-state='overdue'] {
   color: var(--danger);
@@ -165,6 +208,8 @@
 
 .time {
   position: relative;
+  margin-left: auto;
+  padding-left: 6px;
   font-size: 11.5px;
   font-weight: 650;
   letter-spacing: 0.06em;
@@ -197,16 +242,24 @@
 }
 
 .card[data-phrase] .title {
-  font-size: clamp(20px, 2.4vw, 36px);
-  letter-spacing: -0.043em;
-  line-height: 1.13;
+  /* A one-line thought reads like a headline, but never a billboard. */
+  font-size: clamp(19px, 1.6vw, 23px);
+  letter-spacing: -0.025em;
+  line-height: 1.16;
+}
+.card[data-mode='list'][data-phrase] .title {
+  font-size: 22px;
 }
 .card[data-phrase] .body:empty,
 .card[data-phrase] .body {
   display: none;
 }
 .card figure {
-  margin: -18px -18px 4px;
+  margin: -16px -18px 4px;
+}
+.card[data-kind='short'] figure,
+.card[data-kind='phrase'] figure {
+  margin: -14px -16px 4px;
 }
 .card figure figcaption {
   padding: 8px 16px 0;
@@ -214,25 +267,75 @@
 .card figure + figure {
   margin-top: 4px;
 }
+/* Lists and the timeline are wide: a photo becomes a calm banner, not a poster. */
+.card[data-mode='list'] [data-photo-thumb] > div {
+  aspect-ratio: auto !important;
+  height: clamp(150px, 28vw, 230px);
+}
+
 @media (max-width: 720px) {
-  .card[data-mode='grid'] {
-    padding: 10px;
-    min-height: 98px;
-    gap: 4px;
+  .card {
+    padding: 14px 15px 13px;
   }
-  .card[data-mode='grid'] .title {
+  .card[data-kind='short'],
+  .card[data-kind='phrase'] {
+    padding: 12px 14px 11px;
+  }
+  .title {
+    font-size: 17px;
+  }
+  .body {
+    font-size: 14.5px;
+  }
+  .card[data-mode='masonry'] .body {
+    max-height: 15em;
+  }
+  .card[data-phrase] .title {
+    font-size: 18px;
+  }
+  .card figure {
+    margin: -14px -15px 4px;
+  }
+  .card[data-kind='short'] figure,
+  .card[data-kind='phrase'] figure {
+    margin: -12px -14px 4px;
+  }
+
+  .card[data-mode='grid'] {
+    padding: 10px 10px 9px;
+    gap: 3px;
+  }
+  .card[data-mode='grid'] .title,
+  .card[data-mode='grid'][data-phrase] .title {
     font-size: 14px;
-    padding-right: 8px;
-    overflow-wrap: anywhere;
+    letter-spacing: -0.01em;
   }
   .card[data-mode='grid'] .body {
-    max-height: 5.5em;
+    font-size: 13px;
+    max-height: 6em;
+  }
+  .card[data-mode='grid'][data-kind='list'] .body {
+    max-height: 7.5em;
   }
   .card[data-mode='grid'] figure {
     margin: -10px -10px 4px;
   }
-  .card[data-mode='grid'] .chips {
+  .card[data-mode='grid'] .meta {
+    margin-top: 3px;
+  }
+  .card[data-mode='grid'] .chip {
+    max-width: 100%;
+    height: 20px;
+    padding: 0 6px;
+    gap: 3px;
+    font-size: 10.5px;
     overflow: hidden;
+  }
+  .card[data-mode='grid'] .chip[data-label]::before {
+    display: none;
+  }
+  .card[data-mode='grid'][data-pinned] .title {
+    padding-right: 16px;
   }
 }
 

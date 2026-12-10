@@ -1,7 +1,9 @@
 .preview {
-  font-size: 14.5px;
-  line-height: 1.58;
-  color: color-mix(in oklab, var(--text) 86%, transparent);
+  /* Size comes from the card (15px desktop, 14.5px phone): comfortable, a step under the title. */
+  font-size: inherit;
+  line-height: 1.5;
+  color: color-mix(in oklab, var(--text) 80%, var(--note-bg, transparent));
+  text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 
@@ -9,7 +11,7 @@
   margin: 0;
 }
 .preview > * + * {
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .preview p {
@@ -41,7 +43,7 @@
   padding-left: 20px;
 }
 .preview li + li {
-  margin-top: 1px;
+  margin-top: 3px;
 }
 .preview li > p {
   margin: 0;
