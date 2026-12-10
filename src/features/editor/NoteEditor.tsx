@@ -27,12 +27,15 @@ import { usePrivacy, useUnlocked } from '@/features/privacy/privacyStore';
 import { useIsMobile, useMediaQuery } from '@/ui/useMediaQuery';
 import { ColorPicker } from './ColorPicker';
 import { createExtensions } from './extensions';
-import { FormatBar } from './FormatBar';
+import { FormatBar, QuickTools } from './FormatBar';
 import { useKeyboardInset } from './useKeyboardInset';
 import styles from './NoteEditor.module.css';
 
 /** Extra room around the morph window so the panel's shadow isn't cut off. */
 const SHADOW_ROOM = 48;
+/** The card ↔ editor transition: short and deterministic (iOS-like curve). */
+const OPEN = { duration: 0.32, ease: [0.32, 0.72, 0, 1] } as const;
+const CLOSE = { duration: 0.26, ease: [0.32, 0.72, 0, 1] } as const;
 
 type Panel = 'color' | 'reminder' | 'labels' | 'more' | null;
 
@@ -226,7 +229,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       frame(0);
       clipOn.set(1);
       morph.current = animate(0, 1, {
-        ...spring.smooth,
+        ...OPEN,
         onUpdate: frame,
         onComplete: () => {
           if (!closing.current) {
@@ -235,7 +238,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           }
         },
       });
-      void animate(contentOpacity, 1, { duration: 0.18, delay: 0.07, ease: 'easeOut' });
+      void animate(contentOpacity, 1, { duration: 0.16, delay: 0.07, ease: 'easeOut' });
     } else {
       sx.set(0.92);
       sy.set(0.92);
@@ -290,8 +293,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       const el = panelRef.current;
       // The note left this view (archived, trashed, discarded): don't fly into its departing card.
       const target = discard || opts.toCard === false ? null : cardRect(noteId);
-      // A quick, deterministic exit (iOS-like curve) instead of waiting for a spring to settle.
-      const exit = { duration: 0.28, ease: [0.32, 0.72, 0, 1] } as const;
+      const exit = CLOSE;
       void animate(scrim, 0, { duration: 0.22 });
       void animate(contentOpacity, 0, { duration: 0.09 });
       const motionDone = (async () => {
@@ -321,10 +323,10 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           // The card's face fades in as the window lands, so it hands over to the real card.
           if (mountGhost(ghostRef.current, noteId)) {
             ghost.set(0);
-            void animate(ghost, 1, { duration: 0.12, delay: 0.07, ease: 'easeOut' });
+            void animate(ghost, 1, { duration: 0.11, delay: 0.06, ease: 'easeOut' });
           }
-          // The wall may still be settling (desktop: it takes its room back as
-          // the panel leaves), so aim at where the card is on every frame.
+          // The wall may still move under it (scrolling, a sync landing), so
+          // aim at where the card is on every frame.
           let aim = target;
           const mix = (a: number, b: number, p: number): number => a + (b - a) * p;
           const frame = (p: number): void => {
@@ -400,9 +402,14 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     [noteId, finishClose],
   );
 
+  const writingRef = useRef(false);
+  const doneWritingRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && !panel) close();
+      if (e.key !== 'Escape' || panel) return;
+      // First Esc puts the pen down, the next one closes the note.
+      if (writingRef.current) doneWritingRef.current();
+      else close();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -488,22 +495,39 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     window.addEventListener('pointercancel', up);
   };
 
-  // Focus mode: while you type, everything but the words steps back.
-  const [focusMode, setFocusMode] = useState(false);
-  const moveFrom = useRef<{ x: number; y: number } | null>(null);
-  const onFocusKey = (e: React.KeyboardEvent): void => {
+  // Writing: while the words have the keyboard, only the controls you need
+  // to write stay (format, checkboxes, undo, «Listo»); the rest steps aside
+  // without moving the text. Phones: as soon as the text has focus (the
+  // keyboard is up). Computers: once you type. Either way it ends with
+  // «Listo», Esc, or a click / tap outside the text.
+  const [writing, setWriting] = useState(false);
+  const isText = (el: EventTarget | null): boolean =>
+    el instanceof Element && Boolean(el.closest('.ProseMirror, textarea'));
+  const onWriteKey = (e: React.KeyboardEvent): void => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Escape' || e.key === 'Tab') return;
-    if (!(e.target as HTMLElement).closest('.ProseMirror, textarea')) return;
-    if (!focusMode) {
-      moveFrom.current = null;
-      setFocusMode(true);
-    }
+    if (!isText(e.target) || writing) return;
+    setWriting(true);
   };
-  const exitFocusOnMove = (e: React.PointerEvent): void => {
-    if (!focusMode || e.pointerType !== 'mouse') return;
-    moveFrom.current ??= { x: e.clientX, y: e.clientY };
-    if (Math.hypot(e.clientX - moveFrom.current.x, e.clientY - moveFrom.current.y) > 24) setFocusMode(false);
+  const onWriteFocus = (e: React.FocusEvent): void => {
+    if (mobile && isText(e.target) && !closing.current) setWriting(true);
   };
+  const onWriteBlur = (): void => {
+    // Let focus land first: a tap on another text field keeps you writing.
+    requestAnimationFrame(() => {
+      if (!isText(document.activeElement)) setWriting(false);
+    });
+  };
+  // Mouse heading for the header or out of the note: show everything again.
+  const revealOnMouse = (e: React.PointerEvent): void => {
+    if (writing && e.pointerType === 'mouse') setWriting(false);
+  };
+  writingRef.current = writing;
+  doneWritingRef.current = () => doneWriting();
+  function doneWriting(): void {
+    setWriting(false);
+    editor?.commands.blur();
+    if (document.activeElement instanceof HTMLElement && isText(document.activeElement)) document.activeElement.blur();
+  }
 
   if (!note || !editor) return null;
 
@@ -513,6 +537,15 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       localStorage.setItem('ccn.formatbar', v ? '0' : '1');
       return !v;
     });
+  };
+
+  // From the full toolbar: open the format row and start writing at the end.
+  const startFormatting = (): void => {
+    feedback('toggle');
+    localStorage.setItem('ccn.formatbar', '1');
+    setShowFormat(true);
+    setWriting(true);
+    editor.commands.focus('end', { scrollIntoView: false });
   };
 
   const setReminder = (reminder: Reminder | null): void => {
@@ -536,20 +569,27 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       className={styles.root}
       data-mobile={mobile || undefined}
       data-leaving={leaving || undefined}
-      data-focus={focusMode || undefined}
-      onKeyDownCapture={onFocusKey}
-      onPointerMove={exitFocusOnMove}
+      data-writing={writing || undefined}
+      onKeyDownCapture={onWriteKey}
+      onFocusCapture={onWriteFocus}
+      onBlurCapture={onWriteBlur}
       onPointerDownCapture={(e) => {
-        if (!(e.target as HTMLElement).closest('.ProseMirror, textarea')) setFocusMode(false);
+        const target = e.target as HTMLElement;
+        if (!isText(target) && !target.closest('[data-writing-tools]')) setWriting(false);
       }}
       style={{ ['--note-bg' as string]: `var(--note-${note.color})`, pointerEvents: leaving ? 'none' : undefined }}
     >
-      {mobile && <motion.div className={styles.scrim} style={{ opacity: scrim }} onClick={() => close()} />}
+      <motion.div
+        className={styles.scrim}
+        style={{ opacity: scrim }}
+        onClick={() => close()}
+        onPointerMove={revealOnMouse}
+      />
       <motion.div
         ref={panelRef}
         className={styles.panel}
-        role={mobile ? 'dialog' : 'complementary'}
-        aria-modal={mobile || undefined}
+        role="dialog"
+        aria-modal="true"
         aria-label={displayTitle(note, true)}
         data-color={note.color}
         style={{
@@ -569,17 +609,19 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           <header
             className={styles.header}
             onPointerDown={mobile ? startDismiss : undefined}
+            onPointerEnter={revealOnMouse}
             style={mobile ? { touchAction: 'none' } : undefined}
           >
             {mobile && <span className={styles.grabber} aria-hidden="true" />}
             {mobile ? (
-              <IconButton icon="back" label={t.common.back} onClick={() => close()} />
+              <IconButton className={styles.headerTools} icon="back" label={t.common.back} onClick={() => close()} />
             ) : (
-              <IconButton icon="close" label={t.note.close} onClick={() => close()} />
+              <IconButton className={styles.headerTools} icon="close" label={t.note.close} onClick={() => close()} />
             )}
             <span className={styles.headerSpacer} />
             {!trashed && (
               <IconButton
+                className={styles.headerTools}
                 icon={note.pinned ? 'pinFilled' : 'pin'}
                 label={note.pinned ? t.note.unpin : t.note.pin}
                 active={note.pinned}
@@ -655,9 +697,10 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
 
           <div className={styles.dock}>
             <AnimatePresence initial={false}>
-              {showFormat && !trashed && (
+              {showFormat && !trashed && writing && (
                 <motion.div
                   className={styles.formatWrap}
+                  data-writing-tools
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
@@ -667,51 +710,61 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                 </motion.div>
               )}
             </AnimatePresence>
-            <div className={styles.toolbar}>
-              {trashed ? (
-                <>
-                  <IconButton
-                    icon="restore"
-                    label={t.note.restore}
-                    onClick={afterLeave(() => noteActions.restore(noteId))}
-                  />
-                  <IconButton
-                    icon="trash"
-                    label={t.note.deleteForever}
-                    sound={null}
-                    onClick={afterLeave(() => noteActions.deleteForever(noteId))}
-                  />
-                </>
-              ) : (
-                <>
-                  <Capture noteId={noteId} />
-                  <IconButton
-                    icon="format"
-                    label={t.format.open}
-                    active={showFormat}
-                    sound={null}
-                    onClick={toggleFormat}
-                  />
-                  <IconButton
-                    icon="bellPlus"
-                    label={t.note.remind}
-                    active={!!reminder}
-                    onClick={() => setPanel('reminder')}
-                  />
-                  <IconButton icon="palette" label={t.note.color} onClick={() => setPanel('color')} />
-                  <IconButton icon="label" label={t.note.labels} onClick={() => setPanel('labels')} />
-                  <IconButton
-                    icon={note.archived ? 'unarchive' : 'archive'}
-                    label={note.archived ? t.note.unarchive : t.note.archive}
-                    sound={null}
-                    onClick={afterLeave(() =>
-                      note.archived ? noteActions.unarchive(noteId) : noteActions.archive(noteId),
-                    )}
-                  />
-                  <IconButton icon="more" label={t.note.more} onClick={() => setPanel('more')} />
-                </>
+            <div className={styles.bars}>
+              {!trashed && (
+                <div
+                  className={styles.quickWrap}
+                  data-writing-tools
+                  aria-hidden={!writing || undefined}
+                  inert={!writing || undefined}
+                >
+                  <QuickTools editor={editor} formatOpen={showFormat} onFormat={toggleFormat} onDone={doneWriting} />
+                </div>
               )}
-              <span className={styles.headerSpacer} />
+              <div
+                className={styles.toolbar}
+                aria-hidden={(writing && !trashed) || undefined}
+                inert={(writing && !trashed) || undefined}
+              >
+                {trashed ? (
+                  <>
+                    <IconButton
+                      icon="restore"
+                      label={t.note.restore}
+                      onClick={afterLeave(() => noteActions.restore(noteId))}
+                    />
+                    <IconButton
+                      icon="trash"
+                      label={t.note.deleteForever}
+                      sound={null}
+                      onClick={afterLeave(() => noteActions.deleteForever(noteId))}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Capture noteId={noteId} />
+                    <IconButton icon="format" label={t.format.open} sound={null} onClick={startFormatting} />
+                    <IconButton
+                      icon="bellPlus"
+                      label={t.note.remind}
+                      active={!!reminder}
+                      onClick={() => setPanel('reminder')}
+                    />
+                    <IconButton icon="palette" label={t.note.color} onClick={() => setPanel('color')} />
+                    <IconButton icon="label" label={t.note.labels} onClick={() => setPanel('labels')} />
+                    <IconButton
+                      icon={note.archived ? 'unarchive' : 'archive'}
+                      label={note.archived ? t.note.unarchive : t.note.archive}
+                      sound={null}
+                      onClick={afterLeave(() =>
+                        note.archived ? noteActions.unarchive(noteId) : noteActions.archive(noteId),
+                      )}
+                    />
+                    <IconButton icon="more" label={t.note.more} onClick={() => setPanel('more')} />
+                  </>
+                )}
+                <span className={styles.headerSpacer} />
+              </div>
             </div>
           </div>
         </motion.div>

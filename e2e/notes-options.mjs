@@ -131,7 +131,7 @@ async function open(browser, ctxOpts, safari) {
   return { ctx, page };
 }
 
-/** The open note (side panel on desktop, full-screen sheet on phones). */
+/** The open note (the card itself, grown in place). */
 const editorPanel = (page) =>
   page
     .locator('[role=complementary], [role=dialog]')
@@ -149,6 +149,15 @@ async function editorFlow(page, { mobile, tag }) {
   await page.keyboard.type('Cuerpo de la nota');
   let s = await waitFor(page, (s) => byTitle(s, 'Alfa ' + tag)?.text === 'Cuerpo de la nota', 'crear nota con texto');
   check(!!byTitle(s, 'Alfa ' + tag), 'crear nota con título y texto');
+  // While writing only the writing tools are at hand; «Listo» brings the rest back.
+  check(
+    (await dialog.getByRole('button', { name: 'Listo' }).isVisible()) &&
+      (await dialog.getByRole('button', { name: 'Color' }).count()) === 0,
+    'al escribir solo quedan los controles de escribir',
+  );
+  await dialog.getByRole('button', { name: 'Listo' }).click();
+  await settle(page, 300);
+  check(await dialog.getByRole('button', { name: 'Color' }).isVisible(), '«Listo» devuelve todas las opciones');
 
   // --- Pin ------------------------------------------------------------------
   await dialog.getByRole('button', { name: 'Fijar' }).click();
@@ -190,7 +199,7 @@ async function editorFlow(page, { mobile, tag }) {
   await page.locator('.ProseMirror').first().click();
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
-  await dialog.getByRole('button', { name: 'Casillas' }).click();
+  await dialog.getByRole('button', { name: 'Casillas' }).first().click();
   await page.keyboard.type('Comprar pan');
   s = await waitFor(page, (s) => JSON.stringify(byTitle(s, 'Alfa ' + tag)?.doc).includes('taskItem'), 'casillas');
   check(JSON.stringify(byTitle(s, 'Alfa ' + tag)?.doc).includes('Comprar pan'), 'lista con casillas');
