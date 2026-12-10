@@ -137,6 +137,7 @@ export function TabBar() {
         // back, so it can't blink or lag behind the editor's exit.
         inert={editing || undefined}
         aria-hidden={editing || undefined}
+        data-away={editing || undefined}
         initial={{ y: 120 }}
         animate={{ y: editing ? 120 : 0 }}
         transition={
