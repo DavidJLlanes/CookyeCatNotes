@@ -425,6 +425,7 @@ export function NotesView() {
         <Board
           groups={groups}
           mode={mode}
+          ready={hydrated}
           renderItem={renderItem}
           renderHeader={renderHeader}
           onOpen={open}

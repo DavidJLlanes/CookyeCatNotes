@@ -15,14 +15,11 @@ interface BoardCellProps {
   placement: Placement;
   isHeader: boolean;
   fixedHeight?: number;
-  /** Stagger delay for the first appearance (seconds). */
-  enterDelay?: number;
   /**
-   * Part of the board's first appearance on launch. Cards then only fade and
-   * rise into place, at their real size: a scale pop on load reads as the card
-   * resizing itself (a glitch), not as an entrance.
+   * False while the wall is rendering its initial notes at launch: cards mount
+   * directly in their final position with no entrance offset or layout spring.
    */
-  launch?: boolean;
+  settled?: boolean;
   dragging: boolean;
   /** This (dragged) card is hovering a merge target: it shrinks like a magnet pulls it. */
   merging?: boolean;
@@ -55,8 +52,7 @@ export function BoardCell(props: BoardCellProps) {
     placement,
     isHeader,
     fixedHeight,
-    enterDelay = 0,
-    launch = false,
+    settled = true,
     dragging,
     merging,
     mergeTarget,
@@ -84,10 +80,23 @@ export function BoardCell(props: BoardCellProps) {
   const presentRef = useRef(present);
   presentRef.current = present;
 
-  // Glide to the new slot whenever the layout changes (except while held).
-  useEffect(() => {
+  const mounted = useRef(false);
+
+  // Snap synchronously on mount and while the initial board is settling, so
+  // cards are already at their exact resting slot when the app opens.
+  useLayoutEffect(() => {
     if (dragging) return;
-    if (reduced) {
+    if (!settled || reduced || !mounted.current) {
+      x.set(placement.x);
+      y.set(placement.y);
+      mounted.current = settled;
+    }
+  }, [placement.x, placement.y, dragging, settled, reduced, x, y]);
+
+  // Glide to the new slot whenever the layout changes after launch (except while held).
+  useEffect(() => {
+    if (dragging || !settled || reduced) return;
+    if (Math.abs(x.get() - placement.x) <= 0.5 && Math.abs(y.get() - placement.y) <= 0.5) {
       x.set(placement.x);
       y.set(placement.y);
       return;
@@ -98,7 +107,7 @@ export function BoardCell(props: BoardCellProps) {
       ax.stop();
       ay.stop();
     };
-  }, [placement.x, placement.y, dragging, x, y, reduced]);
+  }, [placement.x, placement.y, dragging, settled, x, y, reduced]);
 
   // Magnet: the held card shrinks toward the target; release springs it back.
   useEffect(() => {
@@ -345,7 +354,7 @@ export function BoardCell(props: BoardCellProps) {
       role={isHeader ? undefined : 'button'}
       tabIndex={isHeader ? undefined : 0}
       style={{ x, y, width: placement.width, height: fixedHeight, scale: lift, rotate: tilt }}
-      initial={{ opacity: 0 }}
+      initial={settled && !reduced ? { opacity: 0 } : false}
       animate={{ opacity: 1 }}
       variants={{
         // Swiped away: it is already off to the side, just let it go.
@@ -355,7 +364,7 @@ export function BoardCell(props: BoardCellProps) {
             : { opacity: 0, transition: { duration: 0.3, delay: 0.12 } },
       }}
       exit="leave"
-      transition={{ duration: 0.25, delay: enterDelay }}
+      transition={{ duration: 0.22 }}
       onPointerDown={onPointerDown}
       onClick={(e) => {
         if (isHeader || (e.target as HTMLElement).closest('button,input,select,a,textarea,[data-card-control]')) return;
@@ -390,12 +399,12 @@ export function BoardCell(props: BoardCellProps) {
         <motion.div
           className={styles.inner}
           variants={{
-            // Section titles never scale: text that grows looks like a font glitch.
-            hidden: launch || isHeader ? { scale: 1, y: isHeader ? 0 : 14 } : { scale: 0.86, y: 26 },
+            // Never offset `y` on entrance: a vertical slide reads as a jump.
+            hidden: isHeader ? { scale: 1, y: 0 } : { scale: 0.96, y: 0 },
             shown: {
               scale: 1,
               y: 0,
-              transition: { ...(launch || isHeader ? spring.smooth : spring.jelly), delay: enterDelay },
+              transition: spring.smooth,
             },
             magnet: { scale: 1.06, y: 0, transition: spring.jelly },
             gone: () => {
@@ -419,7 +428,7 @@ export function BoardCell(props: BoardCellProps) {
               return { scale: 0.72, transition: spring.snappy };
             },
           }}
-          initial={reduced ? false : 'hidden'}
+          initial={reduced || !settled ? false : 'hidden'}
           animate={reduced ? 'shown' : mergeTarget ? 'magnet' : 'shown'}
           exit={reduced ? undefined : 'gone'}
           whileTap={isHeader || reduced ? undefined : { scale: 0.975, transition: spring.snappy }}

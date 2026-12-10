@@ -1,5 +1,5 @@
 import { AnimatePresence } from 'motion/react';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { feedback } from '@/features/sound/feedback';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { BoardCell } from './BoardCell';
@@ -25,6 +25,8 @@ export interface BoardGroup<T> {
 interface BoardProps<T extends { id: string }> {
   groups: BoardGroup<T>[];
   mode: LayoutMode;
+  /** False until storage has hydrated, so initial cards settle in place before animations arm. */
+  ready?: boolean;
   renderItem(item: T, mode: LayoutMode): ReactNode;
   renderHeader(title: string, groupKey: string): ReactNode;
   onOpen(item: T, el: HTMLElement): void;
@@ -46,6 +48,7 @@ const HEADER_PREFIX = '§';
 export function Board<T extends { id: string }>({
   groups,
   mode,
+  ready = true,
   renderItem,
   renderHeader,
   onOpen,
@@ -59,7 +62,7 @@ export function Board<T extends { id: string }>({
   const measureRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [heights, setHeights] = useState<Map<string, number>>(() => new Map());
-  const firstItemsAt = useRef<number | null>(null);
+  const [settled, setSettled] = useState(false);
   const [drag, setDrag] = useState<{ key: string; group: string; order: string[]; merge: string | null } | null>(null);
   const pendingRef = useRef<{ target: string; kind: 'merge' | 'reorder'; timer: number } | null>(null);
 
@@ -139,6 +142,33 @@ export function Board<T extends { id: string }>({
     });
     commitHeights(entries);
   });
+
+  // Keep initial cards motionless at their final coordinates while hydration,
+  // web fonts and the launch splash finish; arm springs only afterwards.
+  useEffect(() => {
+    if (settled || !ready || !width || unmeasured.length > 0) return;
+    let alive = true;
+    let timer = 0;
+    let raf = 0;
+    const fonts =
+      typeof document !== 'undefined' && document.fonts
+        ? Promise.race([document.fonts.ready, new Promise((r) => window.setTimeout(r, 1500))])
+        : Promise.resolve();
+    void fonts.then(() => {
+      if (!alive) return;
+      const splashWait = Math.max(0, 1200 - performance.now());
+      timer = window.setTimeout(() => {
+        raf = requestAnimationFrame(() => {
+          if (alive) setSettled(true);
+        });
+      }, splashWait);
+    });
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
+  }, [settled, ready, width, unmeasured.length]);
 
   const layout = useMemo(() => {
     const items: LayoutItem[] = flat
@@ -247,23 +277,16 @@ export function Board<T extends { id: string }>({
         ))}
       </div>
       <AnimatePresence>
-        {flat.map((r, index) => {
+        {flat.map((r) => {
           const p = layout.placements.get(r.key);
           if (!p) return null;
-          // First appearance of the board: cards cascade in (after the launch splash).
-          const now = performance.now();
-          firstItemsAt.current ??= now;
-          const splashLeft = Math.max(0, 900 - now) / 1000;
-          const launch = now - firstItemsAt.current < 500;
-          const enterDelay = launch ? splashLeft + Math.min(index, 14) * 0.045 : 0;
           return (
             <BoardCell
               key={r.key}
               cellKey={r.key}
               placement={p}
               isHeader={!!r.header}
-              enterDelay={enterDelay}
-              launch={launch}
+              settled={settled}
               swipe={r.header ? undefined : swipeFor?.(byId.get(r.key)!)}
               dragging={drag?.key === r.key}
               merging={drag?.key === r.key && Boolean(drag.merge)}
