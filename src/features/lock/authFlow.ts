@@ -1,3 +1,4 @@
+import { deriveSpace } from '@/features/sync/crypto';
 import { generateSyncCode } from '@/features/sync/syncCode';
 import { useSync } from '@/features/sync/syncStore';
 import { useUi } from '@/features/shell/uiStore';
@@ -51,6 +52,11 @@ export async function startState(): Promise<StartState> {
 
 export function isServerConfigured(): boolean | null {
   return serverConfigured;
+}
+
+/** Sync space id of this code, sent with a setup as proof (see server auth.setup). */
+async function spaceOf(code: string): Promise<string | undefined> {
+  return deriveSpace(code).then((s) => s.spaceId, () => undefined);
 }
 
 async function vaultFor(keys: Keys, code: string | null): Promise<string | null> {
@@ -111,7 +117,8 @@ export async function reconcile(): Promise<Reconcile> {
     const salt = sessionSalt();
     if (!salt) return passwordState() === 'on' ? 'migrate' : 'ok';
     try {
-      await api.setup(salt, keys, await vaultFor(keys, ensureSyncCode()));
+      const code = ensureSyncCode();
+      await api.setup(salt, keys, await vaultFor(keys, code), await spaceOf(code));
       serverConfigured = true;
     } catch {
       /* another browser restored it first, or offline: checked again next time */
@@ -161,7 +168,8 @@ export async function unlock(password: string): Promise<void> {
 async function createOnServer(password: string): Promise<void> {
   const salt = newSalt();
   const keys = await deriveKeys(password, salt);
-  await api.setup(salt, keys, await vaultFor(keys, ensureSyncCode()));
+  const code = ensureSyncCode();
+  await api.setup(salt, keys, await vaultFor(keys, code), await spaceOf(code));
   serverConfigured = true;
   rememberSession(keys, salt);
 }

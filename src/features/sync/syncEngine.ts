@@ -2,6 +2,7 @@ import type { AssetPart } from '@/core/media';
 import type { Label, Note } from '@/core/note';
 import type { BackupFile, SyncAdapter, SyncChange } from '@/data';
 import type { SyncKey } from '@/data/db';
+import { sessionKeys } from '@/features/lock/serverAuth';
 import { useUi } from '@/features/shell/uiStore';
 import { t } from '@/i18n';
 import { deriveSpace, open, seal, type SyncSpace } from './crypto';
@@ -62,12 +63,14 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
       // Split by size so a few large notes never exceed the proxy limit.
       let chunk: WireItem[] = [];
       let size = 0;
+      // The server asks for the app password only to open a NEW space.
+      const authKey = (await sessionKeys())?.authKey;
       const send = async (): Promise<void> => {
         if (!chunk.length) return;
         const res = await fetch(url(s.spaceId), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items: chunk }),
+          body: JSON.stringify({ items: chunk, authKey }),
         });
         if (!res.ok) throw new Error(`push ${res.status}`);
         await adapter.ackChanges(chunk.map((item) => byKey.get(item.key)!));

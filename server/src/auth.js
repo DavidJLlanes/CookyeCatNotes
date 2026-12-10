@@ -155,10 +155,26 @@ export class AuthStore {
     await rm(join(this.file, '..', 'auth.removed'), { force: true });
   }
 
-  /** First-time setup only. */
-  async setup({ salt, authKey, vault }) {
+  /**
+   * First-time setup only. When the server LOST its password but still holds
+   * synced notes, only a browser that knows one of those sync spaces (it has
+   * the sync code, so it is one of David's) may put a password back: a
+   * stranger who noticed the loss can't claim the server first.
+   */
+  async setup({ salt, authKey, vault, space }) {
     if (this.data) throw httpError(409, 'already configured');
+    if (this.lost) {
+      const spaces = await readdir(join(this.file, '..', 'sync')).catch(() => []);
+      const known = spaces.filter((f) => /^[a-f0-9]{64}\.json$/.test(f));
+      if (known.length && !(typeof space === 'string' && known.includes(`${space}.json`)))
+        throw httpError(403, 'proof required');
+    }
     await this.#write(salt, authKey, vault);
+  }
+
+  /** True while a password exists (sync spaces can then only be opened with it). */
+  get configured() {
+    return Boolean(this.data);
   }
 
   async login({ authKey }, ip) {
