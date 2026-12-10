@@ -270,6 +270,9 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       // The island comes back now, together with the exit, not after it.
       useUi.getState().editorLeaving(noteId);
       editor?.commands.blur();
+      if (document.activeElement instanceof HTMLElement && panelRef.current?.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
       const current = useNotes.getState().notes[noteId];
       const discard = Boolean(current && current.trashedAt === null && isNoteEmpty(current));
       // A note that was opened and left blank never existed. It is dropped
@@ -401,14 +404,10 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     [noteId, finishClose],
   );
 
-  const writingRef = useRef(false);
-  const doneWritingRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape' || panel) return;
-      // First Esc puts the pen down, the next one closes the note.
-      if (writingRef.current) doneWritingRef.current();
-      else close();
+      close();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -494,47 +493,23 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     window.addEventListener('pointercancel', up);
   };
 
-  // Writing: while the words have the keyboard, only the controls you need
-  // to write stay (format, checkboxes, undo, «Listo»); the rest steps aside
-  // without moving the text. Phones: as soon as the text has focus (the
-  // keyboard is up). Computers: once you type. Either way it ends with
-  // «Listo», Esc, or a click / tap outside the text.
-  const [writing, setWriting] = useState(false);
-  const isText = (el: EventTarget | null): boolean =>
-    el instanceof Element && Boolean(el.closest('.ProseMirror, textarea'));
-  const onWriteKey = (e: React.KeyboardEvent): void => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Escape' || e.key === 'Tab') return;
-    if (!isText(e.target) || writing) return;
-    setWriting(true);
-  };
-  const onWriteFocus = (e: React.FocusEvent): void => {
-    if (mobile && isText(e.target) && !closing.current) setWriting(true);
-  };
-  const onWriteBlur = (): void => {
-    // Let focus land first: a tap on another text field keeps you writing.
-    requestAnimationFrame(() => {
-      if (!isText(document.activeElement)) setWriting(false);
-    });
-  };
-  // Mouse heading for the header or out of the note: show everything again.
-  const revealOnMouse = (e: React.PointerEvent): void => {
-    if (writing && e.pointerType === 'mouse') setWriting(false);
-  };
-  writingRef.current = writing;
-  doneWritingRef.current = () => doneWriting();
-  function doneWriting(): void {
-    setWriting(false);
-    editor?.commands.blur();
-    if (document.activeElement instanceof HTMLElement && isText(document.activeElement)) document.activeElement.blur();
-  }
-
   if (!note || !editor) return null;
 
-  // From the full toolbar: start writing at the end; the writing bar has the formats.
-  const startFormatting = (): void => {
-    feedback('toggle');
-    setWriting(true);
-    editor.commands.focus('end', { scrollIntoView: false });
+  const keepTap = (e: React.SyntheticEvent): void => e.preventDefault();
+  const blurText = (): void => {
+    editor.commands.blur();
+    if (document.activeElement instanceof HTMLElement && document.activeElement.closest('.ProseMirror, textarea')) {
+      document.activeElement.blur();
+    }
+  };
+  const openSheet = (next: Exclude<Panel, null>): void => {
+    blurText();
+    setPanel(next);
+  };
+  const saveAndGoHome = (): void => {
+    useUi.getState().setSection({ kind: 'notes' });
+    useUi.getState().setQuery('');
+    close({ toCard: false });
   };
 
   const setReminder = (reminder: Reminder | null): void => {
@@ -559,21 +534,12 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       data-mobile={mobile || undefined}
       data-keyboard={mobile && viewport.keyboardOpen || undefined}
       data-leaving={leaving || undefined}
-      data-writing={writing || undefined}
-      onKeyDownCapture={onWriteKey}
-      onFocusCapture={onWriteFocus}
-      onBlurCapture={onWriteBlur}
-      onPointerDownCapture={(e) => {
-        const target = e.target as HTMLElement;
-        if (!isText(target) && !target.closest('[data-writing-tools]')) setWriting(false);
-      }}
       style={{ ['--note-bg' as string]: `var(--note-${note.color})`, pointerEvents: leaving ? 'none' : undefined, ...(mobile ? { top: viewport.top, height: viewport.height, bottom: 'auto' } : {}) }}
     >
       <motion.div
         className={styles.scrim}
         style={{ opacity: scrim }}
         onClick={() => close()}
-        onPointerMove={revealOnMouse}
       />
       <motion.div
         ref={panelRef}
@@ -598,14 +564,29 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           <header
             className={styles.header}
             onPointerDown={mobile ? startDismiss : undefined}
-            onPointerEnter={revealOnMouse}
             style={mobile ? { touchAction: 'none' } : undefined}
           >
             {mobile && <span className={styles.grabber} aria-hidden="true" />}
             {mobile ? (
-              <IconButton className={`${styles.headerTools} ${styles.backButton}`} icon="back" iconSize={26} label={t.common.back} size="lg" onClick={() => close()} />
+              <IconButton
+                className={`${styles.headerTools} ${styles.backButton}`}
+                icon="back"
+                iconSize={26}
+                label={t.common.back}
+                size="lg"
+                onPointerDown={keepTap}
+                onMouseDown={keepTap}
+                onClick={() => close()}
+              />
             ) : (
-              <IconButton className={styles.headerTools} icon="close" label={t.note.close} onClick={() => close()} />
+              <IconButton
+                className={styles.headerTools}
+                icon="close"
+                label={t.note.close}
+                onPointerDown={keepTap}
+                onMouseDown={keepTap}
+                onClick={() => close()}
+              />
             )}
             <span className={styles.headerSpacer} />
             {!trashed && (
@@ -615,6 +596,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                 label={note.pinned ? t.note.unpin : t.note.pin}
                 active={note.pinned}
                 sound={null}
+                onPointerDown={keepTap}
+                onMouseDown={keepTap}
                 onClick={() => noteActions.togglePin(noteId)}
               />
             )}
@@ -689,55 +672,71 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           <div className={styles.dock}>
             <div className={styles.bars}>
               {!trashed && (
-                <div
-                  className={styles.quickWrap}
-                  data-writing-tools
-                  aria-hidden={!writing || undefined}
-                  inert={!writing || undefined}
-                >
-                  <WritingBar editor={editor} onDone={doneWriting} />
+                <div className={styles.quickWrap} data-writing-tools>
+                  <WritingBar editor={editor} />
                 </div>
               )}
-              <div
-                className={styles.toolbar}
-                aria-hidden={(writing && !trashed) || undefined}
-                inert={(writing && !trashed) || undefined}
-              >
+              <div className={styles.toolbar}>
                 {trashed ? (
                   <>
                     <IconButton
                       icon="restore"
                       label={t.note.restore}
+                      onPointerDown={keepTap}
+                      onMouseDown={keepTap}
                       onClick={afterLeave(() => noteActions.restore(noteId))}
                     />
                     <IconButton
                       icon="trash"
                       label={t.note.deleteForever}
                       sound={null}
+                      onPointerDown={keepTap}
+                      onMouseDown={keepTap}
                       onClick={afterLeave(() => noteActions.deleteForever(noteId))}
                     />
                   </>
                 ) : (
                   <>
                     <Capture noteId={noteId} />
-                    <IconButton icon="format" label={t.format.open} sound={null} onClick={startFormatting} />
                     <IconButton
                       icon="bellPlus"
                       label={t.note.remind}
                       active={!!reminder}
-                      onClick={() => setPanel('reminder')}
+                      onPointerDown={keepTap}
+                      onMouseDown={keepTap}
+                      onClick={() => openSheet('reminder')}
                     />
-                    <IconButton icon="palette" label={t.note.color} onClick={() => setPanel('color')} />
-                    <IconButton icon="label" label={t.note.labels} onClick={() => setPanel('labels')} />
+                    <IconButton
+                      icon="palette"
+                      label={t.note.color}
+                      onPointerDown={keepTap}
+                      onMouseDown={keepTap}
+                      onClick={() => openSheet('color')}
+                    />
+                    <IconButton
+                      icon="label"
+                      label={t.note.labels}
+                      onPointerDown={keepTap}
+                      onMouseDown={keepTap}
+                      onClick={() => openSheet('labels')}
+                    />
                     <IconButton
                       icon={note.archived ? 'unarchive' : 'archive'}
                       label={note.archived ? t.note.unarchive : t.note.archive}
                       sound={null}
+                      onPointerDown={keepTap}
+                      onMouseDown={keepTap}
                       onClick={afterLeave(() =>
                         note.archived ? noteActions.unarchive(noteId) : noteActions.archive(noteId),
                       )}
                     />
-                    <IconButton icon="more" label={t.note.more} onClick={() => setPanel('more')} />
+                    <IconButton
+                      icon="more"
+                      label={t.note.more}
+                      onPointerDown={keepTap}
+                      onMouseDown={keepTap}
+                      onClick={() => openSheet('more')}
+                    />
                   </>
                 )}
                 <span className={styles.headerSpacer} />
@@ -749,11 +748,9 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
               iconSize={28}
               label={t.note.saveAndHome}
               sound={null}
-              onClick={() => {
-                useUi.getState().setSection({ kind: 'notes' });
-                useUi.getState().setQuery('');
-                close({ toCard: false });
-              }}
+              onPointerDown={keepTap}
+              onMouseDown={keepTap}
+              onClick={saveAndGoHome}
             />
           </div>
         </motion.div>

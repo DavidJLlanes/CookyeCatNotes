@@ -156,18 +156,21 @@ async function editorFlow(page, { mobile, tag }) {
   await page.keyboard.type('Cuerpo de la nota');
   let s = await waitFor(page, (s) => byTitle(s, 'Alfa ' + tag)?.text === 'Cuerpo de la nota', 'crear nota con texto');
   check(!!byTitle(s, 'Alfa ' + tag), 'crear nota con título y texto');
-  // While writing only the writing tools are at hand, in ONE bar (no second
-  // format row, no duplicated «Casillas»). On iPhone the system ✓ above the
-  // keyboard ends writing, so «Listo» isn't repeated there.
+  // Both rows of icons (format tools on top, note actions underneath) stay
+  // visible together at all times, with the orange save-and-home button
+  // centered vertically across the two rows.
   const bars = await dialog.locator('[data-writing-tools]').count();
   const casillas = await dialog.locator('[data-writing-tools]').getByRole('button', { name: 'Casillas' }).count();
-  const listo = await dialog.getByRole('button', { name: 'Listo' }).isVisible();
+  const colorVisible = await dialog.getByRole('button', { name: 'Color' }).isVisible();
+  const formatBox = await dialog.locator('[data-writing-tools]').boundingBox();
+  const colorBox = await dialog.getByRole('button', { name: 'Color' }).boundingBox();
+  const okBox = await dialog.getByRole('button', { name: 'Guardar y volver a notas' }).boundingBox();
+  const dockMid = formatBox && colorBox ? (formatBox.y + (colorBox.y + colorBox.height)) / 2 : 0;
+  const okMid = okBox ? okBox.y + okBox.height / 2 : -100;
   check(
-    bars === 1 && casillas === 1 && listo === !mobile && (await dialog.getByRole('button', { name: 'Color' }).count()) === 0,
-    'al escribir, una sola barra con lo necesario (' + bars + ' barra, ' + casillas + ' casillas)',
+    bars === 1 && casillas === 1 && colorVisible && Math.abs(dockMid - okMid) <= 2,
+    'dos filas de iconos visibles juntas y botón OK centrado (' + Math.round(Math.abs(dockMid - okMid)) + ' px dif)',
   );
-  await stopWriting(page, dialog, mobile);
-  check(await dialog.getByRole('button', { name: 'Color' }).isVisible(), 'dejar de escribir devuelve todas las opciones');
 
   // --- Pin ------------------------------------------------------------------
   await dialog.getByRole('button', { name: 'Fijar' }).click();
@@ -204,8 +207,6 @@ async function editorFlow(page, { mobile, tag }) {
   check(!!byTitle(s, 'Alfa ' + tag)?.reminder, 'poner recordatorio');
 
   // --- Checklist ------------------------------------------------------------
-  await dialog.getByRole('button', { name: 'Formato' }).click();
-  await settle(page, 400);
   await page.locator('.ProseMirror').first().click();
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
@@ -213,7 +214,6 @@ async function editorFlow(page, { mobile, tag }) {
   await page.keyboard.type('Comprar pan');
   s = await waitFor(page, (s) => JSON.stringify(byTitle(s, 'Alfa ' + tag)?.doc).includes('taskItem'), 'casillas');
   check(JSON.stringify(byTitle(s, 'Alfa ' + tag)?.doc).includes('Comprar pan'), 'lista con casillas');
-  await stopWriting(page, dialog, mobile);
 
   // --- Photo: add -----------------------------------------------------------
   await dialog.locator('input[aria-label="Archivo de imagen"]').setInputFiles(PHOTO);
@@ -350,10 +350,11 @@ async function titleFlow(page, { mobile, tag }) {
     byTitle(s, 'Título propio ' + tag) && (await titleBox.inputValue()) === 'Título propio ' + tag,
     'editar el texto no cambia el título',
   );
-  await page.keyboard.press('Escape');
-  await settle(page, 300);
-  await page.keyboard.press('Escape');
-  await settle(page, 1200);
+  // One tap on the orange OK button saves the note and returns to the main page,
+  // even while the text still has focus.
+  await editorPanel(page).getByRole('button', { name: 'Guardar y volver a notas' }).click();
+  await settle(page, 900);
+  check((await editorPanel(page).count()) === 0, 'un toque en OK guarda y cierra el editor');
 }
 
 async function wallFlow(page, { mobile, tag, id }) {

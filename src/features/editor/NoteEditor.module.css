@@ -389,7 +389,8 @@
   color: var(--text-3);
 }
 
-/* Bottom dock (lifts above the iOS keyboard) */
+/* Bottom dock: two stacked icon rows on the left, save-and-home button
+   centered vertically across both rows on the right. */
 .dock {
   flex: none;
   position: relative;
@@ -400,18 +401,25 @@
   box-shadow: inset 0 1px 0 color-mix(in oklab, var(--text) 6%, transparent);
 }
 
-/* The full toolbar and the writing tools share one row: they cross-fade, so
-   nothing moves when you start or stop writing. */
 .bars {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 3px 0;
   flex: 1;
+  min-width: 0;
+}
+
+.quickWrap {
   min-width: 0;
 }
 
 .saveAndHome {
   width: 50px;
   height: 50px;
-  margin: 0 12px 0 2px;
+  margin: 4px 12px 4px 4px;
+  align-self: center;
   color: #fff;
   background: var(--brand-grad);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 5px 16px -5px rgba(201, 79, 28, 0.55);
@@ -421,35 +429,12 @@
   color: #fff;
   background: var(--brand-grad);
 }
-.bars > * {
-  grid-area: 1 / 1;
-  min-width: 0;
-  transition:
-    opacity 0.18s var(--ease-out),
-    transform 0.22s var(--ease-out);
-}
-.quickWrap {
-  opacity: 0;
-  transform: translateY(6px);
-  pointer-events: none;
-}
-.root[data-writing] .quickWrap {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
-.root[data-writing] .toolbar {
-  opacity: 0;
-  transform: translateY(-6px);
-  pointer-events: none;
-}
 
 .root[data-mobile] .dock {
   padding-bottom: max(var(--safe-bottom), 4px);
-  transition: padding-bottom 0.2s var(--ease-out);
 }
-/* Keyboard up: the home-indicator room is under the keyboard, so the bar
-   sits right on top of it, with no empty strip. */
+/* Keyboard up: the home-indicator room is under the keyboard, so the two
+   bars sit right on top of it, with no empty strip. */
 .root[data-mobile][data-keyboard] .dock {
   padding-bottom: 0;
 }
@@ -463,9 +448,16 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 6px 10px;
+  height: 40px;
+  padding: 0 4px 0 8px;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.toolbar > button[data-size] {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
 }
 
 .toolbar::-webkit-scrollbar {
@@ -506,21 +498,6 @@
 }
 .menuItem[data-danger] {
   color: var(--danger);
-}
-
-/* ---- Writing: only what you need ----------------------------------------- */
-.headerTools,
-.meta,
-.chips {
-  transition: opacity 0.2s var(--ease-out);
-}
-.root[data-writing] .headerTools:not(.backButton) {
-  opacity: 0;
-  pointer-events: none;
-}
-.root[data-writing] .meta,
-.root[data-writing] .chips {
-  opacity: 0.35;
 }
 
 /* Computers: the card lifts off the wall and opens in place, floating over

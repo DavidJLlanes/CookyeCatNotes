@@ -140,9 +140,13 @@ export function Capture({
     if (f) void save(f, type);
   }
   const open = (next: 'photo' | 'audio') => {
+    if (document.activeElement instanceof HTMLElement && document.activeElement.closest('.ProseMirror, textarea')) {
+      document.activeElement.blur();
+    }
     setError('');
     setKind(next);
   };
+  const keepTap = (e: React.SyntheticEvent) => e.preventDefault();
   useEffect(() => {
     if (ask) open(ask.kind);
   }, [ask]);
@@ -155,6 +159,8 @@ export function Capture({
             className={styles.icon}
             title="Añadir foto"
             aria-label="Añadir foto"
+            onPointerDown={keepTap}
+            onMouseDown={keepTap}
             onClick={() => open('photo')}
           >
             <Icon name="camera" size={20} />
@@ -164,6 +170,8 @@ export function Capture({
             className={styles.icon}
             title="Añadir audio"
             aria-label="Añadir audio"
+            onPointerDown={keepTap}
+            onMouseDown={keepTap}
             onClick={() => open('audio')}
           >
             <Icon name="mic" size={20} />

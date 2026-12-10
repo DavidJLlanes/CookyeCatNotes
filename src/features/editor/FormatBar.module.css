@@ -54,13 +54,14 @@
     0 4px 10px -4px rgba(240, 120, 47, 0.8);
 }
 
-/* While writing: one quiet row. Format tools scroll sideways (fading at the
-   edge); undo / redo and «Listo» stay put on the right. */
+/* Top row of the editor dock: format tools scroll sideways (fading at the
+   edge); undo / redo stay put on the right. */
 .writing {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 6px 8px 6px 4px;
+  height: 40px;
+  padding: 0 4px 0 8px;
   min-width: 0;
 }
 
@@ -68,35 +69,14 @@
   flex: 1;
   min-width: 0;
   display: flex;
-  padding-left: 4px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
 }
 
 .scroller::-webkit-scrollbar {
   display: none;
-}
-
-.done {
-  margin-left: 4px;
-  flex: none;
-  height: 40px;
-  padding: 0 18px;
-  border-radius: var(--radius-pill);
-  font-weight: 700;
-  font-size: 14.5px;
-  color: var(--text);
-  background: color-mix(in oklab, var(--text) 8%, transparent);
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-@media (hover: hover) {
-  .done:hover {
-    background: color-mix(in oklab, var(--text) 13%, transparent);
-  }
 }

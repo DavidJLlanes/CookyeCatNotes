@@ -129,23 +129,16 @@ const HISTORY: Tool[] = [
 
 const ALL = [...INLINE, ...BLOCK, ...HISTORY];
 
-const isIOS =
-  typeof navigator !== 'undefined' &&
-  (/iP(hone|ad|od)/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-
 /** What you reach for while writing, most used first. */
-const WRITE: Tool[] = [BLOCK[2]!, ...INLINE, BLOCK[0]!, BLOCK[1]!, BLOCK[3]!, BLOCK[4]!];
+const WRITE: Tool[] = [BLOCK[2]!, ...INLINE, BLOCK[0]!, BLOCK[1]!, BLOCK[3]!, BLOCK[4]!, BLOCK[5]!, BLOCK[6]!];
 
 /**
- * The one bar you get while writing: format tools (scroll sideways for the
- * rest), undo / redo and «Listo». It never floats over the text, so it can't
- * clash with the phone's selection menu, and no button takes focus, so the
- * keyboard never drops. On iPhone / iPad the system bar above the keyboard
- * already has its own ✓, so «Listo» isn't repeated there.
+ * Format row at the top of the editor dock: format tools (scroll sideways for
+ * the rest) and undo / redo. It never floats over the text, so it can't clash
+ * with the phone's selection menu, and no button takes focus, so the keyboard
+ * never drops.
  */
-export function WritingBar({ editor, onDone }: { editor: Editor; onDone: () => void }) {
-  const keep = (e: React.SyntheticEvent): void => e.preventDefault();
+export function WritingBar({ editor }: { editor: Editor }) {
   return (
     <div className={styles.writing} role="toolbar" aria-label={t.format.toolbar}>
       <div className={styles.scroller}>
@@ -153,22 +146,6 @@ export function WritingBar({ editor, onDone }: { editor: Editor; onDone: () => v
       </div>
       <span className={styles.sep} />
       <Tools editor={editor} tools={HISTORY} />
-      {!isIOS && (
-        <motion.button
-          type="button"
-          className={styles.done}
-          whileTap={{ scale: pressScale }}
-          transition={spring.snappy}
-          onPointerDown={keep}
-          onMouseDown={keep}
-          onClick={() => {
-            feedback('soft');
-            onDone();
-          }}
-        >
-          {t.labels.done}
-        </motion.button>
-      )}
     </div>
   );
 }
