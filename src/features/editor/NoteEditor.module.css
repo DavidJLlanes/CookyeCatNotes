@@ -417,17 +417,18 @@
 
 .root[data-mobile] .dock {
   padding-bottom: max(var(--safe-bottom), 4px);
+  transition: padding-bottom 0.2s var(--ease-out);
+}
+/* Keyboard up: the home-indicator room is under the keyboard, so the bar
+   sits right on top of it, with no empty strip. */
+.root[data-mobile][data-writing] .dock {
+  padding-bottom: 2px;
 }
 
 /* The panel stops above the on-screen keyboard so the dock stays reachable. */
 .root[data-mobile] .panel {
   padding-bottom: var(--kb);
   transition: padding-bottom 0.2s var(--ease-out);
-}
-
-.formatWrap {
-  overflow: hidden;
-  border-bottom: 1px solid color-mix(in oklab, var(--text) 6%, transparent);
 }
 
 .toolbar {

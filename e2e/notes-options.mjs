@@ -138,6 +138,13 @@ const editorPanel = (page) =>
     .filter({ has: page.getByRole('textbox', { name: 'Título' }) })
     .first();
 
+/** «Listo» on computers; on iPhone the keyboard's own ✓ (the text loses focus). */
+async function stopWriting(page, dialog, mobile) {
+  if (mobile) await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+  else await dialog.getByRole('button', { name: 'Listo' }).click();
+  await settle(page, 300);
+}
+
 async function editorFlow(page, { mobile, tag }) {
   const dialog = editorPanel(page);
   // --- Create ---------------------------------------------------------------
@@ -149,15 +156,18 @@ async function editorFlow(page, { mobile, tag }) {
   await page.keyboard.type('Cuerpo de la nota');
   let s = await waitFor(page, (s) => byTitle(s, 'Alfa ' + tag)?.text === 'Cuerpo de la nota', 'crear nota con texto');
   check(!!byTitle(s, 'Alfa ' + tag), 'crear nota con título y texto');
-  // While writing only the writing tools are at hand; «Listo» brings the rest back.
+  // While writing only the writing tools are at hand, in ONE bar (no second
+  // format row, no duplicated «Casillas»). On iPhone the system ✓ above the
+  // keyboard ends writing, so «Listo» isn't repeated there.
+  const bars = await dialog.locator('[data-writing-tools]').count();
+  const casillas = await dialog.locator('[data-writing-tools]').getByRole('button', { name: 'Casillas' }).count();
+  const listo = await dialog.getByRole('button', { name: 'Listo' }).isVisible();
   check(
-    (await dialog.getByRole('button', { name: 'Listo' }).isVisible()) &&
-      (await dialog.getByRole('button', { name: 'Color' }).count()) === 0,
-    'al escribir solo quedan los controles de escribir',
+    bars === 1 && casillas === 1 && listo === !mobile && (await dialog.getByRole('button', { name: 'Color' }).count()) === 0,
+    'al escribir, una sola barra con lo necesario (' + bars + ' barra, ' + casillas + ' casillas)',
   );
-  await dialog.getByRole('button', { name: 'Listo' }).click();
-  await settle(page, 300);
-  check(await dialog.getByRole('button', { name: 'Color' }).isVisible(), '«Listo» devuelve todas las opciones');
+  await stopWriting(page, dialog, mobile);
+  check(await dialog.getByRole('button', { name: 'Color' }).isVisible(), 'dejar de escribir devuelve todas las opciones');
 
   // --- Pin ------------------------------------------------------------------
   await dialog.getByRole('button', { name: 'Fijar' }).click();
@@ -203,7 +213,7 @@ async function editorFlow(page, { mobile, tag }) {
   await page.keyboard.type('Comprar pan');
   s = await waitFor(page, (s) => JSON.stringify(byTitle(s, 'Alfa ' + tag)?.doc).includes('taskItem'), 'casillas');
   check(JSON.stringify(byTitle(s, 'Alfa ' + tag)?.doc).includes('Comprar pan'), 'lista con casillas');
-  await dialog.getByRole('button', { name: 'Formato' }).click();
+  await stopWriting(page, dialog, mobile);
 
   // --- Photo: add -----------------------------------------------------------
   await dialog.locator('input[aria-label="Archivo de imagen"]').setInputFiles(PHOTO);

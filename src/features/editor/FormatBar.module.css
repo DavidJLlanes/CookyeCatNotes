@@ -1,24 +1,7 @@
-.bar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x proximity;
-}
-
-.bar::-webkit-scrollbar {
-  display: none;
-}
-
 .group {
   display: flex;
   gap: 2px;
   flex: none;
-  scroll-snap-align: start;
 }
 
 .sep {
@@ -71,19 +54,36 @@
     0 4px 10px -4px rgba(240, 120, 47, 0.8);
 }
 
-/* While writing: only what you need, in one quiet row. */
-.quick {
+/* While writing: one quiet row. Format tools scroll sideways (fading at the
+   edge); undo / redo and «Listo» stay put on the right. */
+.writing {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 6px 10px;
+  padding: 6px 8px 6px 4px;
+  min-width: 0;
 }
 
-.grow {
+.scroller {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  padding-left: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+.scroller::-webkit-scrollbar {
+  display: none;
 }
 
 .done {
+  margin-left: 4px;
+  flex: none;
   height: 40px;
   padding: 0 18px;
   border-radius: var(--radius-pill);

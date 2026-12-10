@@ -27,7 +27,7 @@ import { usePrivacy, useUnlocked } from '@/features/privacy/privacyStore';
 import { useIsMobile, useMediaQuery } from '@/ui/useMediaQuery';
 import { ColorPicker } from './ColorPicker';
 import { createExtensions } from './extensions';
-import { FormatBar, QuickTools } from './FormatBar';
+import { WritingBar } from './FormatBar';
 import { useKeyboardInset } from './useKeyboardInset';
 import styles from './NoteEditor.module.css';
 
@@ -120,7 +120,6 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const fragment = useUi((s) => s.editor?.fragment);
   const [panel, setPanel] = useState<Panel>(null);
   const [exporting, setExporting] = useState(false);
-  const [showFormat, setShowFormat] = useState(() => localStorage.getItem('ccn.formatbar') === '1');
   const closing = useRef(false);
 
   const panelRef = useRef<HTMLDivElement>(null);
@@ -531,19 +530,9 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
 
   if (!note || !editor) return null;
 
-  const toggleFormat = (): void => {
-    feedback('toggle');
-    setShowFormat((v) => {
-      localStorage.setItem('ccn.formatbar', v ? '0' : '1');
-      return !v;
-    });
-  };
-
-  // From the full toolbar: open the format row and start writing at the end.
+  // From the full toolbar: start writing at the end; the writing bar has the formats.
   const startFormatting = (): void => {
     feedback('toggle');
-    localStorage.setItem('ccn.formatbar', '1');
-    setShowFormat(true);
     setWriting(true);
     editor.commands.focus('end', { scrollIntoView: false });
   };
@@ -696,20 +685,6 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           </div>
 
           <div className={styles.dock}>
-            <AnimatePresence initial={false}>
-              {showFormat && !trashed && writing && (
-                <motion.div
-                  className={styles.formatWrap}
-                  data-writing-tools
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={spring.smooth}
-                >
-                  <FormatBar editor={editor} />
-                </motion.div>
-              )}
-            </AnimatePresence>
             <div className={styles.bars}>
               {!trashed && (
                 <div
@@ -718,7 +693,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                   aria-hidden={!writing || undefined}
                   inert={!writing || undefined}
                 >
-                  <QuickTools editor={editor} formatOpen={showFormat} onFormat={toggleFormat} onDone={doneWriting} />
+                  <WritingBar editor={editor} onDone={doneWriting} />
                 </div>
               )}
               <div

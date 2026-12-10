@@ -1,6 +1,5 @@
 import { useEditorState, type Editor } from '@tiptap/react';
 import { motion } from 'motion/react';
-import { Fragment } from 'react';
 import { feedback } from '@/features/sound/feedback';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
@@ -130,74 +129,51 @@ const HISTORY: Tool[] = [
 
 const ALL = [...INLINE, ...BLOCK, ...HISTORY];
 
-/**
- * Docked formatting toolbar. It never floats over the text, so it cannot be
- * confused with (or hidden by) the phone's native selection menu. With no
- * selection a style is "armed" and applies to what you type next; with a
- * selection it applies to the selection. Buttons never steal focus, so the
- * keyboard stays open.
- */
-export function FormatBar({ editor }: { editor: Editor }) {
-  return <Tools editor={editor} groups={[INLINE, BLOCK, HISTORY]} label={t.format.toolbar} />;
-}
+const isIOS =
+  typeof navigator !== 'undefined' &&
+  (/iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-const QUICK: Tool[] = [BLOCK[2]!, ...HISTORY];
+/** What you reach for while writing, most used first. */
+const WRITE: Tool[] = [BLOCK[2]!, ...INLINE, BLOCK[0]!, BLOCK[1]!, BLOCK[3]!, BLOCK[4]!];
 
 /**
- * What stays at hand while you write: the format switch, checkboxes, undo /
- * redo and «Listo». Nothing here takes focus, so the keyboard never drops.
+ * The one bar you get while writing: format tools (scroll sideways for the
+ * rest), undo / redo and «Listo». It never floats over the text, so it can't
+ * clash with the phone's selection menu, and no button takes focus, so the
+ * keyboard never drops. On iPhone / iPad the system bar above the keyboard
+ * already has its own ✓, so «Listo» isn't repeated there.
  */
-export function QuickTools({
-  editor,
-  formatOpen,
-  onFormat,
-  onDone,
-}: {
-  editor: Editor;
-  formatOpen: boolean;
-  onFormat: () => void;
-  onDone: () => void;
-}) {
+export function WritingBar({ editor, onDone }: { editor: Editor; onDone: () => void }) {
   const keep = (e: React.SyntheticEvent): void => e.preventDefault();
   return (
-    <div className={styles.quick}>
-      <motion.button
-        type="button"
-        className={styles.tool}
-        aria-label={t.format.open}
-        title={t.format.open}
-        aria-pressed={formatOpen}
-        data-active={formatOpen || undefined}
-        whileTap={{ scale: pressScale }}
-        transition={spring.snappy}
-        onPointerDown={keep}
-        onMouseDown={keep}
-        onClick={onFormat}
-      >
-        {formatOpen && <span className={styles.activeBg} />}
-        <Icon name="format" size={20} />
-      </motion.button>
-      <Tools editor={editor} groups={[QUICK]} />
-      <span className={styles.grow} />
-      <motion.button
-        type="button"
-        className={styles.done}
-        whileTap={{ scale: pressScale }}
-        transition={spring.snappy}
-        onPointerDown={keep}
-        onMouseDown={keep}
-        onClick={() => {
-          feedback('soft');
-          onDone();
-        }}
-      >
-        {t.labels.done}
-      </motion.button>
+    <div className={styles.writing} role="toolbar" aria-label={t.format.toolbar}>
+      <div className={styles.scroller}>
+        <Tools editor={editor} tools={WRITE} />
+      </div>
+      <span className={styles.sep} />
+      <Tools editor={editor} tools={HISTORY} />
+      {!isIOS && (
+        <motion.button
+          type="button"
+          className={styles.done}
+          whileTap={{ scale: pressScale }}
+          transition={spring.snappy}
+          onPointerDown={keep}
+          onMouseDown={keep}
+          onClick={() => {
+            feedback('soft');
+            onDone();
+          }}
+        >
+          {t.labels.done}
+        </motion.button>
+      )}
     </div>
   );
 }
 
-function Tools({ editor, groups, label }: { editor: Editor; groups: Tool[][]; label?: string }) {
+function Tools({ editor, tools }: { editor: Editor; tools: Tool[] }) {
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) =>
@@ -240,15 +216,5 @@ function Tools({ editor, groups, label }: { editor: Editor; groups: Tool[][]; la
     );
   };
 
-  if (!label) return <div className={styles.group}>{groups[0]!.map(button)}</div>;
-  return (
-    <div className={styles.bar} role="toolbar" aria-label={label}>
-      {groups.map((g, i) => (
-        <Fragment key={i}>
-          {i > 0 && <span className={styles.sep} />}
-          <div className={styles.group}>{g.map(button)}</div>
-        </Fragment>
-      ))}
-    </div>
-  );
+  return <div className={styles.group}>{tools.map(button)}</div>;
 }

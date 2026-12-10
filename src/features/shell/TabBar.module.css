@@ -155,3 +155,10 @@
   color: var(--text);
   text-shadow: 0 1px 6px var(--bg);
 }
+
+/* Once it has slid under an open note, it fades out too: iOS shows the page
+   around its floating keyboard bar, and the island must not peek there. */
+.bar[data-away] {
+  opacity: 0 !important;
+  transition: opacity 0s linear 0.22s;
+}
