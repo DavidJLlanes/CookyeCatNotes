@@ -155,7 +155,9 @@ export async function probe(patient = false): Promise<Status | null> {
 }
 
 export const api = {
-  setup: (salt: string, keys: Keys, vault: string | null) => post('/auth/setup', { salt, authKey: keys.authKey, vault }),
+  /** `space` (from the sync code) proves this browser is David's if the server lost its password. */
+  setup: (salt: string, keys: Keys, vault: string | null, space?: string) =>
+    post('/auth/setup', { salt, authKey: keys.authKey, vault, space }),
   login: (keys: Keys) => post<{ vault: string | null }>('/auth/login', { authKey: keys.authKey }),
   change: (keys: Keys, salt: string, next: Keys, vault: string | null) =>
     post('/auth/change', { authKey: keys.authKey, salt, newAuthKey: next.authKey, vault }),

@@ -17,8 +17,8 @@ const KEY_RE = /^[nlm]:[A-Za-z0-9_-]{1,64}$/;
 
 export const LIMITS = {
   /**
-   * Sync spaces on this server. Anyone can open one (the id is all it takes),
-   * so this caps how much disk a stranger can claim. David needs one; old
+   * Sync spaces on this server. Once the app password exists, opening a NEW
+   * one needs it (see app.js); this cap is the last line of defence. David needs one; old
    * codes leave a few more behind.
    */
   maxSpaces: 10,
@@ -124,6 +124,15 @@ export class SyncStore {
     }
     if (changed) await this.save(id);
     return s.seq;
+  }
+
+  /** True if this space already exists (opened with data, or saved on disk). */
+  async has(id) {
+    if (this.cache.get(id)?.seq) return true;
+    return stat(this.file(id)).then(
+      () => true,
+      () => false,
+    );
   }
 
   /** Changes after `since`, oldest first, paginated. */

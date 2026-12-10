@@ -8,13 +8,29 @@ import { ErrorBoundary } from './app/ErrorBoundary';
 import { registerServiceWorker } from './app/registerServiceWorker';
 import { askServerUpdate } from './app/askServerUpdate';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </StrictMode>,
-);
+/**
+ * Inside another site's frame (clickjacking: a page that hides the app under
+ * fake buttons to make you type the password or delete notes) nothing is
+ * shown. A <meta> CSP can't say frame-ancestors, so it is checked here.
+ */
+let framed = false;
+try {
+  framed = window.top !== window.self;
+} catch {
+  framed = true;
+}
 
-registerServiceWorker();
-askServerUpdate();
+if (framed) {
+  document.getElementById('root')!.textContent = 'CookyeCat Notes solo se abre en su propia pestaña.';
+} else {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </StrictMode>,
+  );
+
+  registerServiceWorker();
+  askServerUpdate();
+}

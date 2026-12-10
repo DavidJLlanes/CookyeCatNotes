@@ -12,7 +12,7 @@ import { SPACE_RE } from './sync.js';
  *   POST {base}/push/test   { subscription } → sends a test notification right now
  *   GET  {base}/health           → ok
  *   GET  {base}/sync/:space?since=N → { seq, more, items[] }   (encrypted blobs)
- *   POST {base}/sync/:space         → { items[] } → { seq }
+ *   POST {base}/sync/:space         → { items[], authKey? } → { seq }   (authKey needed to open a new space)
  *   GET  {base}/auth                → { configured, salt? }
  *   POST {base}/auth/{setup|login|change|vault|remove}  (see auth.js)
  *   GET  {base}/backups                       → { count, last, lastAt }  (daily copies)
@@ -242,6 +242,14 @@ export function createApp({ config, store, sync, auth, backups, publicKey, send,
         }
         if (req.method === 'POST') {
           const body = JSON.parse(await readBody(req, config.maxSyncBodyBytes));
+          // Opening a new space takes the app password (when there is one), so
+          // strangers can't fill the disk or use up the spaces. Existing
+          // spaces only need their id, which only David's browsers know.
+          if (auth?.configured && body?.items?.length && !(await sync.has(space))) {
+            // No key at all isn't a guess: don't count it against the caller's IP.
+            if (typeof body.authKey !== 'string') return json(res, 401, { error: 'password required' });
+            await auth.verify(body.authKey, ip);
+          }
           // The day's copy is taken BEFORE its first change lands.
           await backups?.maybe();
           return json(res, 200, { seq: await sync.push(space, body?.items) });

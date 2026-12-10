@@ -151,3 +151,23 @@ test('sync: a space refuses to grow past what can still be saved', async () => {
     Object.assign(LIMITS, saved);
   }
 });
+
+test('sync: once there is a password, opening a NEW space needs it', async () => {
+  const authDir = await mkdtemp(join(tmpdir(), 'ccn-sec-auth-'));
+  const auth = new AuthStore(authDir);
+  await auth.load();
+  const key = 'a'.repeat(64);
+  await auth.setup({ salt: 'c2FsdHNhbHQ=', authKey: key, vault: null });
+  const { server, call } = await setup({ auth });
+  const item = [{ key: 'n:a', rev: 1, deleted: false, blob: 'QUJD' }];
+  const mine = '1'.repeat(64);
+  assert.equal((await call('POST', `/sync/${mine}`, { items: item })).status, 401);
+  assert.equal((await call('POST', `/sync/${mine}`, { items: item, authKey: 'b'.repeat(64) })).status, 401);
+  assert.equal((await call('POST', `/sync/${mine}`, { items: item, authKey: key })).status, 200);
+  // An existing space keeps working with its id alone (older app versions).
+  assert.equal((await call('POST', `/sync/${mine}`, { items: [{ ...item[0], rev: 2 }] })).status, 200);
+  // Empty pushes and reads never open a space, so they don't ask for it.
+  assert.equal((await call('POST', `/sync/${'2'.repeat(64)}`, { items: [] })).status, 200);
+  assert.equal((await call('GET', `/sync/${'2'.repeat(64)}?since=0`)).status, 200);
+  server.close();
+});

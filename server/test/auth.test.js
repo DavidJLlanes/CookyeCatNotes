@@ -86,7 +86,10 @@ test('auth: a server that lost its password says so, so browsers never offer to 
   assert.deepEqual(lost.status(), { configured: false, lost: true });
 
   const k1 = 'a'.repeat(64);
-  await lost.setup({ salt: 'c2FsdHNhbHQ=', authKey: k1, vault: null });
+  // A stranger who doesn't know any of the synced spaces can't claim it.
+  await assert.rejects(lost.setup({ salt: 'c2FsdHNhbHQ=', authKey: k1, vault: null }), { status: 403 });
+  await assert.rejects(lost.setup({ salt: 'c2FsdHNhbHQ=', authKey: k1, vault: null, space: 'b'.repeat(64) }), { status: 403 });
+  await lost.setup({ salt: 'c2FsdHNhbHQ=', authKey: k1, vault: null, space: 'a'.repeat(64) });
   assert.equal(lost.status().configured, true);
   await lost.remove({ authKey: k1 }); // removed on purpose
   const after = new AuthStore(dir);
