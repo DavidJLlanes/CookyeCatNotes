@@ -53,11 +53,21 @@
   position: sticky;
   top: 72px;
   z-index: 12;
+  display: grid;
+  gap: 8px;
   background: var(--bg-elevated);
   padding: 12px;
   border-radius: var(--radius-lg);
   box-shadow: var(--panel-edge), var(--shadow-2);
 }
+.selectionHeader,
+.selectionActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.selectionHeader strong { margin-right: auto; }
 .selection button,
 .actions button {
   padding: 7px 10px;

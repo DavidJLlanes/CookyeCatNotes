@@ -222,7 +222,7 @@ export function NotesView() {
             type="button"
             className={wall.select}
             data-active={selecting || undefined}
-            aria-label={'Seleccionar ' + displayTitle(note, unlocked)}
+            aria-label={(checked ? 'Desmarcar ' : 'Seleccionar ') + displayTitle(note, unlocked)}
             aria-pressed={checked}
             onClick={() => toggle(ids)}
             onPointerDown={(e) => e.stopPropagation()}
@@ -363,52 +363,68 @@ export function NotesView() {
       {!mobile && filterBar}
       {selecting && (
         <div className={wall.selection} role="toolbar" aria-label="Acciones de selección">
-          <strong>{chosen.length} seleccionadas</strong>
-          <button type="button" onClick={() => setSelected(visible.map((n) => n.id))}>
-            Todas
-          </button>
-          <button
-            type="button"
-            disabled={!chosen.length}
-            onClick={() =>
-              bulk(() => ({ pinned: !chosen.every((id) => notes[id]?.pinned), archived: false }), 'Notas actualizadas')
-            }
-          >
-            Fijar
-          </button>
-          <button type="button" disabled={!chosen.length} onClick={() => setLabelPicker(true)}>
-            Etiquetas
-          </button>
-          <button
-            type="button"
-            disabled={chosen.length < 2 || section.kind === 'trash'}
-            onClick={() => setStackIds(chosen)}
-          >
-            Crear pila
-          </button>
-          <button
-            type="button"
-            disabled={!chosen.length}
-            onClick={() => bulk((n) => ({ archived: !n.archived, pinned: false }), 'Archivo actualizado', 'archive')}
-          >
-            Archivar / recuperar
-          </button>
-          <button type="button" disabled={!chosen.length} onClick={() => void share()}>
-            Compartir
-          </button>
-          <button
-            type="button"
-            disabled={!chosen.length}
-            onClick={() =>
-              bulk(
-                (n) => ({ trashedAt: n.trashedAt === null ? Date.now() : null, pinned: false }),
-                'Papelera actualizada',
-                section.kind === 'trash' ? undefined : 'trash',
-              )
-            }
-          >
-            {section.kind === 'trash' ? 'Restaurar' : 'Papelera'}
-          </button>
+          <div className={wall.selectionHeader}>
+            <strong>{chosen.length} seleccionadas</strong>
+            <button type="button" disabled={!chosen.length} onClick={() => setSelected([])}>
+              Desmarcar todas
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelected([]);
+                setSelecting(false);
+              }}
+            >
+              Terminar
+            </button>
+          </div>
+          <div className={wall.selectionActions}>
+            <button type="button" onClick={() => setSelected(visible.map((n) => n.id))}>
+              Seleccionar todas
+            </button>
+            <button
+              type="button"
+              disabled={!chosen.length}
+              onClick={() =>
+                bulk(() => ({ pinned: !chosen.every((id) => notes[id]?.pinned), archived: false }), 'Notas actualizadas')
+              }
+            >
+              Fijar
+            </button>
+            <button type="button" disabled={!chosen.length} onClick={() => setLabelPicker(true)}>
+              Etiquetas
+            </button>
+            <button
+              type="button"
+              disabled={chosen.length < 2 || section.kind === 'trash'}
+              onClick={() => setStackIds(chosen)}
+            >
+              Crear pila
+            </button>
+            <button
+              type="button"
+              disabled={!chosen.length}
+              onClick={() => bulk((n) => ({ archived: !n.archived, pinned: false }), 'Archivo actualizado', 'archive')}
+            >
+              Archivar / recuperar
+            </button>
+            <button type="button" disabled={!chosen.length} onClick={() => void share()}>
+              Compartir
+            </button>
+            <button
+              type="button"
+              disabled={!chosen.length}
+              onClick={() =>
+                bulk(
+                  (n) => ({ trashedAt: n.trashedAt === null ? Date.now() : null, pinned: false }),
+                  'Papelera actualizada',
+                  section.kind === 'trash' ? undefined : 'trash',
+                )
+              }
+            >
+              {section.kind === 'trash' ? 'Restaurar' : 'Papelera'}
+            </button>
+          </div>
         </div>
       )}
       {section.kind === 'trash' && count > 0 && (
