@@ -13,12 +13,21 @@ export function useResolvedTheme(): ResolvedTheme {
   return pref === 'system' ? (systemDark ? 'dark' : 'light') : pref;
 }
 
+function syncThemeColor(theme: ResolvedTheme): void {
+  const color = THEME_COLOR[theme];
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove());
+  const meta = document.createElement('meta');
+  meta.name = 'theme-color';
+  meta.content = color;
+  document.head.appendChild(meta);
+}
+
 /** Applies the resolved theme to <html> and the browser chrome colour. */
 export function useApplyTheme(): void {
   const theme = useResolvedTheme();
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', THEME_COLOR[theme]));
+    syncThemeColor(theme);
   }, [theme]);
 }
 
@@ -32,6 +41,7 @@ export function switchTheme(next: ThemePreference, origin?: { x: number; y: numb
     const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     const resolved = next === 'system' ? (systemDark ? 'dark' : 'light') : next;
     document.documentElement.dataset.theme = resolved;
+    syncThemeColor(resolved);
   };
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches || useSettings.getState().reducedMotion;
