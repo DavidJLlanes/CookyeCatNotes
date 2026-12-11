@@ -39,6 +39,8 @@ interface BoardCellProps {
   onMeasure(entries: [string, number][]): void;
   onTap(el: HTMLElement): void;
   onSelect?(): void;
+  onSelectCancel?(): void;
+  selectOnPress?: boolean;
   onDragStart(key: string): boolean;
   onDragMove(localX: number, localY: number): void;
   onDragEnd(): void;
@@ -69,6 +71,7 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     mergeTarget,
     draggable,
     swipe,
+    selectOnPress,
     children,
   } = props;
   const ref = useRef<HTMLDivElement>(null);
@@ -157,6 +160,9 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     held: false,
     active: false,
     suppressClick: false,
+    pressedSelection: false,
+    longPressSelected: false,
+    dragStart: null as (() => boolean) | null,
     timer: 0 as number | undefined,
     startX: 0,
     startY: 0,
@@ -231,9 +237,9 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     s.raf = requestAnimationFrame(autoScroll);
   };
 
-  const activate = (clientX: number, clientY: number): void => {
+  const activate = (clientX: number, clientY: number, startDrag = () => cb.current.onDragStart(cellKey)): void => {
     const s = g.current;
-    if (!cb.current.onDragStart(cellKey)) return;
+    if (!startDrag()) return;
     s.active = true;
     s.suppressClick = true;
     s.startX = clientX;
@@ -304,6 +310,14 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
 
   function onMove(e: PointerEvent): void {
     const s = g.current;
+    if (s.pressedSelection) {
+      if (Math.hypot(e.clientX - s.startX, e.clientY - s.startY) >= SLOP_PX) {
+        s.pressedSelection = false;
+        cb.current.onSelect?.(); // undo the preview when the finger starts scrolling
+        finish();
+      }
+      return;
+    }
     if (s.active) {
       follow(e.clientX, e.clientY);
       return;
@@ -317,9 +331,17 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     if (Math.hypot(dx, dy) < SLOP_PX) return;
     if (s.held && draggable) {
       s.held = false;
-      activate(s.startX, s.startY);
+      if (s.longPressSelected) {
+        s.longPressSelected = false;
+        cb.current.onSelectCancel?.();
+      }
+      activate(s.startX, s.startY, s.dragStart ?? undefined);
       if (s.active) follow(e.clientX, e.clientY);
       return;
+    }
+    if (s.longPressSelected) {
+      s.longPressSelected = false;
+      cb.current.onSelectCancel?.();
     }
     if (e.pointerType === 'mouse') {
       if (draggable) activate(s.startX, s.startY);
@@ -336,11 +358,9 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     if (g.current.active) follow(e.clientX, e.clientY);
   }
   function onUp(): void {
-    if (g.current.held && !g.current.active) {
-      g.current.suppressClick = true;
-      cb.current.onSelect?.();
-    }
+    g.current.pressedSelection = false;
     g.current.held = false;
+    g.current.longPressSelected = false;
     finish();
   }
   function cancelMultiTouch(e: PointerEvent): void {
@@ -350,6 +370,14 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     }
   }
   function onCancel(): void {
+    if (g.current.pressedSelection) {
+      g.current.pressedSelection = false;
+      cb.current.onSelect?.();
+    }
+    if (g.current.longPressSelected) {
+      g.current.longPressSelected = false;
+      cb.current.onSelectCancel?.();
+    }
     g.current.held = false;
     finish();
   }
@@ -367,6 +395,19 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     s.startX = e.clientX;
     s.startY = e.clientY;
     s.suppressClick = false;
+    const startDrag = cb.current.onDragStart;
+    s.dragStart = () => startDrag(cellKey);
+    if (selectOnPress && e.pointerType === 'touch' && cb.current.onSelect) {
+      s.pressedSelection = true;
+      s.suppressClick = true;
+      feedback('pick', ref.current);
+      cb.current.onSelect();
+      window.addEventListener('pointerdown', cancelMultiTouch);
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
+      return;
+    }
     window.addEventListener('pointerdown', cancelMultiTouch);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -374,6 +415,12 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     if (e.pointerType !== 'mouse' && (draggable || cb.current.onSelect)) {
       s.timer = window.setTimeout(() => {
         s.held = true;
+        if (cb.current.onSelect) {
+          s.longPressSelected = true;
+          s.suppressClick = true;
+          feedback('pick', ref.current);
+          cb.current.onSelect();
+        }
       }, LONG_PRESS_MS);
     }
   };

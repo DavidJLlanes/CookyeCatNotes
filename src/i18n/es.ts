@@ -242,7 +242,7 @@ export const es = {
       },
       {
         title: 'Mantén y arrastra',
-        text: 'Mantén pulsada y suelta para seleccionar. Mueve el dedo para arrastrar. Una nota sobre otra crea una pila.',
+        text: 'Mantén pulsada para seleccionar. Sin levantar el dedo, muévelo para arrastrar. Una nota sobre otra crea una pila.',
       },
       { title: 'Pellizca el tablero', text: 'Junta o separa dos dedos para alternar entre una, dos y tres columnas.' },
     ],

@@ -157,6 +157,10 @@ export function NotesView() {
         : [...new Set([...current, ...ids])],
     );
   }, []);
+  const cancelSelection = useCallback(() => {
+    setSelected([]);
+    setSelecting(false);
+  }, []);
   const toggleStack = useCallback((id: string) => {
     setExpanded((current) => {
       const next = new Set(current);
@@ -364,23 +368,26 @@ export function NotesView() {
       {selecting && (
         <div className={wall.selection} role="toolbar" aria-label="Acciones de selección">
           <div className={wall.selectionHeader}>
-            <strong>{chosen.length} seleccionadas</strong>
-            <button type="button" disabled={!chosen.length} onClick={() => setSelected([])}>
+            <div className={wall.selectionCount}>
+              <span>SELECCIÓN</span>
+              <strong>{chosen.length} {chosen.length === 1 ? 'nota' : 'notas'}</strong>
+            </div>
+            <button className={wall.selectionClear} type="button" disabled={!chosen.length} onClick={() => setSelected([])}>
               Desmarcar todas
             </button>
             <button
+              className={wall.selectionClose}
               type="button"
-              onClick={() => {
-                setSelected([]);
-                setSelecting(false);
-              }}
+              aria-label="Terminar selección"
+              onClick={cancelSelection}
             >
-              Terminar
+              <Icon name="close" size={19} />
             </button>
           </div>
           <div className={wall.selectionActions}>
             <button type="button" onClick={() => setSelected(visible.map((n) => n.id))}>
-              Seleccionar todas
+              <Icon name="selectNotes" size={20} />
+              <span>Todas</span>
             </button>
             <button
               type="button"
@@ -389,29 +396,35 @@ export function NotesView() {
                 bulk(() => ({ pinned: !chosen.every((id) => notes[id]?.pinned), archived: false }), 'Notas actualizadas')
               }
             >
-              Fijar
+              <Icon name="pin" size={20} />
+              <span>{chosen.length && chosen.every((id) => notes[id]?.pinned) ? 'Desfijar' : 'Fijar'}</span>
             </button>
             <button type="button" disabled={!chosen.length} onClick={() => setLabelPicker(true)}>
-              Etiquetas
+              <Icon name="label" size={20} />
+              <span>Etiquetas</span>
             </button>
             <button
               type="button"
               disabled={chosen.length < 2 || section.kind === 'trash'}
               onClick={() => setStackIds(chosen)}
             >
-              Crear pila
+              <Icon name="stack" size={20} />
+              <span>Pila</span>
             </button>
             <button
               type="button"
               disabled={!chosen.length}
               onClick={() => bulk((n) => ({ archived: !n.archived, pinned: false }), 'Archivo actualizado', 'archive')}
             >
-              Archivar / recuperar
+              <Icon name="archive" size={20} />
+              <span>Archivar / recuperar</span>
             </button>
             <button type="button" disabled={!chosen.length} onClick={() => void share()}>
-              Compartir
+              <Icon name="download" size={20} />
+              <span>Compartir</span>
             </button>
             <button
+              className={wall.selectionDanger}
               type="button"
               disabled={!chosen.length}
               onClick={() =>
@@ -422,7 +435,8 @@ export function NotesView() {
                 )
               }
             >
-              {section.kind === 'trash' ? 'Restaurar' : 'Papelera'}
+              <Icon name={section.kind === 'trash' ? 'restore' : 'trash'} size={20} />
+              <span>{section.kind === 'trash' ? 'Restaurar' : 'Papelera'}</span>
             </button>
           </div>
         </div>
@@ -465,6 +479,8 @@ export function NotesView() {
           onMerge={section.kind === 'trash' || selecting ? undefined : groupNotes}
           swipeFor={swipeFor}
           onToggle={toggle}
+          onCancelSelection={cancelSelection}
+          selectOnPress={selecting}
         />
       )}
       {hydrated && count === 0 && (
@@ -560,6 +576,8 @@ function MemoBoard({
   onMerge,
   swipeFor,
   onToggle,
+  onCancelSelection,
+  selectOnPress,
 }: {
   groups: BoardGroup<WallItem>[];
   mode: LayoutMode;
@@ -574,6 +592,8 @@ function MemoBoard({
   onMerge?: (source: string, target: string) => void;
   swipeFor: (item: WallItem) => SwipeActions | undefined;
   onToggle: (ids: string[]) => void;
+  onCancelSelection: () => void;
+  selectOnPress: boolean;
 }) {
   const labelsVersion = useMemo(() => labels.map((l) => l.name).join('|'), [labels]);
   const itemVersion = useCallback(
@@ -605,6 +625,8 @@ function MemoBoard({
       onMerge={onMerge}
       swipeFor={swipeFor}
       onSelect={onSelect}
+      onSelectCancel={onCancelSelection}
+      selectOnPress={selectOnPress}
     />
   );
 }

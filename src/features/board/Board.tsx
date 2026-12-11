@@ -37,6 +37,9 @@ interface BoardProps<T extends { id: string }> {
   swipeFor?(item: T): SwipeActions | undefined;
   /** Enables drop-onto-card merging. */
   onSelect?(item: T): void;
+  onSelectCancel?(): void;
+  /** Selection mode responds on touch-down; moving to scroll rolls it back. */
+  selectOnPress?: boolean;
   onMerge?(sourceId: string, targetId: string): void;
 }
 
@@ -59,6 +62,8 @@ export function Board<T extends { id: string }>({
   swipeFor,
   onMerge,
   onSelect,
+  onSelectCancel,
+  selectOnPress,
 }: BoardProps<T>) {
   const mobile = useIsMobile();
   const reduced = useReducedEffects();
@@ -433,6 +438,8 @@ export function Board<T extends { id: string }>({
             onMeasure={commitHeights}
             onOpen={onOpen}
             onSelectItem={onSelect}
+            onSelectCancel={onSelectCancel}
+            selectOnPress={selectOnPress}
             swipeFor={swipeFor}
             renderItem={renderItem}
             renderHeader={renderHeader}
@@ -466,6 +473,8 @@ interface BoardSlotProps<T extends { id: string }> {
   onMeasure(entries: [string, number][]): void;
   onOpen(item: T, el: HTMLElement): void;
   onSelectItem?(item: T): void;
+  onSelectCancel?(): void;
+  selectOnPress?: boolean;
   swipeFor?(item: T): SwipeActions | undefined;
   renderItem(item: T, mode: LayoutMode): ReactNode;
   renderHeader(title: string, groupKey: string): ReactNode;
@@ -497,6 +506,8 @@ function sameSlotProps<T extends { id: string }>(a: BoardSlotProps<T>, b: BoardS
     a.onMeasure === b.onMeasure &&
     a.onOpen === b.onOpen &&
     a.onSelectItem === b.onSelectItem &&
+    a.onSelectCancel === b.onSelectCancel &&
+    a.selectOnPress === b.selectOnPress &&
     a.swipeFor === b.swipeFor &&
     a.renderItem === b.renderItem &&
     a.renderHeader === b.renderHeader &&
@@ -526,6 +537,8 @@ const BoardSlot = memo(function BoardSlot<T extends { id: string }>({
   onMeasure,
   onOpen,
   onSelectItem,
+  onSelectCancel,
+  selectOnPress,
   swipeFor,
   renderItem,
   renderHeader,
@@ -568,6 +581,8 @@ const BoardSlot = memo(function BoardSlot<T extends { id: string }>({
       onMeasure={onMeasure}
       onTap={handleTap}
       onSelect={handleSelect}
+      onSelectCancel={onSelectCancel}
+      selectOnPress={selectOnPress}
       onDragStart={onDragStart}
       onDragMove={onDragMove}
       onDragEnd={onDragEnd}
