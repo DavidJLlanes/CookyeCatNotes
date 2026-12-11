@@ -2,6 +2,8 @@ import { AnimatePresence, motion, useDragControls, type PanInfo } from 'motion/r
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { feedback } from '@/features/sound/feedback';
+import { t } from '@/i18n';
+import { IconButton } from './IconButton';
 import { spring } from './motion';
 import { useIsMobile } from './useMediaQuery';
 import styles from './Sheet.module.css';
@@ -89,11 +91,22 @@ export function Sheet({ open, onClose, title, children, tint, width = 420 }: She
                 <span />
               </div>
             )}
-            {title && (
-              <h2 id={titleId} className={styles.title} onPointerDown={mobile ? (e) => drag.start(e) : undefined}>
-                {title}
-              </h2>
-            )}
+            <div className={styles.heading}>
+              {title && (
+                <h2 id={titleId} className={styles.title} onPointerDown={mobile ? (e) => drag.start(e) : undefined}>
+                  {title}
+                </h2>
+              )}
+              <IconButton
+                className={styles.close}
+                icon="close"
+                iconSize={20}
+                label={t.common.close}
+                variant="soft"
+                sound="soft"
+                onClick={onClose}
+              />
+            </div>
             <div className={styles.content}>{children}</div>
           </motion.div>
         </div>

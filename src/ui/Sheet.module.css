@@ -75,9 +75,19 @@
   background: var(--line-strong);
 }
 
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) 0 var(--space-6);
+  flex: none;
+}
+
 .title {
   margin: 0;
-  padding: var(--space-5) var(--space-6) var(--space-2);
+  min-width: 0;
+  flex: 1;
+  padding: var(--space-2) 0;
   font-family: var(--font-display);
   font-size: 22px;
   font-weight: 600;
@@ -92,6 +102,15 @@
 
 .root[data-mobile] .title {
   padding-top: var(--space-1);
+}
+
+.root[data-mobile] .heading {
+  padding-top: 0;
+}
+
+.close {
+  color: var(--text-2);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .content {
