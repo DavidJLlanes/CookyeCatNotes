@@ -93,7 +93,8 @@
   animation: sweepOnce 1.35s var(--ease-out) 1.2s 1 both;
 }
 
-/* Physical tilt specular reflection once the single entrance glint is done. */
+/* Physical tilt specular. --shine-x is written on this element only, never on
+   :root, so a gyro sample does not restyle the whole document. */
 :global(:root[data-tilt]) .createShine::after {
   animation: none;
   opacity: 0.7;

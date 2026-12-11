@@ -13,6 +13,7 @@ import {
   type LayoutMode,
   type LayoutOptions,
 } from './layout';
+import { isDormant, motionMode, usableCardHeight } from './motionBudget';
 import styles from './Board.module.css';
 
 export interface BoardGroup<T> {
@@ -167,6 +168,7 @@ export function Board<T extends { id: string }>({
     if (
       !entries.some(
         ([key, h]) =>
+          usableCardHeight(h) &&
           Math.abs((heightsRef.current.get(`${sizeKey}|${key}|${versionsRef.current.get(key)}`) ?? -1) - h) > 0.5,
       )
     )
@@ -188,7 +190,7 @@ export function Board<T extends { id: string }>({
       let changed = false;
       for (const [key, h] of entries) {
         const cacheKey = `${sizeKey}|${key}|${versionsRef.current.get(key)}`;
-        if (Math.abs((next.get(cacheKey) ?? -1) - h) > 0.5) {
+        if (Math.abs((next.get(cacheKey) ?? -1) - h) > 0.5 && usableCardHeight(h)) {
           next.set(cacheKey, h);
           changed = true;
         }
@@ -201,11 +203,22 @@ export function Board<T extends { id: string }>({
 
   useEffect(() => () => cancelAnimationFrame(heightRafRef.current), []);
 
+  useEffect(() => {
+    if (drag) document.documentElement.dataset.boardDrag = '';
+    else delete document.documentElement.dataset.boardDrag;
+    return () => {
+      delete document.documentElement.dataset.boardDrag;
+    };
+  }, [drag]);
+
   const commitHeights = useCallback(
     (entries: [string, number][]) => {
       let queued = false;
       for (const [key, h] of entries) {
-        if (Math.abs((heightsRef.current.get(`${sizeKey}|${key}|${versionsRef.current.get(key)}`) ?? -1) - h) > 0.5) {
+        if (
+          usableCardHeight(h) &&
+          Math.abs((heightsRef.current.get(`${sizeKey}|${key}|${versionsRef.current.get(key)}`) ?? -1) - h) > 0.5
+        ) {
           pendingHeightsRef.current.set(key, h);
           queued = true;
         }
@@ -292,15 +305,14 @@ export function Board<T extends { id: string }>({
       const d = dragRef.current;
       if (!d) return;
       const placements = layoutRef.current.placements;
-      const underPointer = [...placements].find(
-        ([id, p]) =>
-          !id.startsWith(HEADER_PREFIX) &&
-          localX >= p.x &&
-          localX < p.x + p.width &&
-          localY >= p.y &&
-          localY < p.y + p.height,
-      );
-      const target = underPointer?.[0] ?? hitTest(placements, d.order, localX, localY);
+      const underPointer = (() => {
+        for (const [id, p] of placements) {
+          if (id.startsWith(HEADER_PREFIX)) continue;
+          if (localX >= p.x && localX < p.x + p.width && localY >= p.y && localY < p.y + p.height) return id;
+        }
+        return undefined;
+      })();
+      const target = underPointer ?? hitTest(placements, d.order, localX, localY);
       if (!target || target === d.key) {
         clearPending();
         if (d.merge) setDrag({ ...d, merge: null });
@@ -372,6 +384,26 @@ export function Board<T extends { id: string }>({
         const p = layout.placements.get(r.key);
         if (!p) return null;
         const focused = focusedKey === r.key;
+        const held = drag?.key === r.key;
+        const measured = heights.has(`${sizeKey}|${r.key}|${versions.get(r.key)}`);
+        const glide =
+          motionMode({
+            y: p.y,
+            height: p.height,
+            viewTop: windowRange.top,
+            viewBottom: windowRange.bottom,
+            held,
+            reduced,
+          }) === 'glide';
+        const dormant = isDormant({
+          y: p.y,
+          height: p.height,
+          viewTop: windowRange.top,
+          viewBottom: windowRange.bottom,
+          held,
+          focused,
+          measured,
+        });
         if (
           drag?.key !== r.key &&
           !focused &&
@@ -391,6 +423,8 @@ export function Board<T extends { id: string }>({
             placement={p}
             settled={settled}
             reduced={reduced}
+            glide={glide}
+            dormant={dormant}
             dragging={drag?.key === r.key}
             merging={drag?.key === r.key && Boolean(drag.merge)}
             mergeTarget={drag?.merge === r.key}
@@ -422,6 +456,8 @@ interface BoardSlotProps<T extends { id: string }> {
   placement: { x: number; y: number; width: number; height: number };
   settled: boolean;
   reduced: boolean;
+  glide: boolean;
+  dormant: boolean;
   dragging: boolean;
   merging: boolean;
   mergeTarget: boolean;
@@ -452,6 +488,8 @@ function sameSlotProps<T extends { id: string }>(a: BoardSlotProps<T>, b: BoardS
     a.placement.height === b.placement.height &&
     a.settled === b.settled &&
     a.reduced === b.reduced &&
+    a.glide === b.glide &&
+    a.dormant === b.dormant &&
     a.dragging === b.dragging &&
     a.merging === b.merging &&
     a.mergeTarget === b.mergeTarget &&
@@ -478,6 +516,8 @@ const BoardSlot = memo(function BoardSlot<T extends { id: string }>({
   placement,
   settled,
   reduced,
+  glide,
+  dormant,
   dragging,
   merging,
   mergeTarget,
@@ -517,6 +557,8 @@ const BoardSlot = memo(function BoardSlot<T extends { id: string }>({
       isHeader={!!header}
       settled={settled}
       reduced={reduced}
+      glide={glide}
+      dormant={dormant}
       swipe={swipe}
       dragging={dragging}
       merging={merging}

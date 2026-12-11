@@ -84,6 +84,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
   return (
     <article
       className={styles.card}
+      data-note-card=""
       data-mode={mode}
       data-phrase={phrase || undefined}
       data-kind={kind}
