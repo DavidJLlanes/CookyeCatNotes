@@ -202,9 +202,11 @@ function useOverflow(active: boolean) {
   const [value, setValue] = useState(false);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    const check = (): void => setValue(el.scrollHeight > el.clientHeight + 1);
-    check();
+    if (!el || !active) return;
+    const check = (): void => {
+      const next = el.scrollHeight > el.clientHeight + 1;
+      setValue((prev) => (prev === next ? prev : next));
+    };
     const ro = new ResizeObserver(check);
     ro.observe(el);
     if (el.firstElementChild) ro.observe(el.firstElementChild);

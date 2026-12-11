@@ -49,9 +49,8 @@
   inset: 0;
   border-radius: inherit;
   background-image: var(--paper-grain);
-  background-size: 128px 128px;
-  opacity: var(--grain-opacity);
-  mix-blend-mode: var(--grain-blend);
+  background-size: 32px 32px;
+  opacity: calc(var(--grain-opacity) * 0.85);
   pointer-events: none;
 }
 

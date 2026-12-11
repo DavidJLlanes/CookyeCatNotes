@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { feedback } from '@/features/sound/feedback';
 import { useIsMobile } from '@/ui/useMediaQuery';
+import { useReducedEffects } from '@/ui/useReducedEffects';
 import { BoardCell } from './BoardCell';
 import type { SwipeActions } from './swipe';
 import {
@@ -59,18 +60,22 @@ export function Board<T extends { id: string }>({
   onSelect,
 }: BoardProps<T>) {
   const mobile = useIsMobile();
+  const reduced = useReducedEffects();
   const containerRef = useRef<HTMLDivElement>(null);
   const [windowRange, setWindowRange] = useState({ top: 0, bottom: 1600 });
+  const [focusedKey, setFocusedKey] = useState<string | null>(null);
   useLayoutEffect(() => {
     let raf = 0;
     const update = () => {
-      cancelAnimationFrame(raf);
+      if (raf) return;
       raf = requestAnimationFrame(() => {
+        raf = 0;
         const top = -(containerRef.current?.getBoundingClientRect().top ?? 0);
+        const vh = window.innerHeight;
         setWindowRange((prev) =>
-          Math.abs(prev.top - top) < 80 && Math.abs(prev.bottom - top - window.innerHeight) < 80
+          Math.abs(prev.top - top) < 240 && Math.abs(prev.bottom - top - vh) < 240
             ? prev
-            : { top, bottom: top + window.innerHeight },
+            : { top, bottom: top + vh },
         );
       });
     };
@@ -122,6 +127,12 @@ export function Board<T extends { id: string }>({
     return m;
   }, [groups]);
 
+  const reorderableByGroup = useMemo(() => {
+    const m = new Map<string, boolean>();
+    groups.forEach((g) => m.set(g.key, g.reorderable));
+    return m;
+  }, [groups]);
+
   const flat = useMemo(() => {
     const rows: { key: string; group: string; header?: string }[] = [];
     for (const g of groups) {
@@ -134,47 +145,76 @@ export function Board<T extends { id: string }>({
   }, [groups, drag, byId]);
 
   const sizeKey = `${mode}:${Math.round(columnWidth)}`;
-  const versions = new Map(flat.map((r) => [r.key, r.header ?? itemVersion?.(byId.get(r.key)!) ?? '']));
+  const versions = useMemo(
+    () => new Map(flat.map((r) => [r.key, r.header ?? itemVersion?.(byId.get(r.key)!) ?? ''])),
+    [flat, byId, itemVersion],
+  );
   const heightsRef = useRef(heights);
   heightsRef.current = heights;
   const versionsRef = useRef(versions);
   versionsRef.current = versions;
-  const heightOf = (key: string) => heights.get(`${sizeKey}|${key}|${versions.get(key)}`);
-  const commitHeights = useCallback(
-    (entries: [string, number][]) => {
-      if (
-        !entries.some(
-          ([key, h]) =>
-            Math.abs((heightsRef.current.get(`${sizeKey}|${key}|${versionsRef.current.get(key)}`) ?? -1) - h) > 0.5,
-        )
+
+  const pendingHeightsRef = useRef<Map<string, number>>(new Map());
+  const heightRafRef = useRef(0);
+
+  const flushHeights = useCallback(() => {
+    heightRafRef.current = 0;
+    const batch = pendingHeightsRef.current;
+    if (!batch.size) return;
+    const entries = [...batch.entries()];
+    batch.clear();
+
+    if (
+      !entries.some(
+        ([key, h]) =>
+          Math.abs((heightsRef.current.get(`${sizeKey}|${key}|${versionsRef.current.get(key)}`) ?? -1) - h) > 0.5,
       )
-        return;
-      if (!anchorRef.current) {
-        const cells = containerRef.current?.querySelectorAll<HTMLElement>('[data-cell-key]') ?? [];
-        for (const cell of cells) {
-          const rect = cell.getBoundingClientRect();
-          if (rect.top >= 0 && rect.top < window.innerHeight && !cell.dataset.cellKey?.startsWith(HEADER_PREFIX)) {
-            anchorRef.current = { key: cell.dataset.cellKey!, top: rect.top, scroll: window.scrollY };
-            break;
-          }
+    )
+      return;
+
+    if (!anchorRef.current) {
+      const cells = containerRef.current?.querySelectorAll<HTMLElement>('[data-cell-key]') ?? [];
+      for (const cell of cells) {
+        const rect = cell.getBoundingClientRect();
+        if (rect.top >= 0 && rect.top < window.innerHeight && !cell.dataset.cellKey?.startsWith(HEADER_PREFIX)) {
+          anchorRef.current = { key: cell.dataset.cellKey!, top: rect.top, scroll: window.scrollY };
+          break;
         }
       }
-      setHeights((prev) => {
-        const next = new Map(prev);
-        let changed = false;
-        for (const [key, h] of entries) {
-          const cacheKey = `${sizeKey}|${key}|${versionsRef.current.get(key)}`;
-          if (Math.abs((next.get(cacheKey) ?? -1) - h) > 0.5) {
-            next.set(cacheKey, h);
-            changed = true;
-          }
+    }
+
+    setHeights((prev) => {
+      const next = new Map(prev);
+      let changed = false;
+      for (const [key, h] of entries) {
+        const cacheKey = `${sizeKey}|${key}|${versionsRef.current.get(key)}`;
+        if (Math.abs((next.get(cacheKey) ?? -1) - h) > 0.5) {
+          next.set(cacheKey, h);
+          changed = true;
         }
-        // Retain measurements across view switches, with a bounded cache.
-        while (next.size > 4000) next.delete(next.keys().next().value!);
-        return changed ? next : prev;
-      });
+      }
+      // Retain measurements across view switches, with a bounded cache.
+      while (next.size > 4000) next.delete(next.keys().next().value!);
+      return changed ? next : prev;
+    });
+  }, [sizeKey]);
+
+  useEffect(() => () => cancelAnimationFrame(heightRafRef.current), []);
+
+  const commitHeights = useCallback(
+    (entries: [string, number][]) => {
+      let queued = false;
+      for (const [key, h] of entries) {
+        if (Math.abs((heightsRef.current.get(`${sizeKey}|${key}|${versionsRef.current.get(key)}`) ?? -1) - h) > 0.5) {
+          pendingHeightsRef.current.set(key, h);
+          queued = true;
+        }
+      }
+      if (queued && !heightRafRef.current) {
+        heightRafRef.current = requestAnimationFrame(flushHeights);
+      }
     },
-    [sizeKey],
+    [sizeKey, flushHeights],
   );
 
   // Keep initial cards motionless at their final coordinates while hydration,
@@ -207,11 +247,11 @@ export function Board<T extends { id: string }>({
   const layout = useMemo(() => {
     const items: LayoutItem[] = flat.map((r) => ({
       key: r.key,
-      height: heightOf(r.key) ?? (r.header ? 44 : 240),
+      height: heights.get(`${sizeKey}|${r.key}|${versions.get(r.key)}`) ?? (r.header ? 44 : 240),
       span: r.header ? 'full' : undefined,
     }));
     return computeLayout(items, options);
-  }, [flat, heights, sizeKey, options, itemVersion]);
+  }, [flat, heights, sizeKey, options, versions]);
 
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
@@ -314,10 +354,20 @@ export function Board<T extends { id: string }>({
     if (original !== d.order.join()) onReorder(d.group, d.order);
   }, [groups, onReorder, onMerge]);
 
-  const focusedKey = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-cell-key]')?.dataset
-    .cellKey;
   return (
-    <div ref={containerRef} className={styles.board} data-tilt-scope="" style={{ height: layout.height }}>
+    <div
+      ref={containerRef}
+      className={styles.board}
+      data-tilt-scope=""
+      style={{ height: layout.height }}
+      onFocusCapture={(e) => {
+        const key = (e.target as HTMLElement).closest<HTMLElement>('[data-cell-key]')?.dataset.cellKey ?? null;
+        if (key !== focusedKey) setFocusedKey(key);
+      }}
+      onBlurCapture={(e) => {
+        if (!containerRef.current?.contains(e.relatedTarget as Node | null)) setFocusedKey(null);
+      }}
+    >
       {flat.map((r) => {
         const p = layout.placements.get(r.key);
         if (!p) return null;
@@ -325,34 +375,162 @@ export function Board<T extends { id: string }>({
         if (
           drag?.key !== r.key &&
           !focused &&
-          (p.y + p.height < windowRange.top - 600 || p.y > windowRange.bottom + 600)
+          (p.y + p.height < windowRange.top - 900 || p.y > windowRange.bottom + 900)
         )
           return null;
+        const item = r.header ? undefined : byId.get(r.key);
         return (
-          <BoardCell
+          <BoardSlot
             key={r.key}
             cellKey={r.key}
+            groupKey={r.group}
+            header={r.header}
+            item={item}
+            mode={mode}
             measurementKey={`${sizeKey}|${versions.get(r.key)}`}
             placement={p}
-            isHeader={!!r.header}
-            settled={settled && !!drag}
-            swipe={r.header ? undefined : swipeFor?.(byId.get(r.key)!)}
+            settled={settled}
+            reduced={reduced}
             dragging={drag?.key === r.key}
             merging={drag?.key === r.key && Boolean(drag.merge)}
             mergeTarget={drag?.merge === r.key}
-            draggable={!r.header && !!groups.find((g) => g.key === r.group)?.reorderable}
+            draggable={!r.header && Boolean(reorderableByGroup.get(r.group))}
             containerRef={containerRef}
             onMeasure={commitHeights}
-            onTap={(el) => !r.header && onOpen(byId.get(r.key)!, el)}
-            onSelect={r.header || !onSelect ? undefined : () => onSelect(byId.get(r.key)!)}
+            onOpen={onOpen}
+            onSelectItem={onSelect}
+            swipeFor={swipeFor}
+            renderItem={renderItem}
+            renderHeader={renderHeader}
             onDragStart={startDrag}
             onDragMove={moveDrag}
             onDragEnd={endDrag}
-          >
-            {r.header ? renderHeader(r.header, r.group) : renderItem(byId.get(r.key)!, mode)}
-          </BoardCell>
+          />
         );
       })}
     </div>
   );
 }
+
+interface BoardSlotProps<T extends { id: string }> {
+  cellKey: string;
+  groupKey: string;
+  header?: string;
+  item?: T;
+  mode: LayoutMode;
+  measurementKey: string;
+  placement: { x: number; y: number; width: number; height: number };
+  settled: boolean;
+  reduced: boolean;
+  dragging: boolean;
+  merging: boolean;
+  mergeTarget: boolean;
+  draggable: boolean;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  onMeasure(entries: [string, number][]): void;
+  onOpen(item: T, el: HTMLElement): void;
+  onSelectItem?(item: T): void;
+  swipeFor?(item: T): SwipeActions | undefined;
+  renderItem(item: T, mode: LayoutMode): ReactNode;
+  renderHeader(title: string, groupKey: string): ReactNode;
+  onDragStart(key: string): boolean;
+  onDragMove(localX: number, localY: number): void;
+  onDragEnd(): void;
+}
+
+function sameSlotProps<T extends { id: string }>(a: BoardSlotProps<T>, b: BoardSlotProps<T>): boolean {
+  return (
+    a.cellKey === b.cellKey &&
+    a.groupKey === b.groupKey &&
+    a.header === b.header &&
+    a.item === b.item &&
+    a.mode === b.mode &&
+    a.measurementKey === b.measurementKey &&
+    a.placement.x === b.placement.x &&
+    a.placement.y === b.placement.y &&
+    a.placement.width === b.placement.width &&
+    a.placement.height === b.placement.height &&
+    a.settled === b.settled &&
+    a.reduced === b.reduced &&
+    a.dragging === b.dragging &&
+    a.merging === b.merging &&
+    a.mergeTarget === b.mergeTarget &&
+    a.draggable === b.draggable &&
+    a.onMeasure === b.onMeasure &&
+    a.onOpen === b.onOpen &&
+    a.onSelectItem === b.onSelectItem &&
+    a.swipeFor === b.swipeFor &&
+    a.renderItem === b.renderItem &&
+    a.renderHeader === b.renderHeader &&
+    a.onDragStart === b.onDragStart &&
+    a.onDragMove === b.onDragMove &&
+    a.onDragEnd === b.onDragEnd
+  );
+}
+
+const BoardSlot = memo(function BoardSlot<T extends { id: string }>({
+  cellKey,
+  groupKey,
+  header,
+  item,
+  mode,
+  measurementKey,
+  placement,
+  settled,
+  reduced,
+  dragging,
+  merging,
+  mergeTarget,
+  draggable,
+  containerRef,
+  onMeasure,
+  onOpen,
+  onSelectItem,
+  swipeFor,
+  renderItem,
+  renderHeader,
+  onDragStart,
+  onDragMove,
+  onDragEnd,
+}: BoardSlotProps<T>) {
+  const handleTap = useCallback(
+    (el: HTMLElement) => {
+      if (!header && item) onOpen(item, el);
+    },
+    [header, item, onOpen],
+  );
+  const handleSelect = useMemo(
+    () => (header || !item || !onSelectItem ? undefined : () => onSelectItem(item)),
+    [header, item, onSelectItem],
+  );
+  const swipe = useMemo(() => (header || !item ? undefined : swipeFor?.(item)), [header, item, swipeFor]);
+  const content = useMemo(
+    () => (header ? renderHeader(header, groupKey) : item ? renderItem(item, mode) : null),
+    [header, groupKey, item, mode, renderHeader, renderItem],
+  );
+
+  return (
+    <BoardCell
+      cellKey={cellKey}
+      measurementKey={measurementKey}
+      placement={placement}
+      isHeader={!!header}
+      settled={settled}
+      reduced={reduced}
+      swipe={swipe}
+      dragging={dragging}
+      merging={merging}
+      mergeTarget={mergeTarget}
+      draggable={draggable}
+      containerRef={containerRef}
+      onMeasure={onMeasure}
+      onTap={handleTap}
+      onSelect={handleSelect}
+      onDragStart={onDragStart}
+      onDragMove={onDragMove}
+      onDragEnd={onDragEnd}
+    >
+      {content}
+    </BoardCell>
+  );
+}, sameSlotProps) as <T extends { id: string }>(props: BoardSlotProps<T>) => ReactNode;

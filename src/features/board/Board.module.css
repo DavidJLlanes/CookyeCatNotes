@@ -21,7 +21,16 @@
   touch-action: pan-y;
   outline: none;
   border-radius: var(--radius-md);
+  contain: layout style;
   z-index: 1;
+}
+
+.inner {
+  transition: transform 0.16s var(--ease-out);
+}
+
+.cell[role='button']:not([data-dragging]):not([data-reduced]):active .inner {
+  transform: scale(0.975);
 }
 
 /* Leaving cards slip under the ones gliding into their place and can't be tapped. */

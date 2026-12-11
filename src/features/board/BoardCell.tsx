@@ -1,6 +1,5 @@
-import { useReducedEffects } from '@/ui/useReducedEffects';
-import { animate, motion, useIsPresent, useMotionValue, useSpring, useTransform } from 'motion/react';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { animate, motion, useIsPresent, useMotionValue, useTransform } from 'motion/react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { feedback } from '@/features/sound/feedback';
 import { spring } from '@/ui/motion';
 import { Icon } from '@/ui/icons/Icon';
@@ -21,6 +20,7 @@ interface BoardCellProps {
    * directly in their final position with no entrance offset or layout spring.
    */
   settled?: boolean;
+  reduced?: boolean;
   dragging: boolean;
   /** This (dragged) card is hovering a merge target: it shrinks like a magnet pulls it. */
   merging?: boolean;
@@ -47,13 +47,14 @@ const EDGE_PX = 84;
  * layout changes glide on springs and dragging tracks the finger 1:1 with a
  * velocity-based tilt for a sense of inertia.
  */
-export function BoardCell(props: BoardCellProps) {
+export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
   const {
     cellKey,
     placement,
     isHeader,
     fixedHeight,
     settled = true,
+    reduced = false,
     dragging,
     merging,
     mergeTarget,
@@ -61,12 +62,11 @@ export function BoardCell(props: BoardCellProps) {
     swipe,
     children,
   } = props;
-  const reduced = useReducedEffects();
   const ref = useRef<HTMLDivElement>(null);
   const x = useMotionValue(placement.x);
   const y = useMotionValue(placement.y);
   const lift = useMotionValue(1);
-  const tilt = useSpring(0, { stiffness: 300, damping: 20 });
+  const tilt = useMotionValue(0);
   const swipeX = useMotionValue(0);
   const threshold = Math.min(120, placement.width * 0.33);
   const revealOpacity = useTransform(swipeX, (v) => Math.min(1, Math.abs(v) / (threshold * 0.6)));
@@ -102,8 +102,8 @@ export function BoardCell(props: BoardCellProps) {
       y.set(placement.y);
       return;
     }
-    const ax = animate(x, placement.x, spring.bouncy);
-    const ay = animate(y, placement.y, spring.bouncy);
+    const ax = animate(x, placement.x, spring.smooth);
+    const ay = animate(y, placement.y, spring.smooth);
     return () => {
       ax.stop();
       ay.stop();
@@ -225,7 +225,7 @@ export function BoardCell(props: BoardCellProps) {
     if (s.active) {
       s.active = false;
       animate(lift, 1, spring.bouncy);
-      tilt.set(0);
+      animate(tilt, 0, spring.bouncy);
       feedback('drop', s.lastX);
       cb.current.onDragEnd();
     }
@@ -354,6 +354,7 @@ export function BoardCell(props: BoardCellProps) {
       data-exiting={!present || undefined}
       data-merge-target={mergeTarget || undefined}
       data-draggable={draggable || undefined}
+      data-reduced={reduced || undefined}
       role={isHeader ? undefined : 'button'}
       tabIndex={isHeader ? undefined : 0}
       style={{ x, y, width: placement.width, height: fixedHeight, scale: lift, rotate: tilt }}
@@ -434,7 +435,6 @@ export function BoardCell(props: BoardCellProps) {
           initial={reduced || !settled ? false : 'hidden'}
           animate={reduced ? 'shown' : mergeTarget ? 'magnet' : 'shown'}
           exit={reduced ? undefined : 'gone'}
-          whileTap={isHeader || reduced ? undefined : { scale: 0.975, transition: spring.snappy }}
         >
           {children}
           {mergeTarget && (
@@ -452,4 +452,4 @@ export function BoardCell(props: BoardCellProps) {
       </motion.div>
     </motion.div>
   );
-}
+});

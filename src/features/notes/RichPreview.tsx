@@ -23,7 +23,7 @@ export function RichPreview({
 }) {
   const preview = useMemo(() => previewDoc(doc, maxBlocks), [doc, maxBlocks]);
   const blocks = preview.doc.content ?? [];
-  const words = searchWords(highlight);
+  const words = useMemo(() => searchWords(highlight), [highlight]);
   return (
     <div className={styles.preview}>
       {blocks.map((n, i) => (omitFirst && i === 0 ? null : renderNode(n, i, words, [i], onTask)))}

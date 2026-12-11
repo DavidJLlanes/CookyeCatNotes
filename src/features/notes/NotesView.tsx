@@ -143,146 +143,159 @@ export function NotesView() {
       },
     ];
   }, [pinned, others, view, expanded, filter, query, labelId, section.kind, selecting, sort]);
-  const items = groups.flatMap((g) => g.items);
-  const byId = new Map(items.map((item) => [item.id, item]));
+  const items = useMemo(() => groups.flatMap((g) => g.items), [groups]);
+  const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  const byIdRef = useRef(byId);
+  byIdRef.current = byId;
+  const selectedSet = useMemo(() => new Set(selected), [selected]);
   const mode: LayoutMode = view === 'timeline' ? 'list' : view;
-  function toggle(ids: string[]) {
+  const toggle = useCallback((ids: string[]) => {
     setSelecting(true);
     setSelected((current) =>
       ids.every((id) => current.includes(id))
         ? current.filter((id) => !ids.includes(id))
         : [...new Set([...current, ...ids])],
     );
-  }
-  function toggleStack(id: string) {
+  }, []);
+  const toggleStack = useCallback((id: string) => {
     setExpanded((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  }
-  const renderItem = (item: WallItem, m: LayoutMode) => {
-    const { note, members } = item,
-      ids = members?.map((n) => n.id) ?? [note.id],
-      checked = ids.every((id) => selected.includes(id));
-    return (
-      <div
-        data-note-id={members ? undefined : note.id}
-        data-stack-id={members ? note.stack?.id : undefined}
-        className={wall.card}
-        data-selecting={selecting || undefined}
-        data-selected={checked || undefined}
-        data-current={note.id === editingId || undefined}
-      >
-        {members ? (
-          <div className={wall.stack}>
-            <div className={wall.stackHeader}>
-              <Icon name="stack" />
-              <strong>{note.stack?.name}</strong>
-              <span>{members.length}</span>
-            </div>
-            <div className={wall.cover}>
-              <NoteCard note={note} mode={m} labels={labels} selecting />
-            </div>
-            <div className={wall.actions} data-card-control>
-              <button type="button" onClick={() => toggleStack(note.stack!.id)}>
-                {expanded.has(note.stack!.id) ? 'Recoger' : 'Desplegar'}
-              </button>
-              <button
-                type="button"
-                aria-label="Editar pila"
-                onClick={() =>
-                  setStackIds(
-                    Object.values(notes)
-                      .filter((n) => n.stack?.id === note.stack?.id && n.trashedAt === null)
-                      .map((n) => n.id),
-                  )
-                }
-              >
-                <Icon name="more" size={18} />
-              </button>
-            </div>
-          </div>
-        ) : (
-          <NoteCard
-            note={note}
-            mode={m}
-            labels={labels}
-            highlight={query}
-            showTime={view === 'list' || view === 'timeline'}
-            selecting={selecting}
-          />
-        )}
-        <button
-          type="button"
-          className={wall.select}
-          data-active={selecting || undefined}
-          aria-label={'Seleccionar ' + displayTitle(note, unlocked)}
-          aria-pressed={checked}
-          onClick={() => toggle(ids)}
-          onPointerDown={(e) => e.stopPropagation()}
+  }, []);
+  const renderItem = useCallback(
+    (item: WallItem, m: LayoutMode) => {
+      const { note, members } = item,
+        ids = members?.map((n) => n.id) ?? [note.id],
+        checked = ids.every((id) => selectedSet.has(id));
+      return (
+        <div
+          data-note-id={members ? undefined : note.id}
+          data-stack-id={members ? note.stack?.id : undefined}
+          className={wall.card}
+          data-selecting={selecting || undefined}
+          data-selected={checked || undefined}
+          data-current={note.id === editingId || undefined}
         >
-          <Icon name="check" size={15} />
-        </button>
-      </div>
-    );
-  };
+          {members ? (
+            <div className={wall.stack}>
+              <div className={wall.stackHeader}>
+                <Icon name="stack" />
+                <strong>{note.stack?.name}</strong>
+                <span>{members.length}</span>
+              </div>
+              <div className={wall.cover}>
+                <NoteCard note={note} mode={m} labels={labels} selecting />
+              </div>
+              <div className={wall.actions} data-card-control>
+                <button type="button" onClick={() => toggleStack(note.stack!.id)}>
+                  {expanded.has(note.stack!.id) ? 'Recoger' : 'Desplegar'}
+                </button>
+                <button
+                  type="button"
+                  aria-label="Editar pila"
+                  onClick={() =>
+                    setStackIds(
+                      Object.values(useNotes.getState().notes)
+                        .filter((n) => n.stack?.id === note.stack?.id && n.trashedAt === null)
+                        .map((n) => n.id),
+                    )
+                  }
+                >
+                  <Icon name="more" size={18} />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <NoteCard
+              note={note}
+              mode={m}
+              labels={labels}
+              highlight={query}
+              showTime={view === 'list' || view === 'timeline'}
+              selecting={selecting}
+            />
+          )}
+          <button
+            type="button"
+            className={wall.select}
+            data-active={selecting || undefined}
+            aria-label={'Seleccionar ' + displayTitle(note, unlocked)}
+            aria-pressed={checked}
+            onClick={() => toggle(ids)}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <Icon name="check" size={15} />
+          </button>
+        </div>
+      );
+    },
+    [selectedSet, selecting, editingId, labels, expanded, query, view, unlocked, toggle, toggleStack],
+  );
   const renderHeader = useCallback((title: string) => <h2 className={styles.groupTitle}>{title}</h2>, []);
-  function open(item: WallItem, el: HTMLElement) {
-    if (selecting) return toggle(item.members?.map((n) => n.id) ?? [item.id]);
-    if (item.members) return toggleStack(item.note.stack!.id);
-    useUi.getState().openEditor(item.note.id, rectOf(el));
-  }
-  const swipeFor = (item: WallItem): SwipeActions | undefined => {
-    if (item.members || selecting) return undefined;
-    const note = item.note;
-    const trash = {
-      icon: 'trash' as const,
-      label: t.note.trash,
-      color: '#c83e49',
-      run: () => noteActions.trash(note.id),
-    };
-    if (note.trashedAt !== null)
-      return {
-        right: { icon: 'restore', label: t.note.restore, color: '#2857de', run: () => noteActions.restore(note.id) },
-        left: { ...trash, label: t.note.deleteForever, run: () => noteActions.deleteForever(note.id) },
+  const open = useCallback(
+    (item: WallItem, el: HTMLElement) => {
+      if (selecting) return toggle(item.members?.map((n) => n.id) ?? [item.id]);
+      if (item.members) return toggleStack(item.note.stack!.id);
+      useUi.getState().openEditor(item.note.id, rectOf(el));
+    },
+    [selecting, toggle, toggleStack],
+  );
+  const swipeFor = useCallback(
+    (item: WallItem): SwipeActions | undefined => {
+      if (item.members || selecting) return undefined;
+      const note = item.note;
+      const trash = {
+        icon: 'trash' as const,
+        label: t.note.trash,
+        color: '#c83e49',
+        run: () => noteActions.trash(note.id),
       };
-    return {
-      right: {
-        icon: note.archived ? 'unarchive' : 'archive',
-        label: note.archived ? t.note.unarchive : t.note.archive,
-        color: '#278674',
-        run: () => (note.archived ? noteActions.unarchive(note.id) : noteActions.archive(note.id)),
-      },
-      left: trash,
-    };
-  };
-  function reorder(_group: string, ids: string[]) {
-    const fullIds = [...new Set(ids.flatMap((id) => byId.get(id)?.members?.map((n) => n.id) ?? [id]))];
+      if (note.trashedAt !== null)
+        return {
+          right: { icon: 'restore', label: t.note.restore, color: '#2857de', run: () => noteActions.restore(note.id) },
+          left: { ...trash, label: t.note.deleteForever, run: () => noteActions.deleteForever(note.id) },
+        };
+      return {
+        right: {
+          icon: note.archived ? 'unarchive' : 'archive',
+          label: note.archived ? t.note.unarchive : t.note.archive,
+          color: '#278674',
+          run: () => (note.archived ? noteActions.unarchive(note.id) : noteActions.archive(note.id)),
+        },
+        left: trash,
+      };
+    },
+    [selecting],
+  );
+  const reorder = useCallback((_group: string, ids: string[]) => {
+    const fullIds = [...new Set(ids.flatMap((id) => byIdRef.current.get(id)?.members?.map((n) => n.id) ?? [id]))];
     useSettings.getState().set('sort', 'manual');
     useNotes.getState().reorder(fullIds);
-  }
-  function groupNotes(source: string, target: string) {
-    const a = byId.get(source),
-      b = byId.get(target);
+  }, []);
+  const groupNotes = useCallback((source: string, target: string) => {
+    const a = byIdRef.current.get(source),
+      b = byIdRef.current.get(target);
     if (!a || !b || a.note.id === b.note.id) return;
+    const currentNotes = useNotes.getState().notes;
     const stackId = b.note.stack?.id;
     const groupsToJoin = new Set([a.note.stack?.id, stackId].filter(Boolean));
-    const ids = Object.values(notes)
+    const ids = Object.values(currentNotes)
       .filter(
         (n) =>
           n.trashedAt === null &&
           (n.id === a.note.id || n.id === b.note.id || (n.stack && groupsToJoin.has(n.stack.id))),
       )
       .map((n) => n.id);
-    const previous = new Map(ids.map((id) => [id, notes[id]?.stack ?? null]));
+    const previous = new Map(ids.map((id) => [id, currentNotes[id]?.stack ?? null]));
     saveStack(ids, b.note.stack?.name ?? 'Pila de notas', b.note.stack?.coverId ?? b.note.id, stackId);
     useUi.getState().toast('Pila creada', {
       label: t.toast.undo,
       run: () => useNotes.getState().updateMany(ids, (n) => ({ stack: previous.get(n.id) ?? null })),
     });
-  }
+  }, []);
   function bulk(change: (n: Note) => NotePatch, message: string, exit?: 'trash' | 'archive') {
     const before = chosen.map((id) => notes[id]!);
     if (exit) noteActions.hintMany(chosen, exit);
@@ -422,27 +435,20 @@ export function NotesView() {
           )}
         </div>
       ) : (
-        <Board
+        <MemoBoard
           groups={groups}
           mode={mode}
           ready={hydrated}
-          itemVersion={(item) =>
-            [
-              item.note.updatedAt,
-              item.members?.map((n) => n.id).join(','),
-              item.note.stack?.name,
-              labels.map((l) => l.name).join('|'),
-              unlocked,
-              view,
-            ].join(':')
-          }
+          labels={labels}
+          unlocked={unlocked}
+          view={view}
           renderItem={renderItem}
           renderHeader={renderHeader}
           onOpen={open}
           onReorder={reorder}
           onMerge={section.kind === 'trash' || selecting ? undefined : groupNotes}
           swipeFor={swipeFor}
-          onSelect={(item) => toggle(item.members?.map((n) => n.id) ?? [item.note.id])}
+          onToggle={toggle}
         />
       )}
       {hydrated && count === 0 && (
@@ -521,5 +527,68 @@ export function NotesView() {
         </div>
       </Sheet>
     </motion.div>
+  );
+}
+
+function MemoBoard({
+  groups,
+  mode,
+  ready,
+  labels,
+  unlocked,
+  view,
+  renderItem,
+  renderHeader,
+  onOpen,
+  onReorder,
+  onMerge,
+  swipeFor,
+  onToggle,
+}: {
+  groups: BoardGroup<WallItem>[];
+  mode: LayoutMode;
+  ready: boolean;
+  labels: { name: string }[];
+  unlocked: boolean;
+  view: string;
+  renderItem: (item: WallItem, mode: LayoutMode) => React.ReactNode;
+  renderHeader: (title: string) => React.ReactNode;
+  onOpen: (item: WallItem, el: HTMLElement) => void;
+  onReorder: (group: string, ids: string[]) => void;
+  onMerge?: (source: string, target: string) => void;
+  swipeFor: (item: WallItem) => SwipeActions | undefined;
+  onToggle: (ids: string[]) => void;
+}) {
+  const labelsVersion = useMemo(() => labels.map((l) => l.name).join('|'), [labels]);
+  const itemVersion = useCallback(
+    (item: WallItem) =>
+      [
+        item.note.updatedAt,
+        item.members?.map((n) => n.id).join(','),
+        item.note.stack?.name,
+        labelsVersion,
+        unlocked,
+        view,
+      ].join(':'),
+    [labelsVersion, unlocked, view],
+  );
+  const onSelect = useCallback(
+    (item: WallItem) => onToggle(item.members?.map((n) => n.id) ?? [item.note.id]),
+    [onToggle],
+  );
+  return (
+    <Board
+      groups={groups}
+      mode={mode}
+      ready={ready}
+      itemVersion={itemVersion}
+      renderItem={renderItem}
+      renderHeader={renderHeader}
+      onOpen={onOpen}
+      onReorder={onReorder}
+      onMerge={onMerge}
+      swipeFor={swipeFor}
+      onSelect={onSelect}
+    />
   );
 }

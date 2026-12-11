@@ -1,19 +1,14 @@
 .stage {
   min-height: 100dvh;
   transform-origin: 50% 8%;
-  transition:
-    scale 0.32s cubic-bezier(0.32, 0.72, 0, 1),
-    border-radius 0.32s cubic-bezier(0.32, 0.72, 0, 1),
-    filter 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 }
-.stage[data-moving] {
+.stage[data-moving],
+.stage[data-recessed] {
   will-change: transform;
 }
 .stage[data-recessed] {
-  scale: 0.968;
-  border-radius: 22px;
-  filter: brightness(0.95);
-  overflow: hidden;
+  transform: scale(0.968);
 }
 
 /* The receding page must never widen the layout viewport on phones. */
