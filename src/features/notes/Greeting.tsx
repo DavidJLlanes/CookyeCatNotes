@@ -59,7 +59,7 @@ export function Greeting({ aside }: { aside?: ReactNode }) {
           <motion.em
             className={`${styles.word} ${styles.name}`}
             initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'none' }}
             transition={{ ...spring.smooth, delay: 0.08 + salutationWords.length * 0.07 }}
           >
             {name}

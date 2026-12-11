@@ -27,6 +27,7 @@
 
 .name {
   max-width: 100%;
+  padding-inline-end: 0.14em;
   overflow-wrap: anywhere;
   white-space: normal;
   font-style: italic;
