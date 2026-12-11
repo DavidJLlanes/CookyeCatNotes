@@ -31,6 +31,11 @@
   transition: color 0.2s var(--ease-out);
 }
 
+.rail[data-collapsed] .item {
+  justify-content: center;
+  padding-inline: 0;
+}
+
 .item:hover { color: var(--text); }
 .item:hover:not([data-active]) { background: color-mix(in oklab, var(--text) 5%, transparent); }
 .item[data-active] { color: var(--text); }

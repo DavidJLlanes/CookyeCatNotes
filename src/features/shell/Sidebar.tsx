@@ -96,7 +96,7 @@ export function Sidebar() {
   if (!mobile) {
     return (
       // Width snaps (no per-frame reflow); the cards then glide to their new slots on springs.
-      <aside className={styles.rail} style={{ width: collapsed ? 84 : 264 }}>
+      <aside className={styles.rail} data-collapsed={collapsed || undefined} style={{ width: collapsed ? 84 : 264 }}>
         <NavList collapsed={collapsed} />
       </aside>
     );

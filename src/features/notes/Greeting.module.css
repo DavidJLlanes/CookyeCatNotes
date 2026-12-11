@@ -26,6 +26,9 @@
 }
 
 .name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
   font-style: italic;
   font-weight: 520;
   font-variation-settings:
