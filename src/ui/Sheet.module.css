@@ -78,6 +78,7 @@
 .heading {
   display: flex;
   align-items: center;
+  width: 100%;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-3) 0 var(--space-6);
   flex: none;
@@ -97,7 +98,6 @@
   letter-spacing: -0.015em;
   line-height: 1.2;
   touch-action: none;
-  flex: none;
 }
 
 .root[data-mobile] .title {
@@ -109,6 +109,8 @@
 }
 
 .close {
+  flex: none;
+  margin-left: auto;
   color: var(--text-2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
