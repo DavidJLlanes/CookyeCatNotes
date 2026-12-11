@@ -70,9 +70,15 @@
   padding-bottom: 16px;
 }
 
-.body[data-overflow] {
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent);
-  mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent);
+.body[data-overflow]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36px;
+  background: linear-gradient(180deg, transparent, var(--note-bg));
+  pointer-events: none;
 }
 
 .card[data-mode='masonry'] .body {
@@ -257,10 +263,19 @@
   background: color-mix(in oklab, var(--surface) 60%, transparent);
 }
 
-/* ---- Tilt with the phone (only while the gyroscope is live) ----------- */
-:root[data-tilt] [data-tilt-scope] .card {
-  transform: perspective(900px) rotateX(calc(var(--tilt-y, 0) * -3.5deg)) rotateY(calc(var(--tilt-x, 0) * 3.5deg));
-  transition: box-shadow 0.4s var(--ease-out);
+/* Tilt only the cards actually on screen. The sensor writes --tilt-x/y onto
+   those cards; an inherited variable on the board would restyle every note
+   on every frame. The short linear transition is interpolated by the
+   compositor between samples. */
+.card[data-tilt-live] {
+  transform: perspective(900px) rotateX(calc(var(--tilt-y) * -3.2deg)) rotateY(calc(var(--tilt-x) * 3.2deg));
+  transition: transform 90ms linear;
+}
+@media (hover: hover) {
+  :global([role='button']):hover .card[data-tilt-live] {
+    transform: perspective(900px) rotateX(calc(var(--tilt-y) * -3.2deg)) rotateY(calc(var(--tilt-x) * 3.2deg))
+      translate3d(0, -3px, 0);
+  }
 }
 
 .card[data-phrase] .title {

@@ -21,6 +21,13 @@ interface BoardCellProps {
    */
   settled?: boolean;
   reduced?: boolean;
+  /**
+   * When false the card snaps to its slot. Off-screen cards must not run a
+   * spring: dozens of simultaneous solvers drop the wall under 60fps.
+   */
+  glide?: boolean;
+  /** Skip painting a measured card until it nears the viewport. */
+  dormant?: boolean;
   dragging: boolean;
   /** This (dragged) card is hovering a merge target: it shrinks like a magnet pulls it. */
   merging?: boolean;
@@ -55,6 +62,8 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     fixedHeight,
     settled = true,
     reduced = false,
+    glide = true,
+    dormant = false,
     dragging,
     merging,
     mergeTarget,
@@ -87,28 +96,40 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
   // cards are already at their exact resting slot when the app opens.
   useLayoutEffect(() => {
     if (dragging) return;
-    if (!settled || reduced || !mounted.current) {
+    // Snap on mount, while the board is still settling, with reduced motion,
+    // and for every card that is outside the glide window.
+    if (!settled || reduced || !glide || !mounted.current) {
       x.set(placement.x);
       y.set(placement.y);
       mounted.current = settled;
     }
-  }, [placement.x, placement.y, dragging, settled, reduced, x, y]);
+  }, [placement.x, placement.y, dragging, settled, reduced, glide, x, y]);
 
   // Glide to the new slot whenever the layout changes after launch (except while held).
   useEffect(() => {
-    if (dragging || !settled || reduced) return;
+    if (dragging || !settled || reduced || !glide) return;
     if (Math.abs(x.get() - placement.x) <= 0.5 && Math.abs(y.get() - placement.y) <= 0.5) {
       x.set(placement.x);
       y.set(placement.y);
       return;
     }
-    const ax = animate(x, placement.x, spring.smooth);
-    const ay = animate(y, placement.y, spring.smooth);
+    const el = ref.current;
+    el?.setAttribute('data-gliding', '');
+    const glideSpring = { ...spring.smooth, restDelta: 0.5, restSpeed: 40 };
+    const ax = animate(x, placement.x, glideSpring);
+    const ay = animate(y, placement.y, glideSpring);
+    let alive = true;
+    const stopGlide = (): void => {
+      if (alive) el?.removeAttribute('data-gliding');
+    };
+    void Promise.all([ax.finished, ay.finished]).then(stopGlide, stopGlide);
     return () => {
+      alive = false;
       ax.stop();
       ay.stop();
+      el?.removeAttribute('data-gliding');
     };
-  }, [placement.x, placement.y, dragging, settled, x, y, reduced]);
+  }, [placement.x, placement.y, dragging, settled, x, y, reduced, glide]);
 
   // Magnet: the held card shrinks toward the target; release springs it back.
   useEffect(() => {
@@ -122,9 +143,11 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     if (!el || fixedHeight) return;
     const ro = new ResizeObserver(([entry]) => {
       const h = entry?.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight;
+      if (h < 12) return;
       cb.current.onMeasure([[cellKey, h]]);
     });
-    cb.current.onMeasure([[cellKey, el.getBoundingClientRect().height]]);
+    const initial = el.getBoundingClientRect().height;
+    if (initial >= 12) cb.current.onMeasure([[cellKey, initial]]);
     ro.observe(el);
     return () => ro.disconnect();
   }, [cellKey, fixedHeight, props.measurementKey]);
@@ -146,6 +169,9 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     raf: 0,
     swiping: false,
     swipeArmed: false,
+    boardLeft: 0,
+    boardTop: 0,
+    boardScroll: Number.NaN,
   });
 
   useEffect(() => {
@@ -178,8 +204,17 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     s.lastX = clientX;
     s.lastY = clientY;
     s.lastT = now;
-    const rect = cb.current.containerRef.current?.getBoundingClientRect();
-    if (rect) cb.current.onDragMove(clientX - rect.left, clientY - rect.top);
+    // Reading layout on every pointer sample forces a reflow. The board only
+    // moves when the page scrolls, so cache its origin until scrollY changes.
+    if (s.boardScroll !== window.scrollY) {
+      const rect = cb.current.containerRef.current?.getBoundingClientRect();
+      if (rect) {
+        s.boardLeft = rect.left;
+        s.boardTop = rect.top;
+        s.boardScroll = window.scrollY;
+      }
+    }
+    cb.current.onDragMove(clientX - s.boardLeft, clientY - s.boardTop);
   };
 
   const autoScroll = (): void => {
@@ -351,6 +386,7 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
       data-cell-key={cellKey}
       className={[styles.cell, draggable ? 'no-callout' : '', fixedHeight ? styles.fixed : ''].join(' ')}
       data-dragging={dragging || undefined}
+      data-dormant={dormant || undefined}
       data-exiting={!present || undefined}
       data-merge-target={mergeTarget || undefined}
       data-draggable={draggable || undefined}

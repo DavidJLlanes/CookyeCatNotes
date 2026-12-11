@@ -152,15 +152,28 @@
   place-content: center;
   justify-items: center;
   gap: 6px;
+  overflow: hidden;
   color: var(--text-3);
+  background: color-mix(in oklab, var(--text) 6%, transparent);
+}
+/* Sliding sheen on a transform, not background-position (that repaints every frame). */
+.placeholder::before {
+  content: '';
+  position: absolute;
+  inset: -20% -50%;
   background: linear-gradient(
-    110deg,
-    color-mix(in oklab, var(--text) 5%, transparent) 30%,
-    color-mix(in oklab, var(--text) 10%, transparent) 50%,
-    color-mix(in oklab, var(--text) 5%, transparent) 70%
+    100deg,
+    transparent 38%,
+    color-mix(in oklab, var(--text) 14%, transparent) 50%,
+    transparent 62%
   );
-  background-size: 220% 100%;
+  transform: translate3d(-35%, 0, 0);
   animation: shimmer 1.4s linear infinite;
+  pointer-events: none;
+}
+.placeholder > * {
+  position: relative;
+  z-index: 1;
 }
 .placeholder small {
   font-size: 0.74rem;
@@ -168,23 +181,29 @@
   text-align: center;
 }
 .placeholder[data-missing] {
-  animation: none;
   background: color-mix(in oklab, var(--text) 6%, transparent);
 }
 .placeholder[data-busy] {
   color: #fff;
   background: rgb(20 16 14 / 0.45);
+}
+.placeholder[data-missing]::before,
+.placeholder[data-busy]::before {
   animation: none;
+  opacity: 0;
 }
 @keyframes shimmer {
   to {
-    background-position: -120% 0;
+    transform: translate3d(35%, 0, 0);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .placeholder {
+  .placeholder::before {
     animation: none;
   }
+}
+:global(:root[data-scrolling]) .placeholder::before {
+  animation-play-state: paused;
 }
 
 /* ---- Photo on a wall card ---------------------------------------------- */

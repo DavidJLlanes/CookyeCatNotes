@@ -25,18 +25,30 @@
   z-index: 1;
 }
 
+/* Measured cards far from the viewport skip paint until they approach.
+   On-screen cards stay fully rendered: content-visibility:auto is a no-op
+   once the cell intersects the viewport. */
+.cell[data-dormant] {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 240px;
+}
+
 .inner {
-  transition: transform 0.16s var(--ease-out);
+  transition: scale 0.12s var(--ease-out);
 }
 
 .cell[role='button']:not([data-dragging]):not([data-reduced]):active .inner {
-  transform: scale(0.975);
+  scale: 0.975;
 }
 
 /* Leaving cards slip under the ones gliding into their place and can't be tapped. */
 .cell[data-exiting] {
   z-index: 0;
   pointer-events: none;
+}
+
+.cell[data-gliding] {
+  will-change: transform;
 }
 
 .cell[data-dragging] {

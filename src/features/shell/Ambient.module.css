@@ -23,11 +23,17 @@
 .blobA,
 .blobB {
   position: absolute;
-  width: 78vmax;
-  height: 78vmax;
+  width: 70vmax;
+  height: 70vmax;
   border-radius: 50%;
   opacity: var(--amb-strength);
-  will-change: transform;
+  contain: strict;
+  transform: translate3d(0, 0, 0);
+}
+
+:global(:root[data-scrolling]) .blobA,
+:global(:root[data-scrolling]) .blobB {
+  animation-play-state: paused;
 }
 
 .blobA {

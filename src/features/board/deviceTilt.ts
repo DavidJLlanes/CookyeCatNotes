@@ -1,15 +1,16 @@
 import { useSettings } from '@/features/settings/settingsStore';
 
 /**
- * Gyroscope parallax. The board's cards read --tilt-x / --tilt-y (-1…1) in
- * CSS, relative to how the phone was being held (the baseline drifts slowly
- * so any comfortable posture becomes "flat").
+ * Gyroscope parallax. Visible note cards read --tilt-x / --tilt-y (-1…1)
+ * from their own style, and the create-button glint reads --shine-x.
  *
- * Performance (it lagged on iPhone in 1.5.x when written on <html>):
- * - the variables are written on the board element only ([data-tilt-scope]),
- *   so a style recalc touches the cards and nothing else;
- * - nothing is written while the page scrolls (scrolling has priority);
- * - writes are skipped when the change is too small to see;
+ * Writing those variables on <html> or on the whole board restyles every
+ * note on every sample (the wall dropped frames once a few dozen cards were
+ * mounted). Instead:
+ * - only cards intersecting the viewport are updated;
+ * - the shine variable lives on the button, not the document;
+ * - nothing is written while the page scrolls or a card is being dragged;
+ * - samples smaller than the eye can see are skipped;
  * - the sensor is only listened to while the setting is on.
  */
 type OrientationCtor = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<'granted' | 'denied'> };
@@ -61,9 +62,69 @@ export function startDeviceTilt(): () => void {
   let raf = 0;
   let scrolledAt = 0;
   let listening = false;
+  const live = new Set<HTMLElement>();
+  let io: IntersectionObserver | null = null;
+  let mo: MutationObserver | null = null;
 
   const reduced = (): boolean =>
     useSettings.getState().reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const releaseCard = (card: HTMLElement): void => {
+    live.delete(card);
+    card.removeAttribute('data-tilt-live');
+    card.style.removeProperty('--tilt-x');
+    card.style.removeProperty('--tilt-y');
+  };
+
+  const watchCards = (): void => {
+    io?.disconnect();
+    mo?.disconnect();
+    for (const card of [...live]) releaseCard(card);
+    io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const card = entry.target as HTMLElement;
+          if (!entry.isIntersecting || !card.isConnected) releaseCard(card);
+          else live.add(card);
+        }
+      },
+      { root: null, rootMargin: '80px' },
+    );
+    const scopes = new Set<Element>();
+    const bind = (scope: Element): void => {
+      if (scopes.has(scope)) return;
+      scopes.add(scope);
+      for (const card of scope.querySelectorAll<HTMLElement>('[data-note-card]')) io?.observe(card);
+    };
+    const scanScopes = (node: ParentNode): void => {
+      if (node instanceof Element && node.matches('[data-tilt-scope]')) bind(node);
+      for (const scope of node.querySelectorAll<HTMLElement>('[data-tilt-scope]')) bind(scope);
+    };
+    const observeAdded = (node: Element): void => {
+      if (node.matches('[data-note-card]')) io?.observe(node);
+      else for (const card of node.querySelectorAll<HTMLElement>('[data-note-card]')) io?.observe(card);
+    };
+    mo = new MutationObserver((records) => {
+      for (const record of records) {
+        const node = record.target;
+        if (!(node instanceof Element)) continue;
+        const scope = node.closest('[data-tilt-scope]');
+        if (scope) {
+          if (!scopes.has(scope)) bind(scope);
+          for (const added of record.addedNodes) {
+            if (added instanceof Element) observeAdded(added);
+          }
+          continue;
+        }
+        for (const added of record.addedNodes) {
+          if (!(added instanceof Element)) continue;
+          if (added.matches('[data-tilt-scope]') || added.querySelector('[data-tilt-scope]')) scanScopes(added);
+        }
+      }
+    });
+    scanScopes(document.body);
+    mo.observe(document.body, { childList: true, subtree: true });
+  };
 
   const onOrient = (e: DeviceOrientationEvent): void => {
     if (e.beta === null || e.gamma === null) return;
@@ -80,21 +141,39 @@ export function startDeviceTilt(): () => void {
 
   const frame = (): void => {
     raf = 0;
-    if (performance.now() - scrolledAt < SCROLL_QUIET_MS) {
-      raf = requestAnimationFrame(frame);
-      return;
-    }
+    if (performance.now() - scrolledAt < SCROLL_QUIET_MS || root.dataset.boardDrag !== undefined) return;
     cur = { x: cur.x + (target.x - cur.x) * 0.18, y: cur.y + (target.y - cur.y) * 0.18 };
-    if (Math.abs(cur.x - written.x) + Math.abs(cur.y - written.y) > 0.004) {
-      written = cur;
-      if (root.dataset.tilt === undefined) root.dataset.tilt = '';
-      root.style.setProperty('--shine-x', cur.x.toFixed(3));
-      for (const el of document.querySelectorAll<HTMLElement>('[data-tilt-scope]')) {
-        el.style.setProperty('--tilt-x', cur.x.toFixed(3));
-        el.style.setProperty('--tilt-y', cur.y.toFixed(3));
+    const moved = Math.abs(cur.x - written.x) + Math.abs(cur.y - written.y) > 0.012;
+    const poseX = moved ? cur.x : written.x === 9 ? cur.x : written.x;
+    const poseY = moved ? cur.y : written.y === 9 ? cur.y : written.y;
+    const sx = poseX.toFixed(3);
+    const sy = poseY.toFixed(3);
+    const tilted = Math.abs(poseX) + Math.abs(poseY) > 0.02;
+    if (moved) {
+      written = { x: Number(sx), y: Number(sy) };
+      if (tilted) {
+        if (root.dataset.tilt === undefined) root.dataset.tilt = '';
+        document.querySelector<HTMLElement>('[data-shine]')?.style.setProperty('--shine-x', sx);
+      } else if (root.dataset.tilt !== undefined) {
+        delete root.dataset.tilt;
+        document.querySelector<HTMLElement>('[data-shine]')?.style.removeProperty('--shine-x');
       }
     }
-    if (Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.002) raf = requestAnimationFrame(frame);
+    for (const card of live) {
+      if (!card.isConnected) {
+        releaseCard(card);
+        continue;
+      }
+      if (!tilted) {
+        if (card.hasAttribute('data-tilt-live')) releaseCard(card);
+        continue;
+      }
+      if (!moved && card.hasAttribute('data-tilt-live') && card.style.getPropertyValue('--tilt-x') === sx) continue;
+      card.setAttribute('data-tilt-live', '');
+      card.style.setProperty('--tilt-x', sx);
+      card.style.setProperty('--tilt-y', sy);
+    }
+    if (Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.004) raf = requestAnimationFrame(frame);
   };
 
   const onScroll = (): void => {
@@ -104,10 +183,13 @@ export function startDeviceTilt(): () => void {
   const clear = (): void => {
     delete root.dataset.tilt;
     root.style.removeProperty('--shine-x');
-    for (const el of document.querySelectorAll<HTMLElement>('[data-tilt-scope]')) {
-      el.style.removeProperty('--tilt-x');
-      el.style.removeProperty('--tilt-y');
-    }
+    document.querySelector<HTMLElement>('[data-shine]')?.style.removeProperty('--shine-x');
+    for (const card of [...live]) releaseCard(card);
+    for (const card of document.querySelectorAll<HTMLElement>('[data-tilt-live]')) releaseCard(card);
+    io?.disconnect();
+    mo?.disconnect();
+    io = null;
+    mo = null;
     written = { x: 9, y: 9 };
     base = null;
   };
@@ -135,6 +217,7 @@ export function startDeviceTilt(): () => void {
     if (on) {
       window.addEventListener('deviceorientation', onOrient);
       window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+      watchCards();
       if (needsPermission() && permission !== 'granted') askOnGesture();
     } else {
       window.removeEventListener('deviceorientation', onOrient);
