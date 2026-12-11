@@ -5,6 +5,7 @@ import { reminderPresets } from '@/core/reminder';
 import { feedback } from '@/features/sound/feedback';
 import { formatWhen, t } from '@/i18n';
 import { Button } from '@/ui/Controls';
+import { SheetActions } from '@/ui/Sheet';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
 import { NotificationGate } from './NotificationGate';
@@ -82,17 +83,16 @@ export function ReminderPicker({ value, onSave }: ReminderPickerProps) {
         {!valid && <p className={styles.error}>{t.reminder.past}</p>}
       </div>
 
-      <div className={styles.footer}>
+      <SheetActions>
         {value && (
           <Button variant="ghost" icon="trash" onClick={() => onSave(null)}>
             {t.reminder.remove}
           </Button>
         )}
-        <span className={styles.spacer} />
         <Button variant="primary" icon="bell" disabled={!valid} onClick={() => save(at)}>
           {t.reminder.save}
         </Button>
-      </div>
+      </SheetActions>
     </div>
   );
 }

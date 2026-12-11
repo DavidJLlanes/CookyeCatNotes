@@ -30,7 +30,7 @@
 .day:active { transform: scale(0.96); }
 
 .day[aria-checked='true'] {
-  border-color: transparent;
-  background: var(--brand-grad);
-  color: #fff;
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text);
 }

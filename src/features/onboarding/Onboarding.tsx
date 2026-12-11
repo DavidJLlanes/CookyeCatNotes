@@ -8,7 +8,7 @@ import { CookieCat } from '@/ui/brand/CookieCat';
 import { Button } from '@/ui/Controls';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
-import { Sheet } from '@/ui/Sheet';
+import { Sheet, SheetActions } from '@/ui/Sheet';
 import styles from './Onboarding.module.css';
 
 /** Shows after the splash has gone, so the first impression is the board. */
@@ -77,7 +77,7 @@ export function Onboarding() {
           ))}
         </div>
 
-        <div className={styles.actions}>
+        <SheetActions>
           <Button variant="ghost" onClick={() => useSettings.getState().set('onboarded', true)}>
             {t.onboarding.skip}
           </Button>
@@ -93,7 +93,7 @@ export function Onboarding() {
           >
             {last ? t.onboarding.start : t.onboarding.next}
           </Button>
-        </div>
+        </SheetActions>
       </div>
     </Sheet>
   );

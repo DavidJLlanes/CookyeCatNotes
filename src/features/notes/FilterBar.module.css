@@ -148,9 +148,9 @@
   transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
 }
 .tag[aria-pressed='true'] {
-  color: #fff;
-  background: var(--brand-grad);
-  box-shadow: 0 6px 14px -6px color-mix(in oklab, var(--brand-2) 70%, transparent);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-1);
 }
 
 .select {
@@ -215,6 +215,6 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--brand-grad);
-  box-shadow: 0 6px 14px -6px color-mix(in oklab, var(--brand-2) 70%, transparent);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-1);
 }

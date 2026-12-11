@@ -6,6 +6,7 @@ import { fetchBackupDays, fetchBackupStatus, loadServerBackup, type BackupStatus
 import { useSync } from '@/features/sync/syncStore';
 import { fmt, formatWhen, t } from '@/i18n';
 import { Button } from '@/ui/Controls';
+import { SheetActions } from '@/ui/Sheet';
 import fb from './FeedbackSettings.module.css';
 import styles from './DataSettings.module.css';
 
@@ -228,14 +229,14 @@ export function DataSettings() {
                   </button>
                 ))}
               </div>
-              <div className={fb.actions}>
-                <Button variant="primary" icon="restore" disabled={!day || busy} onClick={() => void restore()}>
-                  {day ? fmt(b.restoreAction, { day: dayLabel(day) }) : b.restore}
-                </Button>
+              <SheetActions>
                 <Button variant="ghost" onClick={() => setDays(null)}>
                   {t.common.close}
                 </Button>
-              </div>
+                <Button variant="primary" icon="restore" disabled={!day || busy} onClick={() => void restore()}>
+                  {day ? fmt(b.restoreAction, { day: dayLabel(day) }) : b.restore}
+                </Button>
+              </SheetActions>
             </>
           )}
         </div>

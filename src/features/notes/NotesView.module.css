@@ -129,12 +129,6 @@
   }
 }
 
-.confirmRow {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
 .head {
   display: flex;
   align-items: center;

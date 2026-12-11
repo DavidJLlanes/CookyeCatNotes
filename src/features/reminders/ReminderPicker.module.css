@@ -30,7 +30,7 @@
   transform: scale(0.97);
 }
 
-.preset:hover { background: color-mix(in oklab, var(--brand-2) 14%, transparent); }
+.preset:hover { background: color-mix(in oklab, var(--text) 9%, var(--surface)); }
 
 .presetLabel { font-weight: 700; font-size: 14.5px; }
 .presetWhen { font-size: 12.5px; color: var(--text-2); }
@@ -70,6 +70,3 @@
 }
 
 .error { margin: 0; color: var(--danger); font-size: 13px; font-weight: 600; }
-
-.footer { display: flex; align-items: center; gap: 8px; }
-.spacer { flex: 1; }

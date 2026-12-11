@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { Note } from '@/core/note';
 import { displayTitle } from '@/core/content';
 import { useUnlocked } from '@/features/privacy/privacyStore';
-import { Sheet } from '@/ui/Sheet';
+import { Button } from '@/ui/Controls';
+import { Sheet, SheetActions } from '@/ui/Sheet';
 import { saveStack, unstack } from './stacks';
 import styles from './Wall.module.css';
 
@@ -42,25 +43,22 @@ export function StackDialog({ notes, close }: { notes: Note[]; close(): void }) 
             ))}
           </select>
         </label>
-        <div className={styles.actions}>
-          <button type="submit" className={styles.primary}>
-            Guardar pila
-          </button>
+        <SheetActions>
           {existing && (
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 unstack(ids);
                 close();
               }}
             >
               Separar notas
-            </button>
+            </Button>
           )}
-          <button type="button" onClick={close}>
+          <Button variant="ghost" onClick={close}>
             Cancelar
-          </button>
-        </div>
+          </Button>
+          <Button type="submit" variant="primary">Guardar pila</Button>
+        </SheetActions>
       </form>
     </Sheet>
   );

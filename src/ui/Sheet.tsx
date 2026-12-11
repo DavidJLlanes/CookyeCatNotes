@@ -115,3 +115,8 @@ export function Sheet({ open, onClose, title, children, tint, width = 420 }: She
     document.body,
   );
 }
+
+/** Consistent placement for dialog decisions, with the primary action last. */
+export function SheetActions({ children }: { children: ReactNode }) {
+  return <div className={styles.actions}>{children}</div>;
+}

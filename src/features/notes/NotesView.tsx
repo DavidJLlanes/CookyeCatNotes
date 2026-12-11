@@ -17,7 +17,7 @@ import { pruneThumbs } from '@/features/media/thumbs';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Controls';
 import { Icon } from '@/ui/icons/Icon';
-import { Sheet } from '@/ui/Sheet';
+import { Sheet, SheetActions } from '@/ui/Sheet';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { CookieCat } from '@/ui/brand/CookieCat';
 import { Composer } from './Composer';
@@ -471,7 +471,7 @@ export function NotesView() {
       <Sheet open={confirmEmpty} onClose={() => setConfirmEmpty(false)} title={t.trash.confirmTitle} width={380}>
         <div className={wall.form}>
           <p>{count === 1 ? t.trash.confirmOne : t.trash.confirmMany.replace('{n}', String(count))}</p>
-          <div className={styles.confirmRow}>
+          <SheetActions>
             <Button variant="ghost" onClick={() => setConfirmEmpty(false)}>
               {t.common.cancel}
             </Button>
@@ -485,7 +485,7 @@ export function NotesView() {
             >
               {t.trash.confirm}
             </Button>
-          </div>
+          </SheetActions>
         </div>
       </Sheet>
       <Sheet open={labelPicker} onClose={() => setLabelPicker(false)} title="Etiquetas de la selección">
