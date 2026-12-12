@@ -26,10 +26,13 @@ import styles from './AgendaView.module.css';
 export const SPREAD_QUERY = '(min-width: 1080px)';
 
 /** How the sheets change: sideways when turning pages, a soft zoom when switching month ↔ day. */
-type Change = { kind: 'turn'; dir: 1 | -1 } | { kind: 'zoom'; dir: 1 | -1 };
+type Change = { kind: 'turn'; dir: 1 | -1 } | { kind: 'zoom'; dir: 1 | -1; origin?: string };
 
 const pageVariants: Variants = {
-  enter: (c: Change) => (c.kind === 'turn' ? { opacity: 0, x: c.dir * 36 } : { opacity: 0, scale: c.dir > 0 ? 0.965 : 1.03 }),
+  enter: (c: Change) =>
+    c.kind === 'turn'
+      ? { opacity: 0, x: c.dir * 36 }
+      : { opacity: 0, scale: c.origin ? 0.72 : c.dir > 0 ? 0.965 : 1.03 },
   center: { opacity: 1, x: 0, scale: 1 },
   exit: (c: Change) =>
     c.kind === 'turn' ? { opacity: 0, x: c.dir * -36 } : { opacity: 0, scale: c.dir > 0 ? 1.03 : 0.965 },
@@ -73,7 +76,7 @@ export function AgendaView() {
 
   const turn = useCallback(
     (step: 1 | -1): void => {
-      feedback('soft');
+      feedback('page');
       setChange({ kind: 'turn', dir: step });
       const v = useAgendaView.getState();
       if (v.mode === 'month') v.setMonth(addMonths(v.month, step * pages));
@@ -84,15 +87,22 @@ export function AgendaView() {
   const prev = useCallback(() => turn(-1), [turn]);
   const next = useCallback(() => turn(1), [turn]);
 
-  /** Tapping a day opens it, ready to write in. */
-  const openDay = useCallback((day: DayKey): void => {
-    feedback('pick');
-    setChange({ kind: 'zoom', dir: 1 });
+  const deck = useRef<HTMLDivElement>(null);
+  /** Tapping a day opens it, ready to write in: the sheet grows out of the day that was tapped. */
+  const openDay = useCallback((day: DayKey, from?: Element | null): void => {
+    feedback('page');
+    const box = deck.current?.getBoundingClientRect();
+    const cell = from?.getBoundingClientRect();
+    const origin =
+      box && cell && box.width && box.height
+        ? `${(((cell.left + cell.width / 2 - box.left) / box.width) * 100).toFixed(1)}% ${(((cell.top + cell.height / 2 - box.top) / box.height) * 100).toFixed(1)}%`
+        : '50% 40%';
+    setChange({ kind: 'zoom', dir: 1, origin });
     useAgendaView.getState().openDay(day);
   }, []);
 
   const setMode = useCallback((m: AgendaMode): void => {
-    feedback('pick');
+    feedback('page');
     setChange({ kind: 'zoom', dir: m === 'day' ? 1 : -1 });
     useAgendaView.getState().setMode(m);
   }, []);
@@ -150,7 +160,7 @@ export function AgendaView() {
         onPointerCancel={() => (swipe.current = null)}
       >
         <Notebook spread={spread}>
-          <div className={styles.deck}>
+          <div ref={deck} className={styles.deck}>
           <AnimatePresence initial={false} custom={change}>
             <motion.div
               key={`${mode}-${stepKey}`}
@@ -158,6 +168,7 @@ export function AgendaView() {
               data-spread={spread || undefined}
               data-mode={mode}
               custom={change}
+              style={change.kind === 'zoom' && change.origin ? { transformOrigin: change.origin } : undefined}
               variants={pageVariants}
               initial="enter"
               animate="center"
@@ -204,7 +215,7 @@ export function AgendaView() {
                   type="button"
                   className={styles.peek}
                   aria-label={`${t.agenda.openDay}: ${longDate(selected)}`}
-                  onClick={() => openDay(selected)}
+                  onClick={(e) => openDay(selected, e.currentTarget)}
                 >
                   <span className={styles.peekHead}>
                     <span className={styles.peekDay}>

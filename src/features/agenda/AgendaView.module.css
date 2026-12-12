@@ -12,6 +12,7 @@
 }
 
 .bar {
+  animation: rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -223,8 +224,8 @@
 }
 
 .peekItem[data-state='done'] .peekText {
-  text-decoration: line-through;
   color: var(--text-3);
+  background: var(--strike) no-repeat 0 58% / 100% 0.9em;
 }
 
 .peekTime {
@@ -269,5 +270,12 @@
 
   .spread > section {
     padding: 26px 20px 22px 38px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
   }
 }

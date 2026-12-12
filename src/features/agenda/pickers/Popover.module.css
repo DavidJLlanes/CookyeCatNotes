@@ -1,7 +1,7 @@
 /* The planner's paper, with its printed frame: every picker in the agenda sits on it. */
 .card {
   --ink: #3b2a1a;
-  --sepia: #8a6a3e;
+  --sepia: #7a5a2e;
   --rule: rgba(110, 75, 30, 0.22);
   position: fixed;
   z-index: calc(var(--z-sheet) + 5);

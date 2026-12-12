@@ -10,6 +10,8 @@ const VIBRATION: Partial<Record<SoundName, number | number[]>> = {
   pick: 6,
   trash: [10, 40, 14],
   chime: [8, 60, 8],
+  page: 5,
+  ink: [4, 30, 4],
 };
 
 /** Subtle: the field spans ±0.6 so nothing ever sounds one-eared. */

@@ -78,7 +78,7 @@ function patchActivity(day: DayKey, item: DayItem, change: Partial<Activity>): v
 }
 
 export function setState(day: DayKey, item: DayItem, state: ActivityState): void {
-  feedback(state === 'done' ? 'pop' : 'tap');
+  feedback(state === 'done' ? 'ink' : 'tap');
   patchActivity(day, item, { state });
 }
 

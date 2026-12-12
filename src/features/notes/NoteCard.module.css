@@ -154,6 +154,7 @@
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.005em;
+  font-variant-numeric: tabular-nums;
   color: var(--text-3);
   background: color-mix(in oklab, var(--text) 5.5%, transparent);
   white-space: nowrap;

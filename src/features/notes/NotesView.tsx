@@ -43,6 +43,29 @@ const FILTERS: [ContentFilter, string][] = [
   ['marked', 'Subrayados'],
 ];
 
+const GHOSTS = [3, 5, 2, 4, 3, 6, 2, 4];
+
+/** Card shapes while the library loads, shown only if loading takes longer than a blink. */
+function LoadingShapes() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setShow(true), 260);
+    return () => window.clearTimeout(id);
+  }, []);
+  if (!show) return null;
+  return (
+    <div className={styles.skeleton} aria-hidden="true">
+      {GHOSTS.map((lines, i) => (
+        <div key={i} className={styles.ghostCard} style={{ animationDelay: `${i * 40}ms` }}>
+          {Array.from({ length: lines }, (_, j) => (
+            <div key={j} className={styles.ghostLine} style={{ width: j ? `${70 + ((i * 7 + j * 13) % 30)}%` : undefined }} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function NotesView() {
   const notes = useWallNotes(),
     labels = useNotes((s) => s.labels),
@@ -497,6 +520,7 @@ export function NotesView() {
           selectOnPress={selecting}
         />
       )}
+      {!hydrated && <LoadingShapes />}
       {hydrated && count === 0 && (
         <div className={styles.empty}>
           <div className={styles.emptyArt}>

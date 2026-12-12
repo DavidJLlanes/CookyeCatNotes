@@ -124,3 +124,10 @@ select {
   transition-duration: 0.001ms !important;
   scroll-behavior: auto !important;
 }
+
+/* Times, dates and counters keep their width as they change. */
+time,
+input[type='time'],
+input[type='date'] {
+  font-variant-numeric: tabular-nums;
+}

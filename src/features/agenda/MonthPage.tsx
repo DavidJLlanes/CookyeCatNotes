@@ -11,7 +11,8 @@ interface MonthPageProps {
   month: DayKey;
   selected: DayKey;
   filled: ReadonlySet<DayKey>;
-  onSelect(day: DayKey): void;
+  /** The day tapped, and its cell (the day's sheet grows out of it). */
+  onSelect(day: DayKey, cell: Element): void;
   onDropOn(day: DayKey, item: DragItem): void;
   onPrev?(): void;
   onNext?(): void;
@@ -101,7 +102,7 @@ export const MonthPage = memo(function MonthPage({ month, selected, filled, onSe
                   data-filled={filled.has(day) || undefined}
                   aria-label={longDate(day) + (filled.has(day) ? `. ${t.agenda.hasPage}` : '')}
                   aria-selected={day === selected}
-                  onClick={() => onSelect(day)}
+                  onClick={(e) => onSelect(day, e.currentTarget)}
                   onDragOver={(e) => {
                     if (hasDrop(e.dataTransfer)) {
                       e.preventDefault();

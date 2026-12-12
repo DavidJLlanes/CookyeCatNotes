@@ -142,3 +142,15 @@
     margin-left: auto;
   }
 }
+
+/* Small to the eye, but at least 44px to the finger. */
+.chip::after,
+.add::after {
+  content: '';
+  position: absolute;
+  inset: -7px -3px;
+}
+
+.add {
+  position: relative;
+}

@@ -90,10 +90,17 @@
   overflow-wrap: anywhere;
 }
 
+.text {
+  /* The pen stroke that crosses out a finished activity, drawn left to right. */
+  background: var(--strike) no-repeat 0 58% / 0% 0.9em;
+  transition:
+    background-size 0.42s cubic-bezier(0.65, 0, 0.35, 1),
+    color 0.3s 0.12s;
+}
+
 .row[data-state='done'] .text {
   color: var(--text-3);
-  text-decoration: line-through;
-  text-decoration-color: color-mix(in oklab, var(--text-3) 70%, transparent);
+  background-size: 100% 0.9em;
 }
 
 .row[data-state='doing'] .text {

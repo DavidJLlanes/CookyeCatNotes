@@ -3,7 +3,7 @@
  * generated on the fly, so it is instant, offline and weighs nothing.
  */
 
-export type SoundName = 'tap' | 'soft' | 'pop' | 'toggle' | 'whoosh' | 'drop' | 'chime' | 'pick' | 'trash';
+export type SoundName = 'tap' | 'soft' | 'pop' | 'toggle' | 'whoosh' | 'drop' | 'chime' | 'pick' | 'trash' | 'page' | 'ink';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -191,6 +191,16 @@ const SOUNDS: Record<SoundName, (a: { ctx: AudioContext; out: GainNode }) => voi
     tone(a, { type: 'triangle', from: NOTE.A5, duration: 0.05, gain: 0.1, delay: 0.05 });
   },
   whoosh: (a) => noise(a, 0.22, 0.16, 600, 3200),
+  // A sheet of paper turning: a dry rustle that falls in pitch, and the faint touch of it landing.
+  page: (a) => {
+    noise(a, 0.16, 0.11, 5200, 1800);
+    tone(a, { type: 'sine', from: NOTE.A3, to: NOTE.D3, duration: 0.07, gain: 0.05, delay: 0.1 });
+  },
+  // A pen's quick stroke across the line, then a tiny lift.
+  ink: (a) => {
+    noise(a, 0.12, 0.08, 2600, 5200);
+    tone(a, { type: 'sine', from: NOTE.B5, to: NOTE.E6, duration: 0.06, gain: 0.06, delay: 0.08 });
+  },
   trash: (a) => {
     noise(a, 0.18, 0.16, 2400, 400);
     tone(a, { type: 'sine', from: NOTE.A3, to: NOTE.D3, duration: 0.18, gain: 0.16, delay: 0.05 });
