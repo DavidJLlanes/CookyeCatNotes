@@ -3,26 +3,39 @@ import { Rings } from './Rings';
 import styles from './Notebook.module.css';
 
 interface NotebookProps {
-  /** Two pages side by side with the coils over the spine; otherwise one page bound on its left edge. */
+  /** Open flat on two pages with the ring rail between them; otherwise one page with the rail at its left. */
   spread: boolean;
   children: ReactNode;
 }
 
 /**
- * The spiral-bound libreta: paper with its fold, coils, the sheets beneath and a
- * satin ribbon marker. Pages go inside as children. Everything here is static
- * and lives on its own layers, so writing on a page never repaints it.
+ * A leather ring-binder planner: stitched cover with a snap strap, aged pages
+ * framed with fine rules and corner flourishes, the page block's edges, the
+ * pages curving down into the rings, and six gold rings on a rail.
+ * Everything here is static and on its own layers: writing on a page only
+ * repaints the letters.
  */
 export function Notebook({ spread, children }: NotebookProps) {
   return (
     <div className={styles.book} data-spread={spread || undefined}>
-      <div className={styles.paper}>
-        <span className={styles.sheet} aria-hidden="true" />
-        <span className={styles.fold} aria-hidden="true" />
-        <div className={styles.pages}>{children}</div>
-        <Rings spread={spread} />
+      <div className={styles.cover}>
+        <span className={styles.stitch} aria-hidden="true" />
+        <div className={styles.inner}>
+          {spread ? (
+            <>
+              <span className={styles.leaf} data-side="left" aria-hidden="true" />
+              <span className={styles.leaf} data-side="right" aria-hidden="true" />
+            </>
+          ) : (
+            <span className={styles.leaf} data-side="right" aria-hidden="true" />
+          )}
+          <div className={styles.pages}>{children}</div>
+          <Rings spread={spread} />
+        </div>
       </div>
-      <span className={styles.ribbon} aria-hidden="true" />
+      <span className={styles.strap} aria-hidden="true">
+        <span className={styles.snap} />
+      </span>
     </div>
   );
 }

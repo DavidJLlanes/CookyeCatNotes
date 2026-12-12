@@ -1,170 +1,159 @@
 .book {
-  --paper: color-mix(in oklab, var(--bg-elevated) 84%, #f7e6c4);
-  --paper-under: color-mix(in oklab, var(--paper) 88%, var(--surface-3));
-  --edge: color-mix(in oklab, var(--paper) 70%, #8a6a45);
-  /* What the fold is shaded with, and what catches the light: tuned per theme. */
-  --fold: #2a1809;
-  --fold-hi: #fff;
-  --lit: 0.7;
-  --depth: 1;
-  --book-h: clamp(560px, 72dvh, 680px);
+  --gutter: 48px;
+  --leather: #6a3a1c;
+  --ink: #3b2a1a;
+  --sepia: #8a6a3e;
+  --book-h: clamp(560px, 72dvh, 700px);
   position: relative;
-  /* Room for the coils over the left edge, the sheets stepping out beneath and the ribbon hanging below. */
-  margin: 0 8px 30px 16px;
+  /* Room for the strap on the right and the cast shadow below. */
+  margin: 0 46px 18px 0;
+  isolation: isolate;
   contain: layout style;
   animation: book-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  /* Inside the planner the page is always aged paper, so its ink is fixed, whatever the theme. */
+  color-scheme: light;
 }
 
-:root[data-theme='dark'] .book {
-  --paper: color-mix(in oklab, var(--bg-elevated) 91%, #f7e6c4);
-  --paper-under: color-mix(in oklab, var(--paper) 80%, #000);
-  --edge: color-mix(in oklab, var(--paper) 78%, #000);
-  --fold: #000;
-  --fold-hi: #ffe9cc;
-  --lit: 0.1;
-  --depth: 1.9;
-}
+/* ---------- Leather cover ---------- */
 
-.book[data-spread] {
-  margin-left: 0;
-}
-
-.paper {
+.cover {
   position: relative;
   isolation: isolate;
-  border-radius: 4px 18px 18px 4px;
-}
-
-.book[data-spread] .paper {
-  border-radius: 18px;
-}
-
-/*
- * The paper itself: colour with a hint of light from above, the sheets
- * beneath, and the cast shadow. Painted once, on a layer of its own.
- */
-.sheet {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  border-radius: inherit;
-  pointer-events: none;
-  will-change: transform;
+  padding: 16px 16px 18px 40px;
+  border-radius: 20px;
   background:
-    radial-gradient(130% 70% at 50% -8%, color-mix(in oklab, var(--fold-hi) calc(var(--lit) * 14%), transparent), transparent 62%),
-    var(--paper);
+    radial-gradient(120% 90% at 30% 20%, rgba(255, 200, 150, 0.14), transparent 60%),
+    radial-gradient(140% 120% at 50% 50%, transparent 55%, rgba(20, 8, 2, 0.45) 100%),
+    url('./assets/leather.webp') 0 0 / 384px 384px,
+    var(--leather);
   box-shadow:
-    inset 0 1px 0 color-mix(in oklab, var(--fold-hi) calc(var(--lit) * 90%), transparent),
-    0 0 0 0.5px var(--edge),
-    1.5px 2px 0 -0.5px var(--paper-under),
-    1.5px 2px 0 0 var(--edge),
-    3.5px 4px 0 -0.5px var(--paper-under),
-    3.5px 4px 0 0 var(--edge),
-    5.5px 6px 0 -0.5px var(--paper-under),
-    5.5px 6px 0 0 var(--edge),
-    0 2px 4px color-mix(in oklab, var(--fold) 10%, transparent),
-    6px 18px 36px -12px color-mix(in oklab, var(--fold) calc(28% * var(--depth)), transparent);
+    inset 0 1px 0 rgba(255, 215, 170, 0.28),
+    inset 0 0 0 1px rgba(25, 10, 2, 0.55),
+    inset 0 -2px 3px rgba(20, 8, 2, 0.4),
+    inset 0 2px 10px rgba(255, 190, 130, 0.1),
+    0 2px 4px rgba(20, 8, 2, 0.28),
+    0 24px 48px -16px rgba(20, 8, 2, 0.5);
+  will-change: transform;
 }
 
-/* Both outer edges show sheets beneath when the notebook lies open. */
-.book[data-spread] .sheet {
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, var(--fold-hi) calc(var(--lit) * 90%), transparent),
-    0 0 0 0.5px var(--edge),
-    1.5px 2px 0 -0.5px var(--paper-under),
-    1.5px 2px 0 0 var(--edge),
-    -1.5px 2px 0 -0.5px var(--paper-under),
-    -1.5px 2px 0 0 var(--edge),
-    3.5px 4px 0 -0.5px var(--paper-under),
-    3.5px 4px 0 0 var(--edge),
-    -3.5px 4px 0 -0.5px var(--paper-under),
-    -3.5px 4px 0 0 var(--edge),
-    5.5px 6px 0 -0.5px var(--paper-under),
-    5.5px 6px 0 0 var(--edge),
-    -5.5px 6px 0 -0.5px var(--paper-under),
-    -5.5px 6px 0 0 var(--edge),
-    0 2px 4px color-mix(in oklab, var(--fold) 10%, transparent),
-    0 22px 40px -14px color-mix(in oklab, var(--fold) calc(30% * var(--depth)), transparent);
+.book[data-spread] .cover {
+  padding: 18px 20px 20px;
+}
+
+/* Saddle stitching a few millimetres in from the edge, with the shadow each stitch leaves. */
+.stitch {
+  position: absolute;
+  inset: 8px;
+  border-radius: 14px;
+  border: 1.6px dashed rgba(232, 196, 146, 0.78);
+  pointer-events: none;
+  filter: drop-shadow(0 1px 0 rgba(20, 8, 2, 0.6));
+}
+
+/* ---------- Pages ---------- */
+
+.inner {
+  position: relative;
+  isolation: isolate;
 }
 
 /*
- * The fold. Single page: the paper curves into the binding, a valley line and
- * a lit shoulder just past the holes. Spread: both pages dip into a centre
- * crease (dark valley, light on the raised side) with a wide soft gutter, and
- * each page bows gently towards its outer edge.
+ * One page of the block: aged paper, the stack of pages under it showing on
+ * the outer and bottom edges, the paper curving down into the rings on the
+ * binding side (shade, then a lit band where it rises), age at the edges,
+ * and the printed frame with its corner flourishes.
  */
-.fold {
+.leaf {
+  --frame-in: 14px;
+  --frame-bind: 30px;
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: inherit;
   pointer-events: none;
   will-change: transform;
   background:
-    /* valley line and its lit shoulder */
-    linear-gradient(
-      90deg,
-      transparent 28px,
-      color-mix(in oklab, var(--fold) calc(7% * var(--depth)), transparent) 32px,
-      color-mix(in oklab, var(--fold) calc(17% * var(--depth)), transparent) 34px,
-      color-mix(in oklab, var(--fold-hi) calc(var(--lit) * 55%), transparent) 35.5px,
-      transparent 44px
-    ),
-    /* the paper rolling into the binding */
-    linear-gradient(
-      90deg,
-      color-mix(in oklab, var(--fold) calc(8% * var(--depth)), transparent),
-      color-mix(in oklab, var(--fold) calc(5% * var(--depth)), transparent) 20px,
-      color-mix(in oklab, var(--fold) calc(3% * var(--depth)), transparent) 34px,
-      color-mix(in oklab, var(--fold) calc(1% * var(--depth)), transparent) 56px,
-      transparent 90px
-    ),
-    /* the outer edge bowing away */
-    linear-gradient(270deg, color-mix(in oklab, var(--fold) calc(5% * var(--depth)), transparent), transparent 28px);
+    linear-gradient(90deg, rgba(70, 40, 12, 0.24), rgba(70, 40, 12, 0.1) 10px, rgba(255, 250, 235, 0.32) 30px, rgba(255, 250, 235, 0) 60px, transparent),
+    radial-gradient(140% 110% at 50% 45%, transparent 58%, rgba(130, 85, 30, 0.2) 100%),
+    url('./assets/paper.webp') 0 0 / 384px 384px,
+    #efe4c9;
+  border-radius: 3px 8px 8px 3px;
+  /* Binding side: the page dips towards the rings at top and bottom. */
+  border-top-left-radius: 26px 7px;
+  border-bottom-left-radius: 26px 7px;
+  box-shadow:
+    inset 0 0 0 0.5px rgba(110, 75, 30, 0.35),
+    1.2px 1.6px 0 -0.3px #e6d8b8,
+    1.2px 1.6px 0 0.3px rgba(110, 75, 30, 0.38),
+    2.6px 3.4px 0 -0.3px #e2d3b1,
+    2.6px 3.4px 0 0.3px rgba(110, 75, 30, 0.38),
+    4px 5.2px 0 -0.3px #ddcdaa,
+    4px 5.2px 0 0.3px rgba(110, 75, 30, 0.38),
+    5.4px 7px 0 -0.3px #d8c7a2,
+    5.4px 7px 0 0.3px rgba(110, 75, 30, 0.4),
+    6.8px 8.8px 0 -0.3px #d2c09a,
+    6.8px 8.8px 0 0.3px rgba(90, 60, 25, 0.45),
+    3px 10px 14px -4px rgba(20, 8, 2, 0.45);
 }
 
-.book[data-spread] .fold {
+.leaf[data-side='left'] {
+  right: calc(50% + var(--gutter) / 2);
   background:
-    /* crease: valley, deepest line, lit lip of the right page */
-    linear-gradient(
-      90deg,
-      transparent calc(50% - 5px),
-      color-mix(in oklab, var(--fold) calc(10% * var(--depth)), transparent) calc(50% - 2.5px),
-      color-mix(in oklab, var(--fold) calc(22% * var(--depth)), transparent) calc(50% - 0.75px),
-      color-mix(in oklab, var(--fold) calc(30% * var(--depth)), transparent) 50%,
-      color-mix(in oklab, var(--fold-hi) calc(var(--lit) * 85%), transparent) calc(50% + 1.25px),
-      color-mix(in oklab, var(--fold) calc(10% * var(--depth)), transparent) calc(50% + 3px),
-      transparent calc(50% + 6px)
-    ),
-    /* gutter: both pages sink towards the spine */
-    linear-gradient(
-      90deg,
-      transparent calc(50% - 96px),
-      color-mix(in oklab, var(--fold) calc(4% * var(--depth)), transparent) calc(50% - 56px),
-      color-mix(in oklab, var(--fold) calc(10% * var(--depth)), transparent) calc(50% - 24px),
-      color-mix(in oklab, var(--fold) calc(19% * var(--depth)), transparent) calc(50% - 6px),
-      color-mix(in oklab, var(--fold) calc(19% * var(--depth)), transparent) calc(50% + 6px),
-      color-mix(in oklab, var(--fold) calc(9% * var(--depth)), transparent) calc(50% + 24px),
-      color-mix(in oklab, var(--fold) calc(3% * var(--depth)), transparent) calc(50% + 56px),
-      transparent calc(50% + 96px)
-    ),
-    /* each outer edge bowing away */
-    linear-gradient(90deg, color-mix(in oklab, var(--fold) calc(5% * var(--depth)), transparent), transparent 30px),
-    linear-gradient(270deg, color-mix(in oklab, var(--fold) calc(5% * var(--depth)), transparent), transparent 30px);
+    linear-gradient(270deg, rgba(70, 40, 12, 0.24), rgba(70, 40, 12, 0.1) 10px, rgba(255, 250, 235, 0.32) 30px, rgba(255, 250, 235, 0) 60px, transparent),
+    radial-gradient(140% 110% at 50% 45%, transparent 58%, rgba(130, 85, 30, 0.2) 100%),
+    url('./assets/paper.webp') 0 0 / 384px 384px,
+    #efe4c9;
+  border-radius: 8px 3px 3px 8px;
+  border-top-right-radius: 26px 7px;
+  border-bottom-right-radius: 26px 7px;
+  box-shadow:
+    inset 0 0 0 0.5px rgba(110, 75, 30, 0.35),
+    -1.2px 1.6px 0 -0.3px #e6d8b8,
+    -1.2px 1.6px 0 0.3px rgba(110, 75, 30, 0.38),
+    -2.6px 3.4px 0 -0.3px #e2d3b1,
+    -2.6px 3.4px 0 0.3px rgba(110, 75, 30, 0.38),
+    -4px 5.2px 0 -0.3px #ddcdaa,
+    -4px 5.2px 0 0.3px rgba(110, 75, 30, 0.38),
+    -5.4px 7px 0 -0.3px #d8c7a2,
+    -5.4px 7px 0 0.3px rgba(110, 75, 30, 0.4),
+    -6.8px 8.8px 0 -0.3px #d2c09a,
+    -6.8px 8.8px 0 0.3px rgba(90, 60, 25, 0.45),
+    -3px 10px 14px -4px rgba(20, 8, 2, 0.45);
 }
 
-/* Fine paper tooth, as faint as the rest of the app's grain. */
-.paper::after {
+.book[data-spread] .leaf[data-side='right'] {
+  left: calc(50% + var(--gutter) / 2);
+}
+
+/* The printed frame: a fine rule and a hairline just inside it. */
+.leaf::before {
   content: '';
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  background-image: var(--paper-grain);
-  /* No blend mode: a blended layer makes every keystroke repaint the whole sheet. */
-  opacity: calc(var(--grain-opacity) * 1.6);
-  will-change: transform;
+  inset: var(--frame-in) var(--frame-in) var(--frame-in) var(--frame-bind);
+  border: 0.9px solid rgba(120, 85, 40, 0.55);
+  outline: 0.6px solid rgba(120, 85, 40, 0.4);
+  outline-offset: -4px;
+}
+
+.leaf[data-side='left']::before {
+  inset: var(--frame-in) var(--frame-bind) var(--frame-in) var(--frame-in);
+}
+
+/* Corner flourishes on the frame, mirrored into each corner. */
+.leaf::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--frame-in) + 5px) calc(var(--frame-in) + 5px) calc(var(--frame-in) + 5px) calc(var(--frame-bind) + 5px);
+  opacity: 0.85;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%237a5a2e' stroke-width='1' stroke-linecap='round'%3E%3Cg transform=''%3E%3Cpath d='M2 26c0-10 4-20 14-22M2 26c4-3 7-3 9 0s-1 6-4 4M16 4c-3 4-3 7 0 9s6-1 4-4M9 13c3 0 5 2 5 5'/%3E%3Ccircle cx='20' cy='20' r='1' fill='%237a5a2e' stroke='none'/%3E%3C/g%3E%3C/svg%3E") top left / 30px 30px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%237a5a2e' stroke-width='1' stroke-linecap='round'%3E%3Cg transform='translate(40 0) scale(-1 1)'%3E%3Cpath d='M2 26c0-10 4-20 14-22M2 26c4-3 7-3 9 0s-1 6-4 4M16 4c-3 4-3 7 0 9s6-1 4-4M9 13c3 0 5 2 5 5'/%3E%3Ccircle cx='20' cy='20' r='1' fill='%237a5a2e' stroke='none'/%3E%3C/g%3E%3C/svg%3E") top right / 30px 30px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%237a5a2e' stroke-width='1' stroke-linecap='round'%3E%3Cg transform='translate(0 40) scale(1 -1)'%3E%3Cpath d='M2 26c0-10 4-20 14-22M2 26c4-3 7-3 9 0s-1 6-4 4M16 4c-3 4-3 7 0 9s6-1 4-4M9 13c3 0 5 2 5 5'/%3E%3Ccircle cx='20' cy='20' r='1' fill='%237a5a2e' stroke='none'/%3E%3C/g%3E%3C/svg%3E") bottom left / 30px 30px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%237a5a2e' stroke-width='1' stroke-linecap='round'%3E%3Cg transform='translate(40 40) scale(-1 -1)'%3E%3Cpath d='M2 26c0-10 4-20 14-22M2 26c4-3 7-3 9 0s-1 6-4 4M16 4c-3 4-3 7 0 9s6-1 4-4M9 13c3 0 5 2 5 5'/%3E%3Ccircle cx='20' cy='20' r='1' fill='%237a5a2e' stroke='none'/%3E%3C/g%3E%3C/svg%3E") bottom right / 30px 30px no-repeat;
+}
+
+.leaf[data-side='left']::after {
+  inset: calc(var(--frame-in) + 5px) calc(var(--frame-bind) + 5px) calc(var(--frame-in) + 5px) calc(var(--frame-in) + 5px);
 }
 
 .pages {
@@ -172,36 +161,112 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  /* Clear of the holes and the fold. */
-  padding-left: 30px;
   /* clip, not hidden: the sticky format bar must still follow the window. */
   overflow: clip;
-  border-radius: inherit;
+
+  /* Ink on paper, in both themes. */
+  --text: var(--ink);
+  --text-2: #6b5640;
+  --text-3: #9a8466;
+  --line: rgba(110, 75, 30, 0.18);
+  --line-strong: rgba(110, 75, 30, 0.3);
+  --surface: rgba(255, 251, 240, 0.72);
+  --bg-elevated: #f6eedb;
+  --card-edge: inset 0 0 0 1px rgba(110, 75, 30, 0.12);
+  color: var(--text);
 }
 
-.book[data-spread] .pages {
-  padding-left: 0;
-}
+/* ---------- Strap with a snap ---------- */
 
-/* A satin marker peeking out under the pages, forked at the tip. */
-.ribbon {
+.strap {
   position: absolute;
-  top: 100%;
-  right: 17%;
-  width: 14px;
-  height: 30px;
-  margin-top: -5px;
+  /* Comes out from under the cover, never over the pages. */
   z-index: -1;
-  pointer-events: none;
+  top: 50%;
+  right: -44px;
+  width: 58px;
+  height: 52px;
+  margin-top: -26px;
+  border-radius: 6px 22px 22px 6px;
   background:
-    linear-gradient(90deg, rgba(255, 255, 255, 0.34), transparent 32%, transparent 68%, rgba(0, 0, 0, 0.16)),
-    linear-gradient(180deg, color-mix(in oklab, var(--brand-2) 70%, #000), var(--brand-2) 22%, var(--brand-3));
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
-  filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, 0.3));
+    linear-gradient(180deg, rgba(255, 210, 160, 0.18), transparent 40%, rgba(20, 8, 2, 0.3)),
+    url('./assets/leather.webp') 120px 40px / 384px 384px,
+    var(--leather);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 215, 170, 0.3),
+    inset 0 0 0 1px rgba(25, 10, 2, 0.55),
+    -6px 4px 10px -4px rgba(20, 8, 2, 0.55),
+    2px 6px 12px -4px rgba(20, 8, 2, 0.4);
+  pointer-events: none;
+  will-change: transform;
 }
 
-.book[data-spread] .ribbon {
-  right: 24%;
+.strap::before {
+  content: '';
+  position: absolute;
+  inset: 6px 6px 6px 4px;
+  border-radius: 3px 16px 16px 3px;
+  border: 1.4px dashed rgba(232, 196, 146, 0.75);
+  border-left: 0;
+}
+
+/* Brass snap: domed, with a pressed ring and a highlight. */
+.snap {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 36% 30%, #fff6d0 0 14%, transparent 30%),
+    radial-gradient(circle at 50% 50%, #d8ab4c 0 38%, #8a5e17 40% 46%, #e9c66f 50% 62%, #7a5110 76%, #5a3a0b 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 220, 160, 0.4),
+    0 2px 3px rgba(20, 8, 2, 0.6);
+}
+
+/* ---------- Phones: one page, the rail on the leather at its left ---------- */
+
+@media (max-width: 720px) {
+  .book {
+    margin-right: 24px;
+  }
+
+  .cover {
+    padding: 12px 12px 14px 38px;
+    border-radius: 16px;
+  }
+
+  .stitch {
+    inset: 6px;
+    border-radius: 11px;
+  }
+
+  .leaf {
+    --frame-in: 10px;
+    --frame-bind: 26px;
+  }
+
+  .strap {
+    right: -22px;
+    width: 34px;
+    height: 44px;
+    margin-top: -22px;
+  }
+
+  .snap {
+    right: 6px;
+    width: 18px;
+    height: 18px;
+    margin-top: -9px;
+  }
+}
+
+/* A darker room: the paper sits in lamplight. */
+:root[data-theme='dark'] .leaf {
+  filter: brightness(0.9) saturate(1.05);
 }
 
 @keyframes book-in {

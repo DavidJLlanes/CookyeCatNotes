@@ -113,16 +113,23 @@
 
 .spread[data-spread] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* The gap where the rail sits, matching the two paper leaves of the notebook. */
+  column-gap: 48px;
 }
 
-/* Keep the writing clear of the coils over the spine. */
-.spread[data-spread] > :nth-child(1) {
-  padding-right: 52px;
+/* Inside each page's printed frame, clear of the punched holes on the binding side. */
+.spread > section {
+  padding: 34px 30px 28px 46px;
 }
 
-.spread[data-spread] > :nth-child(2) {
-  padding-left: 52px;
+.spread[data-spread] > section:nth-of-type(1) {
+  padding: 36px 46px 30px 34px;
 }
+
+.spread[data-spread] > section:nth-of-type(2) {
+  padding: 36px 34px 30px 46px;
+}
+
 
 /* The chosen day at the foot of the month, with a glimpse of what's planned. */
 .peek {
@@ -130,11 +137,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: 0 var(--space-5) var(--space-5);
+  /* Clear of the corner flourishes at the foot of the frame. */
+  margin: 0 30px 44px 46px;
   align-self: end;
   padding: var(--space-4) 0 0;
   border: 0;
-  border-top: 1px solid var(--line);
+  border-top: 0.8px solid var(--line-strong);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -145,7 +153,7 @@
 
 .spread[data-spread] .peek {
   grid-column: 1;
-  margin-right: 52px;
+  margin: 0 46px 46px 34px;
 }
 
 .peekHead {
@@ -156,9 +164,10 @@
 
 .peekDay {
   font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .peekDay em {
@@ -172,7 +181,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  color: var(--brand-2);
+  color: var(--sepia);
   transform: rotate(180deg);
   transition: background 0.2s;
 }
@@ -255,6 +264,10 @@
   }
 
   .peek {
-    margin: 0 var(--space-3) var(--space-4);
+    margin: 0 22px 38px 38px;
+  }
+
+  .spread > section {
+    padding: 26px 20px 22px 38px;
   }
 }

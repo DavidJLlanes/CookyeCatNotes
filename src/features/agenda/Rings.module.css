@@ -1,21 +1,19 @@
 .rings {
   position: absolute;
-  top: 16px;
-  bottom: 16px;
-  /* Hangs 16px over the paper's left edge. */
-  left: -16px;
-  width: 36px;
-  display: grid;
-  align-content: center;
+  top: 0;
+  bottom: 0;
+  /* Single page: the rail lies on the leather left of the page. */
+  left: -34px;
+  width: 76px;
   pointer-events: none;
   z-index: 3;
-  /* Own layer: the coils are drawn once, not again with every repaint of the page. */
+  /* Own layer: drawn once, never with the page's repaints. */
   will-change: transform;
 }
 
 .rings[data-spread] {
-  left: calc(50% - 36px);
-  width: 72px;
+  left: calc(50% - 64px);
+  width: 128px;
 }
 
 .svg {

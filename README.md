@@ -79,6 +79,8 @@ npm run perf       # presupuesto de rendimiento con miles de notas (ver «Rendim
 
 ## Agenda
 
+Aspecto: agenda de anillas con tapa de piel cosida y broche, hojas envejecidas con marco y adornos, taco de hojas visible y seis anillas doradas sobre barra (`Notebook.tsx`, `Rings.tsx`). Las texturas de piel y papel son dos imágenes pequeñas y repetibles en `features/agenda/assets/`.
+
 La agenda es una sección más del menú. Cada día es una **nota normal** con id estable `agenda-AAAA-MM-DD` (`Note.agenda` en `core/note.ts`), así que usa el mismo editor, etiquetas, color y sincronización, y aparece en Notas con la fecha. Solo se crea al escribir algo, y las actividades se fusionan una a una entre dispositivos (`noteMerge.ts`). Las rutinas son notas ocultas con `agenda.routine`; cada día muestra las que le tocan y se guardan en él al cambiarlas. La lógica de fechas, rutinas y estados es pura y vive en `core/agenda.ts`. Al pulsar un día se abre su hoja; en móvil, el + de la barra inferior añade a la agenda sin salir del mes.
 
 Rendimiento de la agenda: el índice de días se actualiza solo con las notas que cambian (`useAgenda.ts`), escribir en una hoja no vuelve a renderizar la vista, el papel, las anillas y las líneas están en capas propias que no se repintan al escribir, y el paso de páginas solo anima `transform` y `opacity` sin medir el layout. `npm run perf` incluye escenarios de agenda. No hizo falta migrar la base de datos: `agenda` es un campo opcional más de la nota.

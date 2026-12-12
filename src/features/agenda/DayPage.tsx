@@ -6,6 +6,7 @@ import { CookieCat } from '@/ui/brand/CookieCat';
 import { AddActivity } from './AddActivity';
 import { ActivityRow } from './ActivityRow';
 import { DayBody } from './DayBody';
+import { Flourish, Laurel } from './MonthPage';
 import { carryOver, moveActivity } from './agendaActions';
 import { readDrop, hasDrop } from './drag';
 import { dayNumber, longDate, weekdayName } from './format';
@@ -61,12 +62,14 @@ export const DayPage = memo(function DayPage({ day, meta: given, routines, onPre
         }
       }}
     >
+      <Laurel className={styles.laurel} />
       <header className={styles.head}>
         <Chevron dir="prev" onClick={onPrev} />
         <div className={styles.title}>
           <h2 className={styles.day}>
             {weekdayName(day)} <span className={styles.num}>{dayNumber(day)}</span>
           </h2>
+          <Flourish className={styles.flourish} />
           <p className={styles.date}>
             {longDate(day).split(' ').slice(2).join(' ')}
             {today && <span className={styles.today}>{t.agenda.today}</span>}
