@@ -18,6 +18,8 @@ export interface Toast {
   id: number;
   message: string;
   action?: { label: string; run: () => void };
+  /** How long it stays up (default: a few seconds). */
+  ms?: number;
 }
 
 export type Dialog = 'settings' | 'labels' | null;
@@ -47,7 +49,7 @@ interface UiActions {
   /** The editor began closing; it stays mounted until its exit finishes and closeEditor() runs. */
   editorLeaving(noteId: string): void;
   closeEditor(): void;
-  toast(message: string, action?: Toast['action']): void;
+  toast(message: string, action?: Toast['action'], ms?: number): void;
   dismissToast(id: number): void;
 }
 
@@ -69,7 +71,7 @@ export const useUi = create<UiState & UiActions>()((set) => ({
   editorLeaving: (noteId) =>
     set((s) => (s.editor?.noteId === noteId && !s.editor.leaving ? { editor: { ...s.editor, leaving: true } } : s)),
   closeEditor: () => set({ editor: null }),
-  toast: (message, action) => set((s) => ({ toasts: [...s.toasts.slice(-2), { id: ++toastSeq, message, action }] })),
+  toast: (message, action, ms) => set((s) => ({ toasts: [...s.toasts.slice(-2), { id: ++toastSeq, message, action, ms }] })),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
 

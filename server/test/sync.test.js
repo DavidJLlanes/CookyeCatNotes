@@ -128,8 +128,12 @@ test('with an app password, giving an old space its write token takes the passwo
   const url = `http://127.0.0.1:${server.address().port}/notas-api/sync/${space}`;
   const push = (body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const token = '3'.repeat(64);
-  // A stranger's token without the password is not taken…
-  assert.equal((await push({ items: [], token })).status, 200);
+  // Without the password a stranger can neither write to the old space…
+  const forged = { key: 'n:one', rev: 2, deleted: false, blob: 'WFla' };
+  assert.equal((await push({ items: [forged] })).status, 401);
+  assert.equal((await push({ items: [forged], token })).status, 401);
+  assert.equal((await sync.pull(space, 0)).items[0].blob, 'QUJD');
+  // …nor give it a token.
   assert.equal(await sync.checkWrite(space, token), 'missing');
   assert.equal((await push({ items: [], token, authKey: 'b'.repeat(64) })).status, 401);
   assert.equal(await sync.checkWrite(space, token), 'missing');

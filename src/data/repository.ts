@@ -314,6 +314,7 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
         this.db.outbox.bulkGet(keys),
       ]);
       const conflicts: Note[] = [];
+      const relabeled: SyncKey[] = [];
       for (const [i, c] of changes.entries()) {
         const id = c.key.slice(2);
         const knownRev = known[i]?.rev ?? 0;
@@ -357,7 +358,27 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
         }
 
         const table = this.table(c.key);
-        if (c.data) await (table as typeof this.db.notes).put(c.data as Note);
+        if (c.data && c.key.startsWith('l:')) {
+          // Label names are unique here: two devices that created the same
+          // label offline must not jam sync for good (a ConstraintError would
+          // abort every pull). The remote id wins; local notes follow it.
+          const label = { ...(c.data as Label), id };
+          const twin = await this.db.labels.where('name').equals(label.name).first();
+          if (twin && twin.id !== id) {
+            const touched: SyncKey[] = [];
+            await this.db.notes
+              .where('labels')
+              .equals(twin.id)
+              .modify((n) => {
+                n.labels = [...new Set(n.labels.map((l) => (l === twin.id ? id : l)))];
+                n.updatedAt = Math.max(Date.now(), n.updatedAt + 1);
+                touched.push(`n:${n.id}`);
+              });
+            await this.db.labels.delete(twin.id);
+            relabeled.push(`l:${twin.id}`, ...touched);
+          }
+          await this.db.labels.put(label);
+        } else if (c.data) await (table as typeof this.db.notes).put({ ...(c.data as Note), id });
         else {
           if (isNote) {
             const local = await this.db.notes.get(id);
@@ -373,6 +394,7 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
         await this.db.notes.bulkPut(conflicts);
         await this.track(conflicts.map((n) => `n:${n.id}` as const));
       }
+      await this.track(relabeled);
       await this.db.graveyard.where('deletedAt').below(Date.now() - GRAVEYARD_MS).delete();
     });
   }

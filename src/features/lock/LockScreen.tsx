@@ -161,11 +161,16 @@ export function LockScreen() {
       }
       await unlock(pw);
       setTries(0);
-      const weak = pw.length < MIN_LENGTH;
-      succeed(() => {
-        useLock.getState().go('open');
-        if (weak) useUi.getState().toast(t.lock.weak);
-      });
+      // A password from before the 12-character minimum must be changed now
+      // (only while the server answers, so the new one reaches every device).
+      if (pw.length < MIN_LENGTH && isServerConfigured() !== null) {
+        await verifyCurrent(pw).catch(() => {});
+        if (isChanging()) {
+          useUi.getState().toast(t.lock.weak, undefined, 10_000);
+          return useLock.getState().go('setup');
+        }
+      }
+      succeed(() => useLock.getState().go('open'));
     } catch (err) {
       if (err instanceof AuthFailure) explain(err.reason);
       else {

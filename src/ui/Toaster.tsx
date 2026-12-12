@@ -10,9 +10,9 @@ const TOAST_MS = 5200;
 function ToastItem({ toast }: { toast: Toast }) {
   const dismiss = useUi((s) => s.dismissToast);
   useEffect(() => {
-    const t = setTimeout(() => dismiss(toast.id), TOAST_MS);
+    const t = setTimeout(() => dismiss(toast.id), toast.ms ?? TOAST_MS);
     return () => clearTimeout(t);
-  }, [toast.id, dismiss]);
+  }, [toast.id, toast.ms, dismiss]);
 
   return (
     <motion.div

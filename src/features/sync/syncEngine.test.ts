@@ -191,4 +191,22 @@ describe('sync engine', () => {
     expect(adapter.outbox).toEqual([]);
     expect(m.store.useSync.getState().status).toBe('synced');
   });
+
+  it('a #sync= link never switches spaces or uploads by itself: it only offers to join', async () => {
+    const srv = fakeServer();
+    m.store.useSync.getState().enable(CODE_A);
+    m.store.useSync.getState().fullUploadDone(CODE_A);
+    window.location.hash = `#sync=${CODE_B}`;
+    const adapter = fakeAdapter();
+    stop = m.engine.startSyncEngine(adapter);
+    await flush(200);
+    const other = (await deriveSpace(CODE_B)).spaceId;
+    expect(m.store.useSync.getState().code).toBe(CODE_A);
+    expect(srv.pushed.some((p) => p.space === other)).toBe(false);
+    expect(adapter.marked).toBe(0);
+    expect(window.location.hash).toBe('');
+    const { useUi } = await import('@/features/shell/uiStore');
+    expect(useUi.getState().toasts.at(-1)?.action).toBeTruthy();
+  });
 });
+

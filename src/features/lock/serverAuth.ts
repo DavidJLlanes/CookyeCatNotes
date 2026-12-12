@@ -155,9 +155,9 @@ export async function probe(patient = false): Promise<Status | null> {
 }
 
 export const api = {
-  /** `space` (from the sync code) proves this browser is David's if the server lost its password. */
-  setup: (salt: string, keys: Keys, vault: string | null, space?: string) =>
-    post('/auth/setup', { salt, authKey: keys.authKey, vault, space }),
+  /** `proof` (space id and write token, from the sync code) shows this browser is David's if the server lost its password. */
+  setup: (salt: string, keys: Keys, vault: string | null, proof?: { space: string; token: string }) =>
+    post('/auth/setup', { salt, authKey: keys.authKey, vault, space: proof?.space, token: proof?.token }),
   login: (keys: Keys) => post<{ vault: string | null }>('/auth/login', { authKey: keys.authKey }),
   change: (keys: Keys, salt: string, next: Keys, vault: string | null) =>
     post('/auth/change', { authKey: keys.authKey, salt, newAuthKey: next.authKey, vault }),

@@ -152,7 +152,7 @@ export function createApp({ config, store, sync, auth, backups, publicKey, send,
           store.prune(now());
           if (store.devices.size >= MAX_DEVICES) return json(res, 507, { error: 'too many devices' });
         }
-        const reminders = sanitizeReminders(body.reminders);
+        const reminders = sanitizeReminders(body.reminders, now());
         await store.upsert(sub, reminders, now());
         const next = reminders.reduce((m, r) => (r.at > now() && (m === null || r.at < m) ? r.at : m), null);
         return json(res, 200, { ok: true, count: reminders.length, next });
@@ -178,6 +178,12 @@ export function createApp({ config, store, sync, auth, backups, publicKey, send,
         const body = JSON.parse(await readBody(req)) ?? {};
         const sub = parseSubscription(body.subscription, pushHosts);
         if (!sub) return json(res, 400, { error: 'invalid subscription' });
+        // A device the server doesn't know takes the app password, so strangers
+        // can't use this server (and its push identity) to send notifications.
+        if (auth?.configured && !store.devices.has(sub.endpoint)) {
+          if (typeof body.authKey !== 'string') return json(res, 401, { error: 'password required' });
+          await auth.verify(body.authKey, ip);
+        }
         if (now() - (lastTest.get(sub.endpoint) ?? 0) < 3000) return json(res, 429, { error: 'too many tests' });
         for (const [k, t] of lastTest) if (now() - t >= 3000) lastTest.delete(k);
         lastTest.set(sub.endpoint, now());
@@ -209,7 +215,7 @@ export function createApp({ config, store, sync, auth, backups, publicKey, send,
         const body = JSON.parse(await readBody(req)) ?? {};
         const action = authMatch[1];
         if (action !== 'login') await backups?.maybe();
-        if (action === 'setup') await auth.setup(body);
+        if (action === 'setup') await auth.setup(body, sync ? (space, token) => sync.checkWrite(space, token) : undefined);
         else if (action === 'login') return json(res, 200, await auth.login(body, ip));
         else if (action === 'change') await auth.change(body, ip);
         else if (action === 'vault') await auth.setVault(body, ip);
@@ -255,17 +261,19 @@ export function createApp({ config, store, sync, auth, backups, publicKey, send,
           if (await sync.has(space)) {
             // Writing to an existing space takes its write token (derived from
             // the sync code) once the space has one: knowing the id, which
-            // shows up in URLs and logs, is no longer enough to change or
-            // delete notes. A space from before 1.21 gets its token from the
-            // first push that brings one, and the app password when there is one.
+            // shows up in URLs and logs, is not enough to change or delete
+            // notes. A space from before 1.21 has no token yet: while the app
+            // password exists, only a write that brings it may touch the space
+            // (and that write gives the space its token); without a password
+            // the first token to arrive is kept (the app sends it at start).
             const check = await sync.checkWrite(space, body?.token);
             if (check === 'denied') return json(res, 403, { error: 'write token required' });
-            if (check === 'missing' && typeof body?.token === 'string') {
-              if (!auth?.configured) out.claim = body.token;
-              else if (typeof body.authKey === 'string') {
+            if (check === 'missing') {
+              if (auth?.configured) {
+                if (typeof body?.authKey !== 'string') return json(res, 401, { error: 'password required' });
                 await auth.verify(body.authKey, ip);
-                out.claim = body.token;
               }
+              if (typeof body?.token === 'string') out.claim = body.token;
             }
           } else if (body?.items?.length) {
             if (auth?.configured) {

@@ -2,6 +2,7 @@ import type { AssetPart } from '@/core/media';
 import type { Label, Note } from '@/core/note';
 import type { BackupFile, SyncAdapter, SyncChange } from '@/data';
 import type { SyncKey } from '@/data/db';
+import { isServerConfigured } from '@/features/lock/authFlow';
 import { sessionKeys } from '@/features/lock/serverAuth';
 import { useUi } from '@/features/shell/uiStore';
 import { t } from '@/i18n';
@@ -47,6 +48,8 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
   let inflight: AbortController | null = null;
   /** Records the server refused as too far in the future during this run. */
   let invalid = 0;
+  /** Spaces this engine already offered its write token to. */
+  const claimed = new Set<string>();
 
   const url = (spaceId: string, q = ''): string => `${API}/sync/${spaceId}${q}`;
 
@@ -170,6 +173,25 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
     }
   }
 
+  /**
+   * A space from before 1.21 gets its write token from the first push that
+   * brings one. Offer it right away, even with nothing to upload, so a
+   * stranger who learnt the space id can't be first. With an app password the
+   * server only takes it together with the password.
+   */
+  async function claim(s: SyncSpace, signal: AbortSignal): Promise<void> {
+    if (claimed.has(s.spaceId)) return;
+    const authKey = (await sessionKeys())?.authKey;
+    if (!authKey && isServerConfigured() !== false) return;
+    const res = await fetch(url(s.spaceId), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: [], authKey, token: s.writeToken }),
+      signal,
+    }).catch(() => null);
+    if (res?.ok) claimed.add(s.spaceId);
+  }
+
   async function run(): Promise<void> {
     const { code } = useSync.getState();
     if (!code) return;
@@ -189,6 +211,8 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
         spaceCode = code;
       }
       const s = space;
+      guard(code);
+      await claim(s, ctrl.signal);
       guard(code);
       // Storage wiped under us (browser cleared site data, Safari evicted
       // IndexedDB) but the cursor survived: start over, or the notes already
@@ -339,14 +363,37 @@ export function syncLink(code: string): string {
   return `${window.location.origin}${import.meta.env.BASE_URL}#sync=${code}`;
 }
 
-/** Opening a sync link turns sync on with that code. */
+/**
+ * Opening a sync link never switches spaces by itself: whoever sent the link
+ * would get every note this device uploads. It only offers to join, and the
+ * join happens once the app is unlocked and the person accepts. With a server
+ * password the sync code comes from the vault, so a link is not used at all.
+ */
 function consumeSyncLink(): void {
   const m = /[#&]sync=([A-Za-z0-9-]+)/.exec(window.location.hash);
   if (!m?.[1]) return;
   history.replaceState(null, '', window.location.pathname + window.location.search);
   const code = normalizeSyncCode(m[1]);
-  if (code && useSync.getState().code !== code) {
-    useSync.getState().enable(code);
-    useUi.getState().toast(t.sync.joined);
-  }
+  if (!code || useSync.getState().code === code) return;
+  const ui = useUi.getState();
+  ui.toast(
+    t.sync.linkAsk,
+    {
+      label: t.sync.linkJoin,
+      run: () => void joinFromLink(code),
+    },
+    20_000,
+  );
+}
+
+async function joinFromLink(code: string): Promise<void> {
+  const ui = useUi.getState();
+  const [{ useLock }, { isServerConfigured }] = await Promise.all([
+    import('@/features/lock/lockStore'),
+    import('@/features/lock/authFlow'),
+  ]);
+  if (useLock.getState().mode !== 'open') return ui.toast(t.sync.linkLocked);
+  if (isServerConfigured() !== false) return ui.toast(t.sync.linkRefused);
+  if (useSync.getState().code !== code) useSync.getState().enable(code);
+  ui.toast(t.sync.joined);
 }

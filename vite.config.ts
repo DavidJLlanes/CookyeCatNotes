@@ -2,7 +2,39 @@ import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import type { Plugin } from 'vite';
 import pkg from './package.json' with { type: 'json' };
+
+/**
+ * Ships the ONNX runtime used by voice transcription with the app (dist/ort/),
+ * so the transcription worker never loads code from a CDN. The .mjs glue is
+ * served as .js: some nginx versions don't know the .mjs type and a module
+ * served as octet-stream is refused.
+ */
+function ortAssets(): Plugin {
+  const dist = dirname(createRequire(import.meta.url).resolve('@huggingface/transformers'));
+  const files = [
+    ['ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.js'],
+    ['ort-wasm-simd-threaded.jsep.wasm', 'ort-wasm-simd-threaded.jsep.wasm'],
+  ] as const;
+  return {
+    name: 'ort-assets',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const hit = files.find(([, out]) => req.url?.endsWith(`/ort/${out}`));
+        if (!hit) return next();
+        res.setHeader('Content-Type', hit[1].endsWith('.wasm') ? 'application/wasm' : 'text/javascript');
+        res.end(readFileSync(join(dist, hit[0])));
+      });
+    },
+    generateBundle() {
+      for (const [src, out] of files) this.emitFile({ type: 'asset', fileName: `ort/${out}`, source: readFileSync(join(dist, src)) });
+    },
+  };
+}
 
 /**
  * The app is served from the /notas/ sub-path — every asset, the service
@@ -19,6 +51,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    ortAssets(),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
