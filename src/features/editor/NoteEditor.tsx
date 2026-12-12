@@ -366,6 +366,28 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     return () => dom.removeEventListener('change', onChange);
   }, [editor]);
 
+  // Format tools show while the text has the cursor, like a pen picked up;
+  // reading a note keeps one calm row of actions.
+  const [writing, setWriting] = useState(false);
+  useEffect(() => {
+    if (!editor) return;
+    const on = (): void => setWriting(true);
+    const off = (): void => setWriting(false);
+    setWriting(editor.isFocused);
+    editor.on('focus', on);
+    editor.on('blur', off);
+    return () => {
+      editor.off('focus', on);
+      editor.off('blur', off);
+    };
+  }, [editor]);
+
+  // No title yet but the text starts with a line: that line is what the card
+  // shows as the title, so the editor sets it the same way and the empty
+  // "Título" field steps aside (it comes back on focus, e.g. with Tab).
+  const firstBlock = note?.doc.content?.[0];
+  const lead = !!note && !note.title.trim() && firstBlock?.type === 'paragraph' && (firstBlock.content?.length ?? 0) > 0;
+
   // Autosize the title.
   useLayoutEffect(() => {
     const el = titleRef.current;
@@ -527,14 +549,14 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
             )}
           </header>
 
-          <div className={styles.scroll}>
+          <div className={styles.scroll} data-lead={lead || undefined}>
             <textarea
               ref={titleRef}
               className={styles.title}
               rows={1}
               // Always the plain hint: echoing the body here made editing the
               // text look like it was rewriting the title.
-              placeholder={t.note.titlePlaceholder}
+              placeholder={lead ? '' : t.note.titlePlaceholder}
               aria-label={t.note.titlePlaceholder}
               value={note.title}
               readOnly={trashed}
@@ -602,8 +624,10 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           <div className={styles.dock}>
             <div className={styles.bars}>
               {!trashed && (
-                <div className={styles.quickWrap} data-writing-tools>
-                  <WritingBar editor={editor} />
+                <div className={styles.quickWrap} data-writing-tools data-open={writing || undefined} inert={!writing}>
+                  <div className={styles.quickInner}>
+                    <WritingBar editor={editor} />
+                  </div>
                 </div>
               )}
               <div className={styles.toolbar}>

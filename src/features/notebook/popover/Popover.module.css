@@ -1,7 +1,7 @@
 /* The planner's paper, with its printed frame: every picker in the agenda sits on it. */
 .card {
-  --ink: #3b2a1a;
-  --sepia: #7a5a2e;
+  --ink: var(--paper-ink);
+  --sepia: var(--paper-sepia);
   --rule: rgba(110, 75, 30, 0.22);
   position: fixed;
   z-index: calc(var(--z-sheet) + 5);
@@ -10,8 +10,9 @@
   color: var(--ink);
   background:
     radial-gradient(140% 110% at 50% 40%, transparent 60%, rgba(130, 85, 30, 0.16) 100%),
+    linear-gradient(var(--paper-night), var(--paper-night)),
     url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
-    #efe4c9;
+    var(--paper-solid);
   box-shadow:
     inset 0 0 0 0.5px rgba(110, 75, 30, 0.4),
     inset 0 1px 0 rgba(255, 252, 240, 0.8),

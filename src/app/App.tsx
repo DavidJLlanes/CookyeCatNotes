@@ -1,22 +1,18 @@
 import { AnimatePresence, MotionConfig } from 'motion/react';
-import { NoteEditorHost } from '@/features/editor/NoteEditor';
+import { lazy, Suspense } from 'react';
 import { LockScreen } from '@/features/lock/LockScreen';
 import { useLock } from '@/features/lock/lockStore';
-import { LabelsEditor } from '@/features/labels/LabelsEditor';
-import { Onboarding } from '@/features/onboarding/Onboarding';
-import { SectionView } from './SectionView';
-import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { useSettings } from '@/features/settings/settingsStore';
 import { Ambient } from '@/features/shell/Ambient';
-import { Sidebar } from '@/features/shell/Sidebar';
-import { Stage } from '@/features/shell/Stage';
 import { Splash } from '@/features/shell/Splash';
-import { TabBar } from '@/features/shell/TabBar';
-import { TopBar } from '@/features/shell/TopBar';
 import { useApplyTheme } from '@/features/theme/theme';
 import { Toaster } from '@/ui/Toaster';
 import { useAppLifecycle } from './useAppLifecycle';
-import styles from './App.module.css';
+
+// Requested right away (not on unlock): it downloads while the lock screen is up.
+const loadOpenApp = () => import('./OpenApp');
+const openAppReady = loadOpenApp();
+const OpenApp = lazy(() => openAppReady.catch(loadOpenApp));
 
 export function App() {
   useApplyTheme();
@@ -29,22 +25,9 @@ export function App() {
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
       <Ambient />
       {open && (
-        <>
-          <Stage>
-            <TopBar />
-            <div className={styles.body}>
-              <Sidebar />
-              <main className={styles.main}>
-                <SectionView />
-              </main>
-            </div>
-          </Stage>
-          <TabBar />
-          <NoteEditorHost />
-          <SettingsDialog />
-          <LabelsEditor />
-          <Onboarding />
-        </>
+        <Suspense fallback={null}>
+          <OpenApp />
+        </Suspense>
       )}
       <AnimatePresence>{!open && <LockScreen key="lock" />}</AnimatePresence>
       <Toaster />

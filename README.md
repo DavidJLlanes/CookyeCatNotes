@@ -42,8 +42,9 @@ En móvil, el día de la agenda (modo oscuro) y los productos de la compra:
 
 ## Novedades
 
-Versión actual: **1.20.0**. El historial completo está en las [releases](https://github.com/DavidJLlanes/cookyecatnotes/releases).
+Versión actual: **1.23.0**. El historial completo está en las [releases](https://github.com/DavidJLlanes/cookyecatnotes/releases).
 
+- **1.23**: acabado premium: barra superior según la sección, Agenda y Compra en la barra del móvil, la primera línea hace de título en el editor, formato solo al escribir, arranque más ligero, cuaderno a la luz de una lámpara en modo oscuro, iconos en tonos de pastelería y la agenda pasa a la compra sin cerrar el cuaderno.
 - **1.20**: el cuaderno como hogar de la app: separadores de sección, pasar página, apertura de la tapa, luz de escritorio y grabados en las hojas vacías.
 - **1.19**: lista de la compra con pendiente y productos, y sincronización.
 - **1.18**: acabado premium: el día crece desde su casilla, tachado a tinta y sonidos de papel.

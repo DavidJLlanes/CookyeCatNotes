@@ -18,11 +18,12 @@ import { ADD_FIELD, useShoppingView } from '@/features/shopping/viewStore';
 import { flushSync } from 'react-dom';
 import styles from './TabBar.module.css';
 
+/** The four places used every day. Archive and trash live in the menu. */
 const TABS: { section: Section; icon: GlyphName; label: string }[] = [
   { section: { kind: 'notes' }, icon: 'note', label: t.nav.notes },
+  { section: { kind: 'agenda' }, icon: 'calendar', label: t.nav.agenda },
+  { section: { kind: 'shopping' }, icon: 'basket', label: t.nav.shopping },
   { section: { kind: 'reminders' }, icon: 'bell', label: t.nav.reminders },
-  { section: { kind: 'archive' }, icon: 'archive', label: t.nav.archive },
-  { section: { kind: 'trash' }, icon: 'trash', label: t.nav.trash },
 ];
 
 function Tab({ section, icon, label }: (typeof TABS)[number]) {

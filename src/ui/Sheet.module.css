@@ -132,13 +132,13 @@
 }
 
 /*
- * Printed on aged paper: the ink colours are fixed whatever the theme, and a
+ * Printed on aged paper (in lamplight at night: see --paper-* in tokens.css), and a
  * fine rule frames the sheet like the planner's pages.
  */
 .panel[data-paper] {
-  --text: #3b2a1a;
-  --text-2: #6b5640;
-  --text-3: #705a3c;
+  --text: var(--paper-ink);
+  --text-2: var(--paper-ink-2);
+  --text-3: var(--paper-ink-3);
   --line: rgba(110, 75, 30, 0.18);
   --line-strong: rgba(110, 75, 30, 0.3);
   --surface: rgba(255, 251, 240, 0.78);
@@ -150,8 +150,9 @@
   color: var(--text);
   background:
     radial-gradient(140% 110% at 50% 40%, transparent 60%, rgba(130, 85, 30, 0.16) 100%),
+    linear-gradient(var(--paper-night), var(--paper-night)),
     url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
-    #efe4c9;
+    var(--paper-solid);
 }
 
 .panel[data-paper]::before {

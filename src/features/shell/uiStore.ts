@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { create } from 'zustand';
 import type { Section } from '@/features/notes/selectors';
 
@@ -26,6 +27,8 @@ export type Dialog = 'settings' | 'labels' | null;
 
 interface UiState {
   section: Section;
+  /** The section before this one: turning between the planner's dividers keeps the binder still. */
+  previous: Section['kind'] | null;
   query: string;
   drawerOpen: boolean;
   dialog: Dialog;
@@ -55,15 +58,52 @@ interface UiActions {
 
 let toastSeq = 0;
 
-export const useUi = create<UiState & UiActions>()((set) => ({
+/** Agenda and shopping are both pages of the ring binder. */
+export function inNotebook(kind: Section['kind'] | null): boolean {
+  return kind === 'agenda' || kind === 'shopping';
+}
+
+type Vt = { finished: Promise<void> };
+type VtDocument = Document & { startViewTransition?: (update: () => void) => Vt };
+
+/**
+ * Agenda ⇄ shopping: the binder stays on the desk and only the page changes
+ * (a View Transition morphs the one binder into the other). Everything else,
+ * no View Transitions support, or reduced motion: the plain switch.
+ */
+function turnPage(from: Section['kind'], to: Section['kind'], apply: () => void): void {
+  const doc = typeof document === 'undefined' ? null : (document as VtDocument);
+  if (!doc?.startViewTransition || from === to || !inNotebook(from) || !inNotebook(to)) {
+    apply();
+    return;
+  }
+  const root = doc.documentElement;
+  if (root.dataset.motion === 'reduced' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    apply();
+    return;
+  }
+  root.dataset.vt = 'page';
+  try {
+    void doc.startViewTransition(() => flushSync(apply)).finished.finally(() => delete root.dataset.vt);
+  } catch {
+    delete root.dataset.vt;
+    apply();
+  }
+}
+
+export const useUi = create<UiState & UiActions>()((set, get) => ({
   section: { kind: 'notes' },
+  previous: null,
   query: '',
   drawerOpen: false,
   dialog: null,
   editor: null,
   toasts: [],
 
-  setSection: (section) => set({ section, drawerOpen: false }),
+  setSection: (section) => {
+    const from = get().section.kind;
+    turnPage(from, section.kind, () => set({ section, previous: from, drawerOpen: false }));
+  },
   setQuery: (query) => set({ query }),
   setDrawer: (drawerOpen) => set({ drawerOpen }),
   openDialog: (dialog) => set({ dialog, drawerOpen: false }),

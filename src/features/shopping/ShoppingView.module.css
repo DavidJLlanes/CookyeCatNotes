@@ -2,7 +2,7 @@
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 28px 24px 0;
+  padding: 28px 24px 24px;
 }
 
 /*
@@ -12,7 +12,9 @@
 .spread {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  height: clamp(440px, calc(100dvh - var(--topbar-h) - var(--safe-top) - 96px), 780px);
+  /* 156px: the view's top padding, the index tabs standing above the page,
+     the cover around it and the desk shadow below, so the whole binder fits. */
+  height: clamp(440px, calc(100dvh - var(--topbar-h) - var(--safe-top) - 156px), 780px);
   animation: sheet-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 

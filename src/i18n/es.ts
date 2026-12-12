@@ -17,6 +17,8 @@ export const es = {
     editLabels: 'Editar etiquetas',
     settings: 'Ajustes',
     menu: 'Menú',
+    foldMenu: 'Plegar menú',
+    unfoldMenu: 'Desplegar menú',
   },
   shopping: {
     title: 'Lista de la compra',
@@ -351,17 +353,26 @@ export const es = {
     next: 'Siguiente',
     start: 'Empezar',
     skip: 'Saltar',
-    steps: [
-      {
+    steps: {
+      swipe: {
         title: 'Desliza para ordenar',
         text: 'Desliza una nota a la derecha para archivarla, a la izquierda para borrarla.',
       },
-      {
+      hold: {
         title: 'Mantén y arrastra',
         text: 'Mantén pulsada para seleccionar. Sin levantar el dedo, muévelo para arrastrar. Una nota sobre otra crea una pila.',
       },
-      { title: 'Pellizca el tablero', text: 'Junta o separa dos dedos para alternar entre una, dos y tres columnas.' },
-    ],
+      pinch: { title: 'Pellizca el tablero', text: 'Junta o separa dos dedos para alternar entre una, dos y tres columnas.' },
+      drag: {
+        title: 'Arrastra para ordenar',
+        text: 'Arrastra una nota con el ratón para moverla. Suéltala sobre otra y se forma una pila.',
+      },
+      keys: { title: 'A golpe de tecla', text: 'Pulsa C o N para una nota nueva, / para buscar y Esc para cerrar.' },
+      notebook: {
+        title: 'Tu cuaderno',
+        text: 'La agenda y la lista de la compra viven en un cuaderno de anillas. Pasa de una a otra con sus separadores.',
+      },
+    },
   },
   lock: {
     welcome: 'Tus notas te esperan',
