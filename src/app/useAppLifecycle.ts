@@ -11,19 +11,27 @@ import { armAudioUnlock, setPlayInSilentMode } from '@/features/sound/soundEngin
 
 const SNOOZE_MS = 10 * 60 * 1000;
 
-/** Handles links like ?note=<id>, ?note=<id>&action=snooze|done and ?new=1|list. */
+/** Handles links like ?note=<id>, ?note=<id>&action=snooze|done, ?new=1|list and ?section=agenda|shopping. */
 function handleDeepLink(params: URLSearchParams): void {
   const noteId = params.get('note');
   const action = params.get('action');
   const create = params.get('new');
-  if (create === '1' || create === 'list') {
+  const section = params.get('section');
+  if (section === 'agenda' || section === 'shopping') {
+    useUi.getState().setSection({ kind: section });
+  } else if (create === '1' || create === 'list') {
     createAndOpen(null, { checklist: create === 'list' });
   } else if (noteId) {
     const note = useNotes.getState().notes[noteId];
     if (!note) return;
     if (action === 'snooze') {
       useNotes.getState().update(noteId, {
-        reminder: { at: Date.now() + SNOOZE_MS, repeat: note.reminder?.repeat ?? 'none', firedAt: null },
+        reminder: {
+          at: Date.now() + SNOOZE_MS,
+          repeat: note.reminder?.repeat ?? 'none',
+          ...(note.reminder?.every ? { every: note.reminder.every } : {}),
+          firedAt: null,
+        },
       });
     } else if (action !== 'done') {
       useUi.getState().openEditor(noteId, null);

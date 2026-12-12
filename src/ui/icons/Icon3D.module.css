@@ -76,12 +76,18 @@
   --side: color-mix(in oklab, var(--c3) 85%, #000);
 }
 
+/*
+ * One bakery palette: every tone is a warm, glazed cousin of the cookie
+ * (honey, plum, matcha, cinnamon, blueberry, cocoa, pistachio, strawberry),
+ * so the menu and the settings read as one family next to the leather notebook.
+ * The tone names stay as the API.
+ */
 .tile[data-tone='amber'] { --c1: #ffd27d; --c2: #f7993a; --c3: #db6420; --glow: rgba(240, 120, 47, 0.5); }
-.tile[data-tone='gold'] { --c1: #ffe680; --c2: #fbc531; --c3: #e09b0b; --glow: rgba(240, 180, 20, 0.5); }
-.tile[data-tone='violet'] { --c1: #dcc8f2; --c2: #a98bd8; --c3: #7b5fb1; --glow: rgba(120, 90, 180, 0.35); }
-.tile[data-tone='teal'] { --c1: #bfe7d8; --c2: #62b29a; --c3: #3f846f; --glow: rgba(70, 150, 120, 0.35); }
-.tile[data-tone='rose'] { --c1: #f8bdb0; --c2: #e27a66; --c3: #b9503f; --glow: rgba(220, 110, 90, 0.4); }
-.tile[data-tone='blue'] { --c1: #c2d9ef; --c2: #729fcb; --c3: #4d75a1; --glow: rgba(80, 120, 170, 0.35); }
-.tile[data-tone='slate'] { --c1: #ddd5cc; --c2: #a1958b; --c3: #72675e; --glow: rgba(110, 95, 85, 0.35); }
-.tile[data-tone='green'] { --c1: #d5e8ad; --c2: #93b65e; --c3: #66893c; --glow: rgba(110, 150, 60, 0.35); }
-.tile[data-tone='pink'] { --c1: #f6c6d9; --c2: #db83a7; --c3: #b25a7f; --glow: rgba(200, 100, 140, 0.35); }
+.tile[data-tone='gold'] { --c1: #ffe3a0; --c2: #f0bf58; --c3: #c98d22; --glow: rgba(210, 150, 40, 0.45); }
+.tile[data-tone='violet'] { --c1: #ecccd3; --c2: #bf8795; --c3: #8c5464; --glow: rgba(140, 80, 95, 0.35); }
+.tile[data-tone='teal'] { --c1: #e1e6c6; --c2: #a8b37e; --c3: #727f4c; --glow: rgba(115, 125, 70, 0.35); }
+.tile[data-tone='rose'] { --c1: #f7c6aa; --c2: #db845c; --c3: #a9532f; --glow: rgba(190, 100, 60, 0.4); }
+.tile[data-tone='blue'] { --c1: #d6d6e2; --c2: #9696b2; --c3: #646582; --glow: rgba(95, 95, 130, 0.33); }
+.tile[data-tone='slate'] { --c1: #ead8c6; --c2: #b39377; --c3: #7c5c43; --glow: rgba(120, 85, 55, 0.35); }
+.tile[data-tone='green'] { --c1: #e6e9b8; --c2: #b7bd6f; --c3: #828b3f; --glow: rgba(130, 140, 60, 0.35); }
+.tile[data-tone='pink'] { --c1: #f7d0d0; --c2: #dc9195; --c3: #ab5f66; --glow: rgba(175, 95, 100, 0.35); }

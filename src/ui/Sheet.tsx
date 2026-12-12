@@ -64,7 +64,7 @@ export function Sheet({ open, onClose, title, children, tint, width = 420, paper
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className={styles.root} data-mobile={mobile || undefined}>
+        <div className={styles.root} data-mobile={mobile || undefined} data-sheet>
           <motion.div
             className={styles.scrim}
             initial={{ opacity: 0 }}

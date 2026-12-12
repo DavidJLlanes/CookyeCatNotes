@@ -8,6 +8,13 @@ export function fmt(template: string, values: Record<string, string | number>): 
   return template.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ''));
 }
 
+/** "Cada día", "Cada 3 semanas", "Cada 2 años"; '' when it doesn't repeat. */
+export function describeRepeat(repeat: keyof typeof es.reminder.repeatRules, every = 1): string {
+  if (repeat === 'none') return '';
+  const n = Number.isInteger(every) && every > 1 ? every : 1;
+  return n === 1 ? es.reminder.repeatRules[repeat] : `${es.reminder.every} ${n} ${es.reminder.unitMany[repeat]}`;
+}
+
 const timeFmt = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
 const dayFmt = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' });
 const fullFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });

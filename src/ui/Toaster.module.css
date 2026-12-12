@@ -14,6 +14,13 @@
 
 @media (max-width: 720px) {
   .region { bottom: calc(var(--safe-bottom) + 104px); }
+
+  /* A bottom sheet is up: the toast drops in from the top instead of covering its text. */
+  :global(body:has([data-sheet][data-mobile])) .region {
+    top: calc(var(--safe-top) + 12px);
+    bottom: auto;
+    flex-direction: column;
+  }
 }
 
 .toast {

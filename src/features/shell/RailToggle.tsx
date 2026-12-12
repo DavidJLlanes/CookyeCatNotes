@@ -47,7 +47,7 @@ export function RailToggle() {
       data-variant="ghost"
       aria-label={t.nav.menu}
       aria-expanded={!collapsed}
-      title={t.nav.menu}
+      title={collapsed ? t.nav.unfoldMenu : t.nav.foldMenu}
       whileTap={{ scale: 0.9 }}
       transition={spring.snappy}
       onClick={(e) => {

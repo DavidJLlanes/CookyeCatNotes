@@ -28,11 +28,12 @@
   gap: 2px;
   padding: 0;
   border: 0;
-  color: #3b2a1a;
+  color: var(--paper-ink);
   pointer-events: auto;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   background:
+    linear-gradient(var(--paper-night), var(--paper-night)),
     url('@/ui/textures/paper.webp') 40px 0 / 384px 384px,
     #e9dcbd;
   box-shadow:
@@ -65,15 +66,16 @@
 .tab[data-active] {
   filter: none;
   background:
+    linear-gradient(var(--paper-night), var(--paper-night)),
     url('@/ui/textures/paper.webp') 40px 0 / 384px 384px,
-    #efe4c9;
+    var(--paper-solid);
 }
 
 .tabs[data-side='right'] .tab[data-active] {
   transform: translateX(0);
   box-shadow:
     inset 0 0 0 0.6px rgba(110, 75, 30, 0.42),
-    inset 22px 0 0 #efe4c9,
+    inset 22px 0 0 var(--paper-solid),
     3px 4px 8px -2px rgba(20, 8, 2, 0.5);
 }
 
@@ -81,7 +83,7 @@
   transform: translateY(0);
   box-shadow:
     inset 0 0 0 0.6px rgba(110, 75, 30, 0.42),
-    inset 0 -12px 0 #efe4c9,
+    inset 0 -12px 0 var(--paper-solid),
     2px -2px 8px -3px rgba(20, 8, 2, 0.4);
 }
 
@@ -130,7 +132,7 @@
   font-style: italic;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: #7a5a2e;
+  color: var(--paper-sepia);
   line-height: 1;
 }
 

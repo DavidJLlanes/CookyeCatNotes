@@ -7,7 +7,7 @@ import styles from './MenuGlyph.module.css';
  * morph tracks what it controls frame by frame (the drawer, even under the
  * finger).
  *  - variant 'close': ☰ → ✕ (mobile drawer), with a counter quarter turn
- *  - variant 'arrow': ☰ → ← (desktop: "collapse the sidebar"), with a half turn
+ *  - variant 'arrow': ☰ → |‹ (desktop: "fold the sidebar"), with a half turn
  *
  * Each stroke is described by its two END POINTS on the icons' 24-unit grid,
  * and the end points travel in straight lines between the two shapes. Every
@@ -35,11 +35,12 @@ const MENU: Shape = [
   [[4, 12], [20, 12]],
   [[4, 17], [14, 17]],
 ];
-// Drawn pointing right; the half turn makes it ←.
+// "Fold to the edge" (|‹), drawn mirrored: the half turn puts the bar on the
+// left. A plain ← read as "go back" on the home screen.
 const ARROW: Shape = [
-  [[13, 6], [19, 12]],
-  [[5, 12], [19, 12]],
-  [[13, 18], [19, 12]],
+  [[9, 7], [14, 12]],
+  [[19, 6], [19, 18]],
+  [[9, 17], [14, 12]],
 ];
 const CLOSE: Shape = [
   [[6, 6], [18, 18]],

@@ -59,3 +59,54 @@
   background: color-mix(in oklab, var(--text) 22%, transparent);
   box-shadow: 0 0 0 6px color-mix(in oklab, var(--text) 8%, transparent);
 }
+
+.keys {
+  --key-up: 0 3px 0 color-mix(in oklab, var(--text) 18%, transparent), inset 0 0 0 1px var(--line-strong);
+  --key-down: 0 0 0 color-mix(in oklab, var(--text) 18%, transparent), inset 0 0 0 1px var(--line-strong);
+  display: flex;
+  gap: 12px;
+}
+.key {
+  min-width: 46px;
+  height: 46px;
+  padding: 0 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  font: 600 16px/1 var(--font-ui);
+  color: var(--text);
+  box-shadow: var(--key-up);
+}
+
+/* A tiny ring binder: leather cover, cream page, three index tabs. */
+.book { position: relative; }
+.bookCover {
+  position: relative;
+  width: 132px;
+  height: 120px;
+  padding: 8px 10px 8px 16px;
+  border-radius: 10px;
+  background: linear-gradient(150deg, #8a5634, #5e3520);
+  box-shadow: 0 14px 28px -14px rgb(50 25 10 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.bookPage {
+  height: 100%;
+  border-radius: 4px;
+  background: #f3ead8;
+  padding: 16px 12px;
+  box-shadow: inset 0 0 0 1px rgb(120 90 50 / 0.18);
+}
+.bookLines { display: grid; gap: 8px; }
+.bookLines span { height: 6px; border-radius: 3px; background: rgb(120 90 50 / 0.3); }
+.bookLines span:nth-child(2) { width: 75%; }
+.bookLines span:nth-child(3) { width: 55%; }
+.bookTab {
+  position: absolute;
+  right: -14px;
+  width: 18px;
+  height: 20px;
+  border-radius: 0 5px 5px 0;
+  background: #efe3cb;
+  box-shadow: inset 0 0 0 1px rgb(120 90 50 / 0.22), 2px 2px 4px rgb(50 25 10 / 0.2);
+}

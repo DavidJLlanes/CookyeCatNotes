@@ -1,3 +1,4 @@
+import { inNotebook, useUi } from '@/features/shell/uiStore';
 import { useState, type ReactNode } from 'react';
 import { Rings } from './Rings';
 import styles from './Notebook.module.css';
@@ -45,9 +46,12 @@ function useFirstOpening(): [boolean, () => void] {
  */
 export function Notebook({ spread, children, topTabs, sideTabs }: NotebookProps) {
   const [opening, opened] = useFirstOpening();
+  // Turned here from the other divider: the binder never left, so it doesn't arrive again.
+  const still = useUi((s) => inNotebook(s.previous) && inNotebook(s.section.kind));
   return (
     <div
       className={styles.book}
+      data-still={still || undefined}
       data-spread={spread || undefined}
       data-top-tabs={topTabs ? '' : undefined}
       data-side-tabs={sideTabs && spread ? '' : undefined}

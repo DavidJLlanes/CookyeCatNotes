@@ -1,6 +1,6 @@
 import { AgendaView } from '@/features/agenda/AgendaView';
 import { NotesView } from '@/features/notes/NotesView';
-import { useUi } from '@/features/shell/uiStore';
+import { inNotebook, useUi } from '@/features/shell/uiStore';
 import { ShoppingView } from '@/features/shopping/ShoppingView';
 import styles from './App.module.css';
 
@@ -12,9 +12,10 @@ import styles from './App.module.css';
 export function SectionView() {
   const kind = useUi((s) => s.section.kind);
   const view = kind === 'agenda' ? 'agenda' : kind === 'shopping' ? 'shopping' : 'notes';
+  const still = useUi((s) => inNotebook(s.previous) && inNotebook(s.section.kind));
   return (
     // Opacity only: a transform here would trap the board's fixed-position pieces while it runs.
-    <div key={view} className={styles.fade}>
+    <div key={view} className={styles.fade} data-still={still || undefined}>
       {view === 'agenda' ? <AgendaView /> : view === 'shopping' ? <ShoppingView /> : <NotesView />}
     </div>
   );

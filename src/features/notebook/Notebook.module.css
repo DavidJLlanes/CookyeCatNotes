@@ -1,9 +1,9 @@
 .book {
   --gutter: 48px;
   --leather: #6a3a1c;
-  --ink: #3b2a1a;
+  --ink: var(--paper-ink);
   /* Ink colours chosen to read at 4.5:1 or more on the aged paper. */
-  --sepia: #7a5a2e;
+  --sepia: var(--paper-sepia);
   --book-h: clamp(560px, 72dvh, 700px);
   position: relative;
   /* Room for the strap on the right and the cast shadow below. */
@@ -15,6 +15,31 @@
 
   /* Inside the planner the page is always aged paper, so its ink is fixed, whatever the theme. */
   color-scheme: light;
+}
+
+/* Turned to from the other divider: already on the desk. */
+.book[data-still] {
+  animation: none;
+}
+
+/*
+ * Agenda ⇄ shopping: one binder, morphing between its two layouts while the
+ * old page fades under the new one. Named only during that transition, so the
+ * theme's circular reveal still sweeps over the binder with everything else.
+ */
+:global(:root[data-vt='page']) .book {
+  view-transition-name: notebook;
+}
+
+:global(::view-transition-group(notebook)) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:global(::view-transition-old(notebook)),
+:global(::view-transition-new(notebook)) {
+  height: 100%;
+  animation-duration: 0.3s;
 }
 
 /* Index tabs reach further out than the strap. */
@@ -176,7 +201,7 @@
     linear-gradient(90deg, rgba(70, 40, 12, 0.24), rgba(70, 40, 12, 0.1) 10px, rgba(255, 250, 235, 0.32) 30px, rgba(255, 250, 235, 0) 60px, transparent),
     radial-gradient(140% 110% at 50% 45%, transparent 58%, rgba(130, 85, 30, 0.2) 100%),
     url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
-    #efe4c9;
+    var(--paper-solid);
   border-radius: 3px 8px 8px 3px;
   /* Binding side: the page dips towards the rings at top and bottom. */
   border-top-left-radius: 26px 7px;
@@ -202,7 +227,7 @@
     linear-gradient(270deg, rgba(70, 40, 12, 0.24), rgba(70, 40, 12, 0.1) 10px, rgba(255, 250, 235, 0.32) 30px, rgba(255, 250, 235, 0) 60px, transparent),
     radial-gradient(140% 110% at 50% 45%, transparent 58%, rgba(130, 85, 30, 0.2) 100%),
     url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
-    #efe4c9;
+    var(--paper-solid);
   border-radius: 8px 3px 3px 8px;
   border-top-right-radius: 26px 7px;
   border-bottom-right-radius: 26px 7px;
@@ -266,8 +291,8 @@
 
   /* Ink on paper, in both themes. */
   --text: var(--ink);
-  --text-2: #6b5640;
-  --text-3: #705a3c;
+  --text-2: var(--paper-ink-2);
+  --text-3: var(--paper-ink-3);
   --line: rgba(110, 75, 30, 0.18);
   --line-strong: rgba(110, 75, 30, 0.3);
   --surface: rgba(255, 251, 240, 0.72);
@@ -367,7 +392,8 @@
 
 /* A darker room: the paper sits in lamplight. */
 :root[data-theme='dark'] .leaf {
-  filter: brightness(0.9) saturate(1.05);
+  /* Same light as --paper-night on the other paper surfaces (sheets, tabs, pickers). */
+  filter: brightness(0.8) saturate(1.05);
 }
 
 @keyframes book-in {

@@ -31,7 +31,7 @@ En móvil, el día de la agenda (modo oscuro) y los productos de la compra:
 - **Editor** que crece desde la tarjeta (animación FLIP). Título, texto enriquecido, casillas, listas, citas, código, resaltado, deshacer y rehacer.
 - **Formato sin conflictos con la selección del móvil**: la barra de formato va fija sobre el teclado y nunca flota encima del texto. Sin selección, el estilo se activa para lo que escribas a continuación; con selección, se aplica a lo seleccionado. Los botones no quitan el foco, así que el teclado no se cierra.
 - **12 colores** de nota con su versión clara y oscura.
-- **Recordatorios** por fecha y hora, con repetición (diaria, semanal, mensual, anual), atajos rápidos, notificación del sistema con «Posponer 10 min» y «Hecho».
+- **Recordatorios** por fecha y hora, con repetición cada N días, semanas, meses o años, atajos rápidos, notificación del sistema con «Posponer 10 min» y «Hecho».
 - **Etiquetas**, fijar, archivar, papelera (se vacía sola tras 7 días) y deshacer en cada acción.
 - **Búsqueda** instantánea sin tener en cuenta acentos ni mayúsculas.
 - **Copia de seguridad**: exportar e importar en JSON desde Ajustes.
@@ -42,8 +42,9 @@ En móvil, el día de la agenda (modo oscuro) y los productos de la compra:
 
 ## Novedades
 
-Versión actual: **1.20.0**. El historial completo está en las [releases](https://github.com/DavidJLlanes/cookyecatnotes/releases).
+Versión actual: **1.23.0**. El historial completo está en las [releases](https://github.com/DavidJLlanes/cookyecatnotes/releases).
 
+- **1.23**: recordatorios cada N días, semanas, meses o años. Acabado premium: barra superior según la sección, Agenda y Compra en la barra del móvil, la primera línea hace de título en el editor, formato solo al escribir, arranque más ligero, cuaderno a la luz de una lámpara en modo oscuro, iconos en tonos de pastelería y la agenda pasa a la compra sin cerrar el cuaderno.
 - **1.20**: el cuaderno como hogar de la app: separadores de sección, pasar página, apertura de la tapa, luz de escritorio y grabados en las hojas vacías.
 - **1.19**: lista de la compra con pendiente y productos, y sincronización.
 - **1.18**: acabado premium: el día crece desde su casilla, tachado a tinta y sonidos de papel.

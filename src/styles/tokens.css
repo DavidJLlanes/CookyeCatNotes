@@ -76,7 +76,7 @@
   --glass: rgba(255, 253, 250, 0.72);
   --text: #1f1a16;
   --text-2: #5f5750;
-  --text-3: #958b82;
+  --text-3: #766c63; /* 4.6:1 on --bg, 5.1:1 on --surface (WCAG AA) */
   --line: rgba(60, 40, 20, 0.1);
   --line-strong: rgba(60, 40, 20, 0.18);
   --focus: #f0782f;
@@ -118,6 +118,18 @@
   --card-sheen: rgba(255, 255, 255, 0.5);
   --grain-opacity: 0.032;
   --grain-blend: multiply;
+
+  /*
+   * The planner's aged paper and its ink. At night the paper sits in lamplight
+   * (about a third less light, so it no longer glares in a dark room) and the
+   * ink darkens with it to keep 4.5:1 or more.
+   */
+  --paper-night: transparent;
+  --paper-solid: #efe4c9;
+  --paper-ink: #3b2a1a;
+  --paper-ink-2: #6b5640;
+  --paper-ink-3: #705a3c;
+  --paper-sepia: #7a5a2e;
 }
 
 :root[data-theme='dark'] {
@@ -132,7 +144,7 @@
   --glass: rgba(30, 25, 22, 0.74);
   --text: #f5ede4;
   --text-2: #bfb3a7;
-  --text-3: #877b70;
+  --text-3: #958879; /* 5.4:1 on --bg */
   --line: rgba(255, 245, 235, 0.08);
   --line-strong: rgba(255, 245, 235, 0.16);
   --scrim: rgba(0, 0, 0, 0.55);
@@ -164,6 +176,13 @@
   --card-sheen: rgba(255, 245, 235, 0.045);
   --grain-opacity: 0.04;
   --grain-blend: overlay;
+
+  --paper-night: rgba(48, 30, 12, 0.2);
+  --paper-solid: #c4b79f;
+  --paper-ink: #2e2013;
+  --paper-ink-2: #523e2a;
+  --paper-ink-3: #574330;
+  --paper-sepia: #5c4322;
 }
 
 /* Spring-like CSS easings for the few things not animated in JS. */

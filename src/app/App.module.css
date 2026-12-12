@@ -13,6 +13,11 @@
   animation: section-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Between the binder's dividers the View Transition does the work. */
+.fade[data-still] {
+  animation: none;
+}
+
 @keyframes section-in {
   from {
     opacity: 0;

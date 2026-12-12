@@ -415,8 +415,12 @@ async function wallFlow(page, { mobile, tag, id }) {
   await settle(page, 900);
 
   // --- Trash section: restore, then delete forever -------------------------
-  if (mobile) await page.getByRole('button', { name: 'Papelera' }).last().click();
-  else await page.getByRole('button', { name: 'Papelera' }).first().click();
+  if (mobile) {
+    // On phones the trash lives in the menu, not the bottom bar.
+    await page.getByRole('button', { name: 'Menú' }).first().click();
+    await settle(page, 500);
+  }
+  await page.getByRole('button', { name: 'Papelera' }).first().click();
   await settle(page, 900);
   await page.locator(`[data-note-id="${id}"]`).first().click();
   await settle(page, 900);
@@ -435,8 +439,12 @@ async function wallFlow(page, { mobile, tag, id }) {
   await settle(page, 400);
   await page.getByRole('dialog', { name: 'Más opciones' }).getByRole('button', { name: 'Mover a la papelera' }).click();
   await settle(page, 900);
-  if (mobile) await page.getByRole('button', { name: 'Papelera' }).last().click();
-  else await page.getByRole('button', { name: 'Papelera' }).first().click();
+  if (mobile) {
+    // On phones the trash lives in the menu, not the bottom bar.
+    await page.getByRole('button', { name: 'Menú' }).first().click();
+    await settle(page, 500);
+  }
+  await page.getByRole('button', { name: 'Papelera' }).first().click();
   await settle(page, 900);
   await page.locator(`[data-note-id="${dup.id}"]`).first().click();
   await settle(page, 900);
