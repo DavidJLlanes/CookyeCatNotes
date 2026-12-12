@@ -10,6 +10,7 @@ APP_DIR="/opt/cookyecatnotes"
 # La ruta de la web la define el VPS en /etc/cookyecatnotes.conf (WEB_DIR=...), no el repositorio.
 CONF=/etc/cookyecatnotes.conf
 if [ -z "${WEB_DIR:-}" ] && [ -f "$CONF" ]; then . "$CONF"; fi
+if [ -z "${VERIFY_ATTESTATION:-}" ] && [ -f "$CONF" ]; then VERIFY_ATTESTATION="$(. "$CONF"; echo "${VERIFY_ATTESTATION:-0}")"; fi
 WEB_DIR="${WEB_DIR:?Falta la ruta de la web: crea $CONF con la línea WEB_DIR=/ruta/de/la/web}"
 BACKUP_DIR="/var/backups/cookyecatnotes"
 SERVICE="cookyecat-push"
@@ -98,12 +99,43 @@ if [ -f "$SNIPPET" ] && ! grep -q 'access_log off' "$SNIPPET" && command -v ngin
   fi
 fi
 
+# Hasta 1.21 nginx guardaba en sus registros las URLs de /notas-api/, que
+# llevan el id del espacio de sincronización. Se borran esas líneas (una vez).
+SCRUBBED="/var/lib/cookyecatnotes/nginx-logs-scrubbed"
+if [ ! -f "$SCRUBBED" ] && [ -d /var/log/nginx ]; then
+  for f in /var/log/nginx/*.log /var/log/nginx/*.log.[0-9]; do
+    [ -f "$f" ] && grep -q '/notas-api/sync/' "$f" && sed -i '\#/notas-api/sync/#d' "$f"
+  done
+  for f in /var/log/nginx/*.gz; do
+    [ -f "$f" ] && zgrep -q '/notas-api/sync/' "$f" || continue
+    zcat "$f" | grep -v '/notas-api/sync/' | gzip > "$f.tmp" && cat "$f.tmp" > "$f" && rm -f "$f.tmp"
+  done
+  mkdir -p "$(dirname "$SCRUBBED")" && date -Is > "$SCRUBBED"
+  echo "✓ Registros antiguos de nginx sin ids de sincronización"
+fi
+
+# Cabeceras de seguridad de la web, listas para `include` (ver README).
+if [ -d /etc/nginx/snippets ] && [ -f "$APP_DIR/scripts/vps/cookyecat-notas-web.conf" ]; then
+  install -m 644 "$APP_DIR/scripts/vps/cookyecat-notas-web.conf" /etc/nginx/snippets/cookyecat-notas-web.conf
+  if grep -Rqs "cookyecat-notas-web.conf" /etc/nginx/sites-enabled /etc/nginx/conf.d; then
+    nginx -t >/dev/null 2>&1 && { systemctl reload nginx 2>/dev/null || nginx -s reload; } || echo "! nginx no acepta las cabeceras nuevas; revisa: nginx -t"
+  fi
+fi
+
 # --- 2. Web ---------------------------------------------------------------
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 URL="https://github.com/$REPO/releases/download/$TAG/$ASSET"
 echo "→ Descargando la web $TAG"
 curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors "$URL" -o "$TMP/$ASSET"
+# Procedencia (opcional, VERIFY_ATTESTATION=1 en $CONF; necesita `gh` con sesión):
+# comprueba que el paquete lo construyó el CI de este repositorio a partir de
+# la etiqueta, y no se sustituyó a mano en la release.
+if [ "${VERIFY_ATTESTATION:-0}" = "1" ]; then
+  gh attestation verify "$TMP/$ASSET" --repo "$REPO" >/dev/null || {
+    echo "✗ El paquete de la web no tiene una procedencia válida de $REPO; no lo instalo." >&2; exit 1; }
+  echo "✓ Procedencia del paquete comprobada"
+fi
 mkdir -p "$TMP/dist"
 # Como root: sin dueños ni permisos del paquete, y solo archivos y carpetas
 # normales (un enlace simbólico podría servir por la web archivos del VPS).
@@ -115,8 +147,9 @@ fi
 
 mkdir -p "$WEB_DIR"
 
-OWNER="$(stat -c '%U:%G' "$(dirname "$WEB_DIR")")"
-chown -R "$OWNER" "$TMP/dist"
+# De root y solo lectura para los demás: el servidor web (y cualquier otra app
+# que corra como su usuario) puede leer la web, pero no cambiar su JavaScript.
+chown -R root:root "$TMP/dist"
 find "$TMP/dist" -type d -exec chmod 755 {} +
 find "$TMP/dist" -type f -exec chmod 644 {} +
 

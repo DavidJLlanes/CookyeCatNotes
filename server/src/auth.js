@@ -25,7 +25,8 @@ const B64 = /^[A-Za-z0-9+/=]{8,4096}$/;
  * Failed logins, counted per client IP: after 5 misses that IP waits 30 s
  * (doubling up to 15 min). A wider net counts misses from every IP together
  * and only kicks in after 50, so one stranger hammering the API can no longer
- * lock David out of his own notes, while a botnet still can't brute-force it.
+ * lock David out of his own notes, while a botnet still can't brute-force it:
+ * once the wide net is closed, every address gets one try at most until it opens.
  */
 const FREE_TRIES = 5;
 const GLOBAL_FREE_TRIES = 50;
@@ -143,11 +144,16 @@ export class AuthStore {
     const ip = rateKey(addr);
     const t = this.now();
     const mine = this.byIp.get(ip);
-    const until = Math.max(this.global.lockedUntil, mine?.lockedUntil ?? 0);
+    // The wide net only holds back addresses that have already missed: a
+    // stranger hammering from many IPs can no longer lock David out, because
+    // his own (clean) address still gets its try. A clean address that misses
+    // while the net is closed is held back for as long as the net.
+    const globalLocked = t < this.global.lockedUntil;
+    const until = Math.max(mine ? this.global.lockedUntil : 0, mine?.lockedUntil ?? 0);
     if (t < until) throw httpError(429, `retry in ${Math.ceil((until - t) / 1000)}s`);
     if (await this.#matches(authKey)) {
       this.byIp.delete(ip);
-      this.global = new Backoff(GLOBAL_FREE_TRIES);
+      if (!globalLocked) this.global = new Backoff(GLOBAL_FREE_TRIES);
       return;
     }
     let entry = mine;
@@ -157,7 +163,8 @@ export class AuthStore {
       this.byIp.set(ip, entry);
     }
     entry.miss(t);
-    this.global.miss(t);
+    if (globalLocked) entry.lockedUntil = Math.max(entry.lockedUntil, this.global.lockedUntil);
+    else this.global.miss(t);
     throw httpError(401, 'wrong password');
   }
 
@@ -172,18 +179,25 @@ export class AuthStore {
   }
 
   /**
-   * First-time setup only. When the server LOST its password but still holds
-   * synced notes, only a browser that knows one of those sync spaces (it has
-   * the sync code, so it is one of David's) may put a password back: a
-   * stranger who noticed the loss can't claim the server first.
+   * First-time setup only. When the server LOST its password, or David removed
+   * it, but it still holds synced notes, only a browser that can write to one
+   * of those sync spaces may set a password: it must name the space and bring
+   * its write token (derived from the sync code, never in URLs or logs), so a
+   * stranger who noticed the missing password can't claim the server first.
+   * `prove(space, token)` is SyncStore.checkWrite. A space from before 1.21
+   * that has no token yet is still accepted on its id alone.
    */
-  async setup({ salt, authKey, vault, space }) {
+  async setup({ salt, authKey, vault, space, token }, prove) {
     if (this.data) throw httpError(409, 'already configured');
-    if (this.lost) {
-      const spaces = await readdir(join(this.file, '..', 'sync')).catch(() => []);
+    const dir = join(this.file, '..');
+    const removed = await stat(join(dir, 'auth.removed')).then(() => true, () => false);
+    if (this.lost || removed) {
+      const spaces = await readdir(join(dir, 'sync')).catch(() => []);
       const known = spaces.filter((f) => /^[a-f0-9]{64}\.json$/.test(f));
-      if (known.length && !(typeof space === 'string' && known.includes(`${space}.json`)))
-        throw httpError(403, 'proof required');
+      if (known.length) {
+        if (!(typeof space === 'string' && known.includes(`${space}.json`))) throw httpError(403, 'proof required');
+        if (prove && (await prove(space, token)) === 'denied') throw httpError(403, 'proof required');
+      }
     }
     await this.#write(salt, authKey, vault);
   }

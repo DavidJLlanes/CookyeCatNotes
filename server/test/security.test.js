@@ -101,13 +101,19 @@ test('brute force: misses lock out the attacking IP, not David', async () => {
   server.close();
 });
 
-test('brute force from many IPs still trips a global limit', async () => {
+test('brute force from many IPs trips a global limit that cannot lock David out', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ccn-sec-auth-'));
   const auth = new AuthStore(dir, () => 5_000_000);
   await auth.load();
   await auth.setup({ salt: 'c2FsdHNhbHQ=', authKey: 'a'.repeat(64), vault: null });
   for (let i = 0; i < 50; i++) await assert.rejects(auth.verify('b'.repeat(64), `10.0.${i >> 8}.${i & 255}`), { status: 401 });
-  await assert.rejects(auth.verify('a'.repeat(64), '10.9.9.9'), { status: 429 });
+  // Addresses that already missed wait, even with the right key…
+  await assert.rejects(auth.verify('a'.repeat(64), '10.0.0.1'), { status: 429 });
+  // …a fresh one gets a single try: a miss holds it back as long as the net…
+  await assert.rejects(auth.verify('b'.repeat(64), '10.9.9.8'), { status: 401 });
+  await assert.rejects(auth.verify('b'.repeat(64), '10.9.9.8'), { status: 429 });
+  // …and David's own address still gets in.
+  await auth.verify('a'.repeat(64), '10.9.9.9');
 });
 
 test('X-Real-IP is only trusted from the local reverse proxy', () => {
@@ -164,10 +170,46 @@ test('sync: once there is a password, opening a NEW space needs it', async () =>
   assert.equal((await call('POST', `/sync/${mine}`, { items: item })).status, 401);
   assert.equal((await call('POST', `/sync/${mine}`, { items: item, authKey: 'b'.repeat(64) })).status, 401);
   assert.equal((await call('POST', `/sync/${mine}`, { items: item, authKey: key })).status, 200);
-  // An existing space keeps working with its id alone (older app versions).
-  assert.equal((await call('POST', `/sync/${mine}`, { items: [{ ...item[0], rev: 2 }] })).status, 200);
+  // A space without a write token (opened without one, as before 1.21) needs
+  // the password for every write while there is one: its id alone is not enough.
+  assert.equal((await call('POST', `/sync/${mine}`, { items: [{ ...item[0], rev: 2 }] })).status, 401);
+  assert.equal((await call('POST', `/sync/${mine}`, { items: [{ ...item[0], rev: 2 }], authKey: key })).status, 200);
   // Empty pushes and reads never open a space, so they don't ask for it.
   assert.equal((await call('POST', `/sync/${'2'.repeat(64)}`, { items: [] })).status, 200);
   assert.equal((await call('GET', `/sync/${'2'.repeat(64)}?since=0`)).status, 200);
   server.close();
+});
+
+test('push test to an unknown device takes the app password', async () => {
+  const authDir = await mkdtemp(join(tmpdir(), 'ccn-sec-auth-'));
+  const auth = new AuthStore(authDir);
+  await auth.load();
+  const key = 'a'.repeat(64);
+  await auth.setup({ salt: 'c2FsdHNhbHQ=', authKey: key, vault: null });
+  const { server, call, sent } = await setup({ auth });
+  const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/x', keys: { p256dh: 'k', auth: 'a' } };
+  assert.equal((await call('POST', '/push/test', { subscription: sub })).status, 401);
+  assert.equal((await call('POST', '/push/test', { subscription: sub, authKey: key })).status, 200);
+  assert.deepEqual(sent, [sub.endpoint]);
+  server.close();
+});
+
+test('after the password is removed, setting a new one takes a sync space write token', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-sec-auth-'));
+  const auth = new AuthStore(dir);
+  await auth.load();
+  const key = 'a'.repeat(64);
+  await auth.setup({ salt: 'c2FsdHNhbHQ=', authKey: key, vault: null });
+  const sync = new SyncStore(dir);
+  const space = 'c'.repeat(64);
+  const token = '5'.repeat(64);
+  await sync.push(space, [{ key: 'n:a', rev: 1, deleted: false, blob: 'QUJD' }], { claim: token });
+  await auth.remove({ authKey: key }, 'x');
+  const prove = (s, t) => sync.checkWrite(s, t);
+  const fresh = { salt: 'c2FsdHNhbHQ=', authKey: 'b'.repeat(64), vault: null };
+  await assert.rejects(auth.setup(fresh, prove), { status: 403 });
+  await assert.rejects(auth.setup({ ...fresh, space }, prove), { status: 403 });
+  await assert.rejects(auth.setup({ ...fresh, space, token: '6'.repeat(64) }, prove), { status: 403 });
+  await auth.setup({ ...fresh, space, token }, prove);
+  assert.equal(auth.configured, true);
 });

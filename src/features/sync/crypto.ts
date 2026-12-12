@@ -85,13 +85,22 @@ export async function sealRecord(key: CryptoKey, recordKey: string, rev: number,
   return toBase64(out);
 }
 
+/**
+ * v1 content binds only the record key, so whoever can write to the server
+ * could replay an old v1 blob under a newer revision and roll a note back.
+ * Every app since 1.21 writes v2; a v1 record newer than this (a week after
+ * 1.21, so devices still on the old version had time to update) is treated
+ * like a forged one: ignored, and this device's copy wins back the server.
+ */
+export const V1_CUTOFF = Date.UTC(2026, 11, 19);
+
 export type Opened<T> = { ok: true; data: T | null } | { ok: false; forged: boolean };
 
 /**
  * Opens a record received from the server. A deletion counts only if it
  * carries a v2 tombstone sealed for exactly that key and revision: one without
  * it (forged, or from a version before 1.21) comes back as `forged`. Content
- * still accepts v1 blobs, written before 1.21.
+ * still accepts v1 blobs written before V1_CUTOFF.
  */
 export async function openRecord<T>(
   key: CryptoKey,
@@ -116,7 +125,7 @@ export async function openRecord<T>(
       /* maybe a v1 blob whose random IV starts with 0x02 */
     }
   }
-  if (item.deleted) return { ok: false, forged: true };
+  if (item.deleted || item.rev >= V1_CUTOFF) return { ok: false, forged: true };
   try {
     return { ok: true, data: await open<T>(key, item.key, item.blob) };
   } catch {

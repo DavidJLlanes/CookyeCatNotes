@@ -191,11 +191,13 @@ export async function sendTestPush(body: string, delayMs = 0): Promise<void> {
   if (!API) throw new Error('esta versión no tiene servidor de avisos');
   let sub = await ensureSubscription();
   if (!sub) throw new Error('no hay suscripción push');
+  // A device the server doesn't know yet needs the app password for a test.
+  const authKey = (await sessionKeys())?.authKey;
   const send = (s: PushSubscription): Promise<Response> =>
     fetch(`${API}/push/test`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ subscription: s.toJSON(), body, delayMs }),
+      body: JSON.stringify({ subscription: s.toJSON(), body, delayMs, authKey }),
     });
   let res = await send(sub);
   if (res.status === 410) {

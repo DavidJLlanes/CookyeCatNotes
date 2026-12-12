@@ -73,7 +73,8 @@ echo "→ Instalando en $TARGET"
 find "$TARGET" -mindepth 1 -maxdepth 1 ! -name '.well-known' -exec rm -rf {} +
 cp -a "$TMP/dist/." "$TARGET/"
 
-OWNER="${OWNER:-$(stat -c '%U:%G' "$(dirname "$TARGET")")}"
+# De root y solo lectura para los demás (el servidor web no puede cambiar el JavaScript).
+OWNER="${OWNER:-root:root}"
 chown -R "$OWNER" "$TARGET" 2>/dev/null || true
 find "$TARGET" -type d -exec chmod 755 {} +
 find "$TARGET" -type f -exec chmod 644 {} +

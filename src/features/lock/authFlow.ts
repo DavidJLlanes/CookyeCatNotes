@@ -54,9 +54,9 @@ export function isServerConfigured(): boolean | null {
   return serverConfigured;
 }
 
-/** Sync space id of this code, sent with a setup as proof (see server auth.setup). */
-async function spaceOf(code: string): Promise<string | undefined> {
-  return deriveSpace(code).then((s) => s.spaceId, () => undefined);
+/** Sync space id and write token of this code, sent with a setup as proof (see server auth.setup). */
+async function spaceOf(code: string): Promise<{ space: string; token: string } | undefined> {
+  return deriveSpace(code).then((s) => ({ space: s.spaceId, token: s.writeToken }), () => undefined);
 }
 
 async function vaultFor(keys: Keys, code: string | null): Promise<string | null> {

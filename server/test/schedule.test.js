@@ -30,3 +30,22 @@ test('sanitizeReminders validates input', () => {
   assert.throws(() => sanitizeReminders([{ id: '', at: 1 }]));
   assert.deepEqual(sanitizeReminders([{ id: 'x', at: '5', repeat: 'hourly' }]), [{ id: 'x', at: 5, repeat: 'none', title: '', body: '' }]);
 });
+
+test('a repeating reminder from the distant past is caught up in one jump, keeping day and time', async () => {
+  const { collectDue, sanitizeReminders } = await import('../src/schedule.js');
+  const now = new Date(2026, 11, 12, 10, 0).getTime();
+  const old = new Date(-9000, 0, 5, 9, 30).getTime();
+  const t0 = Date.now();
+  const cases = ['daily', 'weekly', 'monthly', 'yearly'].map((repeat) => ({ id: repeat, at: old, repeat, title: '', body: '' }));
+  const { next } = collectDue(cases, new Set(), now);
+  assert.ok(Date.now() - t0 < 200, 'no long loop');
+  for (const r of next) {
+    const d = new Date(r.at);
+    assert.ok(r.at > now && r.at - now <= 366 * 24 * 3600 * 1000, r.id);
+    assert.equal(d.getHours() * 60 + d.getMinutes(), 9 * 60 + 30, r.id);
+  }
+  assert.equal(new Date(next.find((r) => r.id === 'weekly').at).getDay(), new Date(old).getDay());
+  assert.equal(new Date(next.find((r) => r.id === 'monthly').at).getDate(), 5);
+  assert.throws(() => sanitizeReminders([{ id: 'x', at: 1e300 }], now), { status: 400 });
+  assert.ok(sanitizeReminders([{ id: 'x', at: old, repeat: 'daily' }], now)[0].at > now - 400 * 24 * 3600 * 1000);
+});

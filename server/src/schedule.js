@@ -35,6 +35,35 @@ export function nextOccurrence(at, repeat) {
   return d.getTime();
 }
 
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * Moves a repeating reminder from the distant past to shortly before `now` in
+ * one jump, keeping its day and time. Rolling it forward one occurrence at a
+ * time from, say, the year −10000 would block the server for minutes.
+ */
+export function fastForward(at, repeat, now) {
+  if (repeat === 'none' || !(at < now - 400 * DAY)) return at;
+  const d = new Date(at);
+  const target = new Date(now - 40 * DAY);
+  if (Number.isNaN(d.getTime())) return at;
+  if (repeat === 'daily' || repeat === 'weekly') {
+    const step = repeat === 'daily' ? 1 : 7;
+    d.setDate(d.getDate() + Math.floor((target.getTime() - d.getTime()) / DAY / step) * step);
+  } else if (repeat === 'monthly') {
+    const months = (target.getFullYear() - d.getFullYear()) * 12 + (target.getMonth() - d.getMonth()) - 1;
+    const day = d.getDate();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + months);
+    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  } else if (repeat === 'yearly') {
+    const month = d.getMonth();
+    d.setFullYear(target.getFullYear() - 1);
+    if (d.getMonth() !== month) d.setDate(0);
+  }
+  return d.getTime();
+}
+
 const bad = (message) => Object.assign(new Error(message), { status: 400 });
 
 /**
@@ -42,16 +71,18 @@ const bad = (message) => Object.assign(new Error(message), { status: 400 });
  * are dropped (1.21): the server keeps only which note is due and when, and
  * the device's service worker fills in the words from its own copy.
  */
-export function sanitizeReminders(input) {
+export function sanitizeReminders(input, now = Date.now()) {
   if (!Array.isArray(input)) throw bad('reminders must be an array');
   return input.slice(0, 2000).map((r) => {
     if (typeof r?.id !== 'string' || !r.id || r.id.length > 64) throw bad('invalid id');
     const at = Number(r.at);
-    if (!Number.isFinite(at)) throw bad('invalid at');
+    // Outside what a Date can hold (±8.64e15 ms) nothing would ever be scheduled right.
+    if (!Number.isFinite(at) || Math.abs(at) > 8.64e15) throw bad('invalid at');
+    const repeat = REPEATS.includes(r.repeat) ? r.repeat : 'none';
     return {
       id: r.id,
-      at,
-      repeat: REPEATS.includes(r.repeat) ? r.repeat : 'none',
+      at: fastForward(at, repeat, now),
+      repeat,
       title: '',
       body: '',
     };
@@ -76,8 +107,8 @@ export function collectDue(reminders, sent, now) {
     const key = `${r.id}:${r.at}`;
     if (!sent.has(key) && now - r.at < STALE_MS) toSend.push({ ...r, key });
     else if (!sent.has(key)) sent.add(key);
-    let at = nextOccurrence(r.at, r.repeat);
-    if (at === null) continue;
+    let at = nextOccurrence(fastForward(r.at, r.repeat, now), r.repeat);
+    if (at === null || Number.isNaN(at)) continue;
     while (at <= now) at = nextOccurrence(at, r.repeat);
     next.push({ ...r, at });
   }

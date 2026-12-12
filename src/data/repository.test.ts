@@ -238,4 +238,21 @@ describe('borrados que llegan de otro dispositivo', () => {
     await repo.outbid([{ key: 'n:nothing', rev: 5 }]);
     expect((await repo.pendingChanges(10)).length).toBe(1);
   });
+
+  it('una etiqueta remota con el mismo nombre que una local no bloquea la sincronización', async () => {
+    const { db, repo } = setup();
+    await repo.putLabel({ id: 'local1', name: 'Compra', createdAt: 1 });
+    await repo.putNotes([createNote('tagged', 1, { labels: ['local1'] })]);
+    await repo.ackChanges(await repo.pendingChanges(10));
+    const remote = createNote('remote-note', 2);
+    await repo.applyRemote([
+      { key: 'l:remote1', rev: Date.now(), data: { id: 'remote1', name: 'Compra', createdAt: 2 } },
+      { key: 'n:remote-note', rev: Date.now(), data: remote },
+    ]);
+    expect(await db.notes.get('remote-note')).toBeTruthy();
+    expect((await db.labels.toArray()).map((l) => l.id)).toEqual(['remote1']);
+    expect((await db.notes.get('tagged'))?.labels).toEqual(['remote1']);
+    const queued = (await repo.pendingChanges(10)).map((c) => c.key).sort();
+    expect(queued).toEqual(['l:local1', 'n:tagged']);
+  });
 });
