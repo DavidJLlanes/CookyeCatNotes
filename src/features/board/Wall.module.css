@@ -152,11 +152,6 @@
   position: relative;
   border-radius: var(--radius-lg);
 }
-/* The open note's card has become the editor: its slot waits empty until it
-   comes back (the editor lands exactly on it). */
-.card[data-current] > article {
-  visibility: hidden;
-}
 .card[data-selecting] > article {
   pointer-events: none;
 }

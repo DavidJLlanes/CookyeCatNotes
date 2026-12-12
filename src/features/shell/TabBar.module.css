@@ -3,7 +3,7 @@
   left: 0;
   right: 0;
   bottom: calc(var(--safe-bottom) + 12px);
-  z-index: 35;
+  z-index: var(--z-dock);
   margin-inline: auto;
   width: fit-content;
   max-width: calc(100vw - 24px);
@@ -91,15 +91,6 @@
   background: linear-gradient(115deg, transparent 28%, rgba(255, 255, 255, 0.36) 45%, transparent 62%);
   transform: translateX(-130%);
   animation: sweepOnce 1.35s var(--ease-out) 1.2s 1 both;
-}
-
-/* Physical tilt specular. --shine-x is written on this element only, never on
-   :root, so a gyro sample does not restyle the whole document. */
-:global(:root[data-tilt]) .createShine::after {
-  animation: none;
-  opacity: 0.7;
-  transform: translateX(calc(var(--shine-x, 0) * 58%));
-  transition: transform 0.14s linear;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -44,9 +44,9 @@ src/
   i18n/        Todos los textos de la interfaz y el formato de fechas.
   ui/          Sistema de diseño: iconos y glifos, Icon3D, botones, Sheet, Toaster, muelles.
   features/
-    board/     Motor de maquetación puro (masonry/grid/list) y celdas con arrastre.
-    notes/     Store, selectores, tarjeta, vista y acciones con deshacer.
-    editor/    Editor TipTap, barra de formato, selector de color.
+    board/     Motor de maquetación puro (masonry/grid/list), estimación de alturas y celdas con arrastre.
+    notes/     Store, selectores, búsqueda (search/), tarjeta, vista y acciones con deshacer.
+    editor/    Editor TipTap, barra de formato, selector de color y transición tarjeta ↔ editor (transition.ts).
     reminders/ Planificador, permisos, notificaciones y puente Web Push.
     labels/    Selector y editor de etiquetas.
     settings/  Preferencias persistidas y diálogo de ajustes.
@@ -73,7 +73,30 @@ npm run dev        # http://localhost:5173/notas/
 npm test           # pruebas unitarias (Vitest)
 npm run build      # comprobación de tipos + build de producción en dist/
 npm run icons      # regenera los iconos PNG desde src/ui/brand/cookie-cat.svg
+npm run perf       # presupuesto de rendimiento con miles de notas (ver «Rendimiento»)
 ```
+
+## Rendimiento
+
+La app está pensada para mantener 60 fps con bibliotecas de miles de notas. Las reglas que lo hacen posible, para no romperlas sin querer:
+
+- **Una nota que no cambia conserva su objeto.** El repositorio (`data/repository.ts`) solo lee de IndexedDB las notas cuyo `updatedAt` cambió y devuelve el mismo objeto para el resto; el store lo respeta. Así un guardado cuesta lo que cambió, no el tamaño de la biblioteca, y `NoteCard`/`BoardSlot` se saltan las tarjetas intactas por referencia.
+- **Mientras hay una nota abierta, el muro no se recalcula** (`features/notes/useWallNotes.ts`): está tapado por el editor, y se pone al día de una vez al empezar a cerrar.
+- **Abrir y cerrar la nota solo usa `transform` y `opacity` con la Web Animations API** (`features/editor/transition.ts`), que el navegador ejecuta en el hilo del compositor. El hilo principal puede estar guardando o montando el editor sin que se pierda un fotograma.
+- **Las salidas de tarjeta (papelera, archivo, fusión, swipe) se reproducen en una copia fantasma** fuera de la lista viva, así que el scroll no paga nada por ellas.
+- **La búsqueda** pliega el texto de cada nota una sola vez (`features/notes/search/`) y se aplaza mientras se escribe.
+- **Las alturas sin medir se estiman** (`features/board/heights.ts`) para que la primera medición apenas mueva nada.
+- **Capas**: la altura de cada superficie sale de la escala `--z-*` de `styles/tokens.css`. No hay `z-index` sueltos.
+
+Para comprobarlo con una biblioteca grande (Chrome real, CPU ralentizada como un móvil medio):
+
+```bash
+npm run build && npx vite preview --port 4173 &
+NODE_PATH=<ruta a playwright-core> NOTES=3000 THROTTLE=4 npm run perf
+PROFILE=type npm run perf   # dónde gasta el hilo principal un escenario (scroll, search, open, type, close)
+```
+
+Imprime fotogramas lentos y milisegundos de hilo bloqueado por escenario (scroll, búsqueda, abrir, escribir, cerrar). Con 3.000 notas y la CPU a 4x, la versión 1.10 bloqueaba el hilo 3.300 ms al escribir y la 1.11 unos 100 ms.
 
 ## Despliegue
 

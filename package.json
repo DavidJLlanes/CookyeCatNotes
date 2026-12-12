@@ -1,7 +1,7 @@
 {
   "name": "cookyecatnotes",
   "private": true,
-  "version": "1.10.23",
+  "version": "1.11.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
+    "perf": "node e2e/perf/run.mjs",
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {

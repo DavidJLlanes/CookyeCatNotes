@@ -2,6 +2,7 @@ import type { Note } from '@/core/note';
 import { afterFired, dueNotes, nextDueAt } from '@/core/reminder';
 import { fmt, formatWhen, t } from '@/i18n';
 import { useNotes } from '@/features/notes/notesStore';
+import { reminderRelevantChange } from '@/features/notes/reminderDiff';
 import { feedback } from '@/features/sound/feedback';
 import { useUi } from '@/features/shell/uiStore';
 import { showReminderNotification } from './notifications';
@@ -49,8 +50,9 @@ function check(): void {
  */
 export function startReminderScheduler(): () => void {
   let lastSignature = '';
-  const unsub = useNotes.subscribe((s) => {
+  const unsub = useNotes.subscribe((s, prev) => {
     if (!s.hydrated) return;
+    if (prev.hydrated && !reminderRelevantChange(prev, s)) return;
     const signature = Object.values(s.notes)
       .map((n) => (n.reminder && n.trashedAt === null ? `${n.id}:${n.reminder.at}:${n.reminder.firedAt}` : ''))
       .join('|');

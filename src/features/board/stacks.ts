@@ -8,6 +8,33 @@ export interface WallItem {
   members?: Note[];
 }
 
+/**
+ * Wall items are cached per note object. A note that did not change keeps the
+ * very same item between renders, so the board can skip its card by reference.
+ */
+const singles = new WeakMap<Note, WallItem>();
+const stacks = new WeakMap<Note, WallItem>();
+
+function single(note: Note): WallItem {
+  let item = singles.get(note);
+  if (!item) singles.set(note, (item = { id: note.id, note }));
+  return item;
+}
+
+function stacked(cover: Note, group: Note[], id: string): WallItem {
+  const cached = stacks.get(cover);
+  if (
+    cached &&
+    cached.id === id &&
+    cached.members?.length === group.length &&
+    cached.members.every((n, i) => n === group[i])
+  )
+    return cached;
+  const item: WallItem = { id, note: cover, members: group };
+  stacks.set(cover, item);
+  return item;
+}
+
 export function stackItems(notes: Note[], expanded: ReadonlySet<string>, grouped: boolean): WallItem[] {
   const members = new Map<string, Note[]>();
   if (grouped)
@@ -23,14 +50,14 @@ export function stackItems(notes: Note[], expanded: ReadonlySet<string>, grouped
     const stack = note.stack,
       group = stack && members.get(stack.id);
     if (!stack || !group || group.length < 2) {
-      items.push({ id: note.id, note });
+      items.push(single(note));
       continue;
     }
     if (shown.has(stack.id)) continue;
     shown.add(stack.id);
     const cover = group.find((n) => n.id === stack.coverId) ?? group[0]!;
-    items.push({ id: 'stack:' + stack.id, note: cover, members: group });
-    if (expanded.has(stack.id)) items.push(...group.map((n) => ({ id: n.id, note: n })));
+    items.push(stacked(cover, group, 'stack:' + stack.id));
+    if (expanded.has(stack.id)) items.push(...group.map(single));
   }
   return items;
 }

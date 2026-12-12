@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { editedAt, isNoteEmpty, type Note, type NotePatch } from '@/core/note';
 import { displayTitle, markedPassages, type ContentFilter } from '@/core/content';
 import { Board, type BoardGroup } from '@/features/board/Board';
@@ -20,11 +20,14 @@ import { Icon } from '@/ui/icons/Icon';
 import { Sheet, SheetActions } from '@/ui/Sheet';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { CookieCat } from '@/ui/brand/CookieCat';
+import { estimateCardHeight } from '@/features/board/heights';
+import { cardShape } from './cardShape';
 import { Composer } from './Composer';
 import { Greeting } from './Greeting';
 import { NoteCard } from './NoteCard';
 import { noteActions } from './noteActions';
 import { useNotes } from './notesStore';
+import { useWallNotes } from './useWallNotes';
 import { sectionKey, selectSection, timelineBucket, type TimelineBucket } from './selectors';
 import { FilterBar } from './FilterBar';
 import styles from './NotesView.module.css';
@@ -41,12 +44,14 @@ const FILTERS: [ContentFilter, string][] = [
 ];
 
 export function NotesView() {
-  const notes = useNotes((s) => s.notes),
+  const notes = useWallNotes(),
     labels = useNotes((s) => s.labels),
     hydrated = useNotes((s) => s.hydrated);
   const section = useUi((s) => s.section),
-    query = useUi((s) => s.query),
+    typed = useUi((s) => s.query),
     editingId = useUi((s) => s.editor?.noteId);
+  // The search box answers at once; filtering the wall yields to typing.
+  const query = useDeferredValue(typed);
   const view = useSettings((s) => s.view),
     sort = useSettings((s) => s.sort);
   const unlocked = useUnlocked();
@@ -181,7 +186,6 @@ export function NotesView() {
           className={wall.card}
           data-selecting={selecting || undefined}
           data-selected={checked || undefined}
-          data-current={note.id === editingId || undefined}
         >
           {members ? (
             <div className={wall.stack}>
@@ -236,7 +240,7 @@ export function NotesView() {
         </div>
       );
     },
-    [selectedSet, selecting, editingId, labels, expanded, query, view, unlocked, toggle, toggleStack],
+    [selectedSet, selecting, labels, expanded, query, view, unlocked, toggle, toggleStack],
   );
   const renderHeader = useCallback((title: string) => <h2 className={styles.groupTitle}>{title}</h2>, []);
   const open = useCallback(
@@ -370,9 +374,16 @@ export function NotesView() {
           <div className={wall.selectionHeader}>
             <div className={wall.selectionCount}>
               <span>SELECCIÓN</span>
-              <strong>{chosen.length} {chosen.length === 1 ? 'nota' : 'notas'}</strong>
+              <strong>
+                {chosen.length} {chosen.length === 1 ? 'nota' : 'notas'}
+              </strong>
             </div>
-            <button className={wall.selectionClear} type="button" disabled={!chosen.length} onClick={() => setSelected([])}>
+            <button
+              className={wall.selectionClear}
+              type="button"
+              disabled={!chosen.length}
+              onClick={() => setSelected([])}
+            >
               Desmarcar todas
             </button>
             <button
@@ -393,7 +404,10 @@ export function NotesView() {
               type="button"
               disabled={!chosen.length}
               onClick={() =>
-                bulk(() => ({ pinned: !chosen.every((id) => notes[id]?.pinned), archived: false }), 'Notas actualizadas')
+                bulk(
+                  () => ({ pinned: !chosen.every((id) => notes[id]?.pinned), archived: false }),
+                  'Notas actualizadas',
+                )
               }
             >
               <Icon name="pin" size={20} />
@@ -608,6 +622,11 @@ function MemoBoard({
       ].join(':'),
     [labelsVersion, unlocked, view],
   );
+  const estimateHeight = useCallback(
+    (item: WallItem, columnWidth: number, m: LayoutMode) =>
+      estimateCardHeight(cardShape(item.note, unlocked, view === 'list' || view === 'timeline'), columnWidth, m),
+    [unlocked, view],
+  );
   const onSelect = useCallback(
     (item: WallItem) => onToggle(item.members?.map((n) => n.id) ?? [item.note.id]),
     [onToggle],
@@ -618,6 +637,7 @@ function MemoBoard({
       mode={mode}
       ready={ready}
       itemVersion={itemVersion}
+      estimateHeight={estimateHeight}
       renderItem={renderItem}
       renderHeader={renderHeader}
       onOpen={onOpen}

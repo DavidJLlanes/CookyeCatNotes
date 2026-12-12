@@ -1,10 +1,10 @@
-import { animate, motion, useIsPresent, useMotionValue, useTransform } from 'motion/react';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { feedback } from '@/features/sound/feedback';
 import { spring } from '@/ui/motion';
 import { Icon } from '@/ui/icons/Icon';
 import { t } from '@/i18n';
-import { exitHints } from './exitHints';
+import { exitHints, hintSwipe } from './exitHints';
 import { rubberBand, type SwipeActions } from './swipe';
 import type { Placement } from './layout';
 import styles from './Board.module.css';
@@ -28,6 +28,15 @@ interface BoardCellProps {
   glide?: boolean;
   /** Skip painting a measured card until it nears the viewport. */
   dormant?: boolean;
+  /**
+   * The card has left the wall and this copy only plays its exit (crumple into
+   * the trash, fly up into the archive, dissolve into a stack) before the
+   * board drops it. Ghosts are rare and short-lived; the live list never
+   * waits for an exit, so scrolling a long wall stays cheap.
+   */
+  leaving?: boolean;
+  /** Where a swiped-away card already is (px from its slot). */
+  swipedTo?: number;
   dragging: boolean;
   /** This (dragged) card is hovering a merge target: it shrinks like a magnet pulls it. */
   merging?: boolean;
@@ -66,6 +75,8 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     reduced = false,
     glide = true,
     dormant = false,
+    leaving = false,
+    swipedTo = 0,
     dragging,
     merging,
     mergeTarget,
@@ -79,7 +90,7 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
   const y = useMotionValue(placement.y);
   const lift = useMotionValue(1);
   const tilt = useMotionValue(0);
-  const swipeX = useMotionValue(0);
+  const swipeX = useMotionValue(swipedTo);
   const threshold = Math.min(120, placement.width * 0.33);
   const revealOpacity = useTransform(swipeX, (v) => Math.min(1, Math.abs(v) / (threshold * 0.6)));
   const revealScale = useTransform(swipeX, (v) =>
@@ -89,11 +100,15 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
   const [swipeSide, setSwipeSide] = useState<'left' | 'right' | null>(null);
   const cb = useRef(props);
   cb.current = props;
-  const present = useIsPresent();
-  const presentRef = useRef(present);
-  presentRef.current = present;
 
   const mounted = useRef(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Snap synchronously on mount and while the initial board is settling, so
   // cards are already at their exact resting slot when the app opens.
@@ -277,12 +292,13 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
       if (action && Math.abs(v) >= threshold) {
         void animate(swipeX, Math.sign(v) * placement.width * 1.1, { duration: 0.22, ease: [0.4, 0, 1, 1] }).then(
           () => {
-            action.run();
             // If the card stays (e.g. unarchive shown in place), bring it back.
-            // A card that is leaving must not slide back in before it exits.
+            // One that is leaving is replaced by a ghost that already knows it was swiped away.
+            hintSwipe(cellKey, Math.sign(v) * placement.width * 1.1);
+            action.run();
             requestAnimationFrame(() =>
               requestAnimationFrame(() => {
-                if (presentRef.current) void animate(swipeX, 0, spring.bouncy);
+                if (mountedRef.current && !g.current.swiping) void animate(swipeX, 0, spring.bouncy);
               }),
             );
           },
@@ -434,23 +450,26 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
       className={[styles.cell, draggable ? 'no-callout' : '', fixedHeight ? styles.fixed : ''].join(' ')}
       data-dragging={dragging || undefined}
       data-dormant={dormant || undefined}
-      data-exiting={!present || undefined}
+      data-exiting={leaving || undefined}
       data-merge-target={mergeTarget || undefined}
       data-draggable={draggable || undefined}
       data-reduced={reduced || undefined}
       role={isHeader ? undefined : 'button'}
       tabIndex={isHeader ? undefined : 0}
       style={{ x, y, width: placement.width, height: fixedHeight, scale: lift, rotate: tilt }}
-      initial={settled && !reduced ? { opacity: 0 } : false}
-      animate={{ opacity: 1 }}
+      initial={settled && !reduced && !leaving ? { opacity: 0 } : false}
+      animate={leaving ? 'leave' : { opacity: 1 }}
       variants={{
         // Swiped away: it is already off to the side, just let it go.
         leave: () =>
+          // Only explicit actions (trash, archive, merge, swipe) play an exit. A card that
+          // merely scrolled out of the window or was filtered away is removed at once.
           Math.abs(swipeX.get()) > 1
             ? { opacity: 0, transition: { duration: 0.14 } }
-            : { opacity: 0, transition: { duration: 0.3, delay: 0.12 } },
+            : exitHints.has(cellKey)
+              ? { opacity: 0, transition: { duration: 0.3, delay: 0.12 } }
+              : { opacity: 0, transition: { duration: 0 } },
       }}
-      exit="leave"
       transition={{ duration: 0.22 }}
       onPointerDown={onPointerDown}
       onClick={(e) => {
@@ -512,12 +531,11 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
               if (kind === 'archive') {
                 return { scale: 0.4, y: -90, rotate: -4, transition: { duration: 0.42, ease: [0.4, 0, 0.2, 1] } };
               }
-              return { scale: 0.72, transition: spring.snappy };
+              return { scale: 1, transition: { duration: 0 } };
             },
           }}
-          initial={reduced || !settled ? false : 'hidden'}
-          animate={reduced ? 'shown' : mergeTarget ? 'magnet' : 'shown'}
-          exit={reduced ? undefined : 'gone'}
+          initial={reduced || !settled || leaving ? false : 'hidden'}
+          animate={leaving ? (reduced ? 'shown' : 'gone') : reduced ? 'shown' : mergeTarget ? 'magnet' : 'shown'}
         >
           {children}
           {mergeTarget && (

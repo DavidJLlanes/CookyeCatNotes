@@ -30,11 +30,10 @@ import { ColorPicker } from './ColorPicker';
 import { createExtensions } from './extensions';
 import { WritingBar } from './FormatBar';
 import { useEditorViewport } from './useEditorViewport';
+import { useHideOpenCard } from './useHideOpenCard';
+import { CLOSE, OPEN, REST, centred, currentOpacity, currentPose, play, poseCss, releaseWhenDone, settled } from './transition';
 import styles from './NoteEditor.module.css';
 
-/** The card ↔ editor transition: short and deterministic (iOS-like curve). */
-const OPEN = { duration: 0.28, ease: [0.22, 1, 0.36, 1] } as const;
-const CLOSE = { duration: 0.24, ease: [0.32, 0.72, 0, 1] } as const;
 
 type Panel = 'color' | 'reminder' | 'labels' | 'more' | null;
 
@@ -89,6 +88,12 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const [panel, setPanel] = useState<Panel>(null);
   const [exporting, setExporting] = useState(false);
   const closing = useRef(false);
+  const [cardHidden, setCardHidden] = useState(true);
+  useHideOpenCard(noteId, cardHidden);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  /** Open animations still running (a pull-down grabs the panel and must take over). */
+  const running = useRef<(Animation | null)[]>([]);
 
   const panelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
@@ -96,8 +101,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const y = useMotionValue(0);
   const sx = useMotionValue(1);
   const sy = useMotionValue(1);
-  const contentOpacity = useMotionValue(origin ? 0 : 1);
-  const scrim = useMotionValue(0);
+  const scrim = useMotionValue(1);
   const fade = useMotionValue(1);
   /** Set the moment closing starts: the board below is usable right away. */
   const [leaving, setLeaving] = useState(false);
@@ -144,40 +148,40 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     }
   }, [editor, note?.doc, note?.trashedAt]);
 
-  // FLIP open: start from the card's centre and glide to full size on GPU transform + opacity.
+  // FLIP open: start from the card's centre and glide to full size. The panel
+  // is laid out at its final pose; the animation only plays the way there, on
+  // transform + opacity, from the compositor.
   useLayoutEffect(() => {
     const el = panelRef.current;
     if (!el) return;
-    void animate(scrim, 1, { duration: 0.24 });
+    const anims: (Animation | null)[] = [play(scrimRef.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 240 })];
     if (reduced) {
-      contentOpacity.set(0);
-      void animate(contentOpacity, 1, { duration: 0.14 });
+      anims.push(play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 140 }));
     } else if (origin) {
       const r = el.getBoundingClientRect();
       const s0 = Math.max(0.68, Math.min(0.92, origin.width / Math.max(1, r.width)));
-      const startX = origin.x + origin.width / 2 - (r.left + (r.width * s0) / 2);
-      const startY = origin.y + origin.height / 2 - (r.top + (r.height * s0) / 2);
-      x.set(startX);
-      y.set(startY);
-      sx.set(s0);
-      sy.set(s0);
-      fade.set(0.35);
-      contentOpacity.set(0);
-      void animate(x, 0, OPEN);
-      void animate(y, 0, OPEN);
-      void animate(sx, 1, OPEN);
-      void animate(sy, 1, OPEN);
-      void animate(fade, 1, { duration: 0.16, ease: 'easeOut' });
-      void animate(contentOpacity, 1, { duration: 0.18, delay: 0.04, ease: 'easeOut' });
+      const from = {
+        x: origin.x + origin.width / 2 - (r.left + (r.width * s0) / 2),
+        y: origin.y + origin.height / 2 - (r.top + (r.height * s0) / 2),
+        sx: s0,
+        sy: s0,
+      };
+      anims.push(
+        play(el, [{ transform: poseCss(from) }, { transform: poseCss(REST) }], OPEN),
+        play(el, [{ opacity: 0.35 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }),
+        play(innerRef.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 40, easing: 'ease-out' }),
+      );
     } else {
-      sx.set(0.92);
-      sy.set(0.92);
-      fade.set(0);
-      void animate(sx, 1, spring.smooth);
-      void animate(sy, 1, spring.smooth);
-      void animate(fade, 1, { duration: 0.18, ease: 'easeOut' });
-      void animate(contentOpacity, 1, { duration: 0.2 });
+      const r = el.getBoundingClientRect();
+      const from = centred(r, REST, 0.94);
+      anims.push(
+        play(el, [{ transform: poseCss(from) }, { transform: poseCss(REST) }], OPEN),
+        play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }),
+        play(innerRef.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 }),
+      );
     }
+    running.current = anims;
+    anims.forEach(releaseWhenDone);
     if (isNew && editor) {
       // Focus now, inside the tap, so iOS opens the keyboard. A new checklist
       // made ProseMirror reject this first focus ("mismatched transaction"),
@@ -228,32 +232,52 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       const el = panelRef.current;
       // The note left this view (archived, trashed, discarded): don't fly into its departing card.
       const target = discard || opts.toCard === false ? null : cardRect(noteId);
-      const exit = CLOSE;
-      void animate(scrim, 0, { duration: 0.22 });
-      void animate(contentOpacity, 0, { duration: 0.12 });
+      // Take over from wherever the panel is right now, even halfway through opening or a pull-down.
+      const pose = el ? currentPose(el) : REST;
+      const alpha = el ? currentOpacity(el) : 1;
+      const veil = scrimRef.current ? currentOpacity(scrimRef.current) : 1;
+      const body = innerRef.current ? currentOpacity(innerRef.current) : 1;
+      running.current.forEach((a) => a?.cancel());
+      running.current = [];
       const motionDone = (async () => {
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const animations: (Animation | null)[] = [
+          play(scrimRef.current, [{ opacity: veil }, { opacity: 0 }], { duration: 220, fill: 'forwards' }),
+          play(innerRef.current, [{ opacity: body }, { opacity: 0 }], { duration: 120, fill: 'forwards' }),
+        ];
         if (reduced) {
-          await animate(fade, 0, { duration: 0.12 });
-        } else if (el && target) {
-          const r = el.getBoundingClientRect();
-          const sCurrent = sx.get();
-          const baseLeft = r.left - x.get();
-          const baseTop = r.top - y.get();
-          const baseW = r.width / Math.max(0.01, sCurrent);
-          const baseH = r.height / Math.max(0.01, sCurrent);
-          const sEnd = Math.max(0.68, Math.min(0.92, target.width / Math.max(1, baseW)));
-          const endX = target.x + target.width / 2 - (baseLeft + (baseW * sEnd) / 2);
-          const endY = target.y + target.height / 2 - (baseTop + (baseH * sEnd) / 2);
-          await Promise.all([
-            animate(x, endX, exit),
-            animate(y, endY, exit),
-            animate(sx, sEnd, exit),
-            animate(sy, sEnd, exit),
-            animate(fade, 0, { duration: 0.2, delay: 0.04, ease: 'easeIn' }),
-          ]);
+          animations.push(play(el, [{ opacity: alpha }, { opacity: 0 }], { duration: 120, fill: 'forwards' }));
         } else {
-          await Promise.all([animate(sx, 0.92, exit), animate(sy, 0.92, exit), animate(fade, 0, { duration: 0.2 })]);
+          const box = {
+            left: r.left - pose.x,
+            top: r.top - pose.y,
+            width: r.width / Math.max(0.01, pose.sx),
+            height: r.height / Math.max(0.01, pose.sy),
+          };
+          let end = centred(box, pose, 0.94);
+          if (target) {
+            const sEnd = Math.max(0.68, Math.min(0.92, target.width / Math.max(1, box.width)));
+            end = {
+              x: target.x + target.width / 2 - (box.left + (box.width * sEnd) / 2),
+              y: target.y + target.height / 2 - (box.top + (box.height * sEnd) / 2),
+              sx: sEnd,
+              sy: sEnd,
+            };
+            // The card comes back under the fading panel, so the two dissolve into each other.
+            window.setTimeout(() => setCardHidden(false), CLOSE.duration * 0.55);
+          }
+          animations.push(
+            play(el, [{ transform: poseCss(pose) }, { transform: poseCss(end) }], { ...CLOSE, fill: 'forwards' }),
+            play(el, [{ opacity: alpha }, { opacity: 0 }], {
+              duration: 200,
+              delay: 40,
+              easing: 'ease-in',
+              fill: 'forwards',
+            }),
+          );
         }
+        await settled(animations);
       })();
       // Whatever happens to the animation (interrupted, page hidden, panel
       // gone), the editor always ends up closed.
@@ -266,7 +290,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
         if (useUi.getState().editor?.noteId === noteId) useUi.getState().closeEditor();
       }
     },
-    [reduced, editor, isNew, noteId, contentOpacity, scrim, fade, sx, sy, x, y],
+    [reduced, editor, isNew, noteId],
   );
 
   // Android/desktop back button closes the editor instead of leaving the app.
@@ -357,6 +381,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   // springs back or flies home into its card with the release velocity.
   const startDismiss = (e: React.PointerEvent): void => {
     if ((e.target as HTMLElement).closest('button')) return;
+    running.current.forEach((a) => a?.cancel());
+    running.current = [];
     const startY = e.clientY;
     let lastY = startY;
     let lastT = performance.now();
@@ -439,7 +465,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
         ...(mobile ? { top: viewport.top, height: viewport.height, bottom: 'auto' } : {}),
       }}
     >
-      <motion.div className={styles.scrim} style={{ opacity: scrim }} onClick={() => close()} />
+      <motion.div ref={scrimRef} className={styles.scrim} style={{ opacity: scrim }} onClick={() => close()} />
       <motion.div
         ref={panelRef}
         className={styles.panel}
@@ -456,7 +482,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           ['--note-bg' as string]: `var(--note-${note.color})`,
         }}
       >
-        <motion.div className={styles.inner} style={{ opacity: contentOpacity }}>
+        <div ref={innerRef} className={styles.inner}>
           <header
             className={styles.header}
             onPointerDown={mobile ? startDismiss : undefined}
@@ -655,7 +681,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
               onClick={saveAndGoHome}
             />
           </div>
-        </motion.div>
+        </div>
       </motion.div>
 
       {exporting && <ExportDialog ids={[noteId]} close={() => setExporting(false)} />}

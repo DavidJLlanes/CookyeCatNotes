@@ -1,9 +1,8 @@
 /**
  * Which cards are allowed to spend a frame budget.
  *
- * Springs and gyroscope writes are compositor-friendly only while few of them
- * run. Cards outside the viewport snap into place and drop out of the tilt
- * set, so a wall of hundreds of notes still moves at 60fps.
+ * Springs are compositor-friendly only while few of them run. Cards outside
+ * the viewport snap into place, so a wall of hundreds of notes still moves at 60fps.
  */
 
 export type MotionMode = 'glide' | 'snap';

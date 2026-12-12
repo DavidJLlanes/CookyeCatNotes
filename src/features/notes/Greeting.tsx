@@ -8,32 +8,45 @@ import { feedback } from '@/features/sound/feedback';
 import { fmt, t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
-import { useNotes } from './notesStore';
+import { useWallNotes } from './useWallNotes';
 import styles from './Greeting.module.css';
 
 /** "Buenos días, David" plus a one-line summary of the day. */
 export function Greeting({ aside }: { aside?: ReactNode }) {
   const part = useDaypart();
   const name = useSettings((s) => s.name.trim());
-  const notes = useNotes((s) => s.notes);
+  const notes = useWallNotes();
 
   const { countText, todayText, todayCount } = useMemo(() => {
-    const active = Object.values(notes).filter((n) => n.trashedAt === null && !n.archived);
     const end = new Date();
     end.setHours(23, 59, 59, 999);
-    const today = Object.values(notes).filter(
-      (n) => n.trashedAt === null && isReminderPending(n.reminder) && n.reminder.at <= end.getTime(),
-    ).length;
+    const endAt = end.getTime();
+    let activeCount = 0;
+    let today = 0;
+    for (const n of Object.values(notes)) {
+      if (n.trashedAt !== null) continue;
+      if (!n.archived) activeCount++;
+      if (isReminderPending(n.reminder) && n.reminder.at <= endAt) today++;
+    }
+    const active = { length: activeCount };
     if (!active.length) {
       return {
         countText: t.greeting.empty,
-        todayText: today ? (today === 1 ? t.greeting.oneReminderToday : fmt(t.greeting.remindersToday, { count: today })) : '',
+        todayText: today
+          ? today === 1
+            ? t.greeting.oneReminderToday
+            : fmt(t.greeting.remindersToday, { count: today })
+          : '',
         todayCount: today,
       };
     }
     return {
       countText: active.length === 1 ? t.greeting.oneNote : fmt(t.greeting.notes, { count: active.length }),
-      todayText: today ? (today === 1 ? t.greeting.oneReminderToday : fmt(t.greeting.remindersToday, { count: today })) : '',
+      todayText: today
+        ? today === 1
+          ? t.greeting.oneReminderToday
+          : fmt(t.greeting.remindersToday, { count: today })
+        : '',
       todayCount: today,
     };
   }, [notes]);

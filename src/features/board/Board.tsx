@@ -3,6 +3,7 @@ import { feedback } from '@/features/sound/feedback';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { useReducedEffects } from '@/ui/useReducedEffects';
 import { BoardCell } from './BoardCell';
+import { exitHints, swipedOut } from './exitHints';
 import type { SwipeActions } from './swipe';
 import {
   columnGeometry,
@@ -29,6 +30,8 @@ interface BoardProps<T extends { id: string }> {
   /** False until storage has hydrated, so initial cards settle in place before animations arm. */
   ready?: boolean;
   itemVersion?(item: T): string;
+  /** Best guess of an unmeasured card's height, so the first measurement hardly moves anything. */
+  estimateHeight?(item: T, columnWidth: number, mode: LayoutMode): number;
   renderItem(item: T, mode: LayoutMode): ReactNode;
   renderHeader(title: string, groupKey: string): ReactNode;
   onOpen(item: T, el: HTMLElement): void;
@@ -49,12 +52,30 @@ const MERGE_DWELL_MS = 420;
 const REORDER_DWELL_MS = 180;
 
 const HEADER_PREFIX = '§';
+/** Longest exit (a card crumpling into the trash) plus a little slack. */
+const GHOST_MS = 700;
+
+/** What one slot looked like when it last rendered, so an exit can replay it. */
+interface ShownSlot<T> {
+  cellKey: string;
+  groupKey: string;
+  header?: string;
+  item?: T;
+  mode: LayoutMode;
+  measurementKey: string;
+  placement: { x: number; y: number; width: number; height: number };
+}
+interface Ghost<T> extends ShownSlot<T> {
+  id: string;
+  swipedTo: number;
+}
 
 export function Board<T extends { id: string }>({
   groups,
   mode,
   ready = true,
   itemVersion,
+  estimateHeight,
   renderItem,
   renderHeader,
   onOpen,
@@ -79,9 +100,7 @@ export function Board<T extends { id: string }>({
         const top = -(containerRef.current?.getBoundingClientRect().top ?? 0);
         const vh = window.innerHeight;
         setWindowRange((prev) =>
-          Math.abs(prev.top - top) < 240 && Math.abs(prev.bottom - top - vh) < 240
-            ? prev
-            : { top, bottom: top + vh },
+          Math.abs(prev.top - top) < 240 && Math.abs(prev.bottom - top - vh) < 240 ? prev : { top, bottom: top + vh },
         );
       });
     };
@@ -155,6 +174,11 @@ export function Board<T extends { id: string }>({
     () => new Map(flat.map((r) => [r.key, r.header ?? itemVersion?.(byId.get(r.key)!) ?? ''])),
     [flat, byId, itemVersion],
   );
+  /** One precomputed height-cache key per row, rebuilt only when the rows or the column size change. */
+  const cacheKeys = useMemo(
+    () => new Map(flat.map((r) => [r.key, `${sizeKey}|${r.key}|${versions.get(r.key)}`])),
+    [flat, sizeKey, versions],
+  );
   const heightsRef = useRef(heights);
   heightsRef.current = heights;
   const versionsRef = useRef(versions);
@@ -208,14 +232,6 @@ export function Board<T extends { id: string }>({
 
   useEffect(() => () => cancelAnimationFrame(heightRafRef.current), []);
 
-  useEffect(() => {
-    if (drag) document.documentElement.dataset.boardDrag = '';
-    else delete document.documentElement.dataset.boardDrag;
-    return () => {
-      delete document.documentElement.dataset.boardDrag;
-    };
-  }, [drag]);
-
   const commitHeights = useCallback(
     (entries: [string, number][]) => {
       let queued = false;
@@ -263,13 +279,15 @@ export function Board<T extends { id: string }>({
   }, [settled, ready, width]);
 
   const layout = useMemo(() => {
-    const items: LayoutItem[] = flat.map((r) => ({
-      key: r.key,
-      height: heights.get(`${sizeKey}|${r.key}|${versions.get(r.key)}`) ?? (r.header ? 44 : 240),
-      span: r.header ? 'full' : undefined,
-    }));
+    const items: LayoutItem[] = flat.map((r) => {
+      // The guess is only worked out for rows that have not been measured yet.
+      const height =
+        heights.get(cacheKeys.get(r.key)!) ??
+        (r.header ? 44 : (estimateHeight?.(byId.get(r.key)!, columnWidth, mode) ?? 240));
+      return { key: r.key, height, span: r.header ? 'full' : undefined };
+    });
     return computeLayout(items, options);
-  }, [flat, heights, sizeKey, options, versions]);
+  }, [flat, heights, cacheKeys, options, estimateHeight, byId, columnWidth, mode]);
 
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
@@ -371,11 +389,31 @@ export function Board<T extends { id: string }>({
     if (original !== d.order.join()) onReorder(d.group, d.order);
   }, [groups, onReorder, onMerge]);
 
+  // --- Exits ---------------------------------------------------------------
+  // A card removed by an explicit action (trash, archive, merge, swipe) leaves
+  // a short-lived ghost that plays its exit. The live list never waits for it:
+  // keeping every card behind an exit-aware wrapper made scrolling a long wall
+  // visibly heavier, and cards that merely scroll away or get filtered out
+  // should not animate anyway.
+  const [ghosts, setGhosts] = useState<Ghost<T>[]>([]);
+  const shownRef = useRef(new Map<string, ShownSlot<T>>());
+  const shownNow = new Map<string, ShownSlot<T>>();
+  const dropGhost = useCallback((id: string) => setGhosts((g) => g.filter((x) => x.id !== id)), []);
+  useLayoutEffect(() => {
+    const before = shownRef.current;
+    const leaving: Ghost<T>[] = [];
+    before.forEach((slot, key) => {
+      if (shownNow.has(key) || !(exitHints.has(key) || swipedOut.has(key))) return;
+      leaving.push({ ...slot, id: `${key}@${performance.now()}`, swipedTo: swipedOut.get(key) ?? 0 });
+    });
+    shownRef.current = shownNow;
+    if (leaving.length) setGhosts((g) => [...g, ...leaving]);
+  });
+
   return (
     <div
       ref={containerRef}
       className={styles.board}
-      data-tilt-scope=""
       style={{ height: layout.height }}
       onFocusCapture={(e) => {
         const key = (e.target as HTMLElement).closest<HTMLElement>('[data-cell-key]')?.dataset.cellKey ?? null;
@@ -390,7 +428,7 @@ export function Board<T extends { id: string }>({
         if (!p) return null;
         const focused = focusedKey === r.key;
         const held = drag?.key === r.key;
-        const measured = heights.has(`${sizeKey}|${r.key}|${versions.get(r.key)}`);
+        const measured = heights.has(cacheKeys.get(r.key)!);
         const glide =
           motionMode({
             y: p.y,
@@ -416,6 +454,16 @@ export function Board<T extends { id: string }>({
         )
           return null;
         const item = r.header ? undefined : byId.get(r.key);
+        const measurementKey = `${sizeKey}|${versions.get(r.key)}`;
+        shownNow.set(r.key, {
+          cellKey: r.key,
+          groupKey: r.group,
+          header: r.header,
+          item,
+          mode,
+          measurementKey,
+          placement: p,
+        });
         return (
           <BoardSlot
             key={r.key}
@@ -424,7 +472,7 @@ export function Board<T extends { id: string }>({
             header={r.header}
             item={item}
             mode={mode}
-            measurementKey={`${sizeKey}|${versions.get(r.key)}`}
+            measurementKey={measurementKey}
             placement={p}
             settled={settled}
             reduced={reduced}
@@ -449,9 +497,69 @@ export function Board<T extends { id: string }>({
           />
         );
       })}
+      {ghosts.map((g) => (
+        <GhostSlot
+          key={g.id}
+          ghost={g}
+          settled={settled}
+          reduced={reduced}
+          containerRef={containerRef}
+          renderItem={renderItem}
+          renderHeader={renderHeader}
+          onDone={dropGhost}
+        />
+      ))}
     </div>
   );
 }
+
+/** One exit, played on a copy of the card that already left the list. */
+function GhostSlot<T extends { id: string }>({
+  ghost,
+  settled,
+  reduced,
+  containerRef,
+  renderItem,
+  renderHeader,
+  onDone,
+}: {
+  ghost: Ghost<T>;
+  settled: boolean;
+  reduced: boolean;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  renderItem(item: T, mode: LayoutMode): ReactNode;
+  renderHeader(title: string, groupKey: string): ReactNode;
+  onDone(id: string): void;
+}) {
+  useEffect(() => {
+    const timer = window.setTimeout(() => onDone(ghost.id), GHOST_MS);
+    return () => window.clearTimeout(timer);
+  }, [ghost.id, onDone]);
+  return (
+    <BoardSlot
+      {...ghost}
+      settled={settled}
+      reduced={reduced}
+      glide={false}
+      dormant={false}
+      leaving
+      dragging={false}
+      merging={false}
+      mergeTarget={false}
+      draggable={false}
+      containerRef={containerRef}
+      onMeasure={noop}
+      onOpen={noop}
+      renderItem={renderItem}
+      renderHeader={renderHeader}
+      onDragStart={() => false}
+      onDragMove={noop}
+      onDragEnd={noop}
+    />
+  );
+}
+
+function noop(): void {}
 
 interface BoardSlotProps<T extends { id: string }> {
   cellKey: string;
@@ -465,6 +573,8 @@ interface BoardSlotProps<T extends { id: string }> {
   reduced: boolean;
   glide: boolean;
   dormant: boolean;
+  leaving?: boolean;
+  swipedTo?: number;
   dragging: boolean;
   merging: boolean;
   mergeTarget: boolean;
@@ -499,6 +609,7 @@ function sameSlotProps<T extends { id: string }>(a: BoardSlotProps<T>, b: BoardS
     a.reduced === b.reduced &&
     a.glide === b.glide &&
     a.dormant === b.dormant &&
+    a.leaving === b.leaving &&
     a.dragging === b.dragging &&
     a.merging === b.merging &&
     a.mergeTarget === b.mergeTarget &&
@@ -529,6 +640,8 @@ const BoardSlot = memo(function BoardSlot<T extends { id: string }>({
   reduced,
   glide,
   dormant,
+  leaving,
+  swipedTo,
   dragging,
   merging,
   mergeTarget,
@@ -572,6 +685,8 @@ const BoardSlot = memo(function BoardSlot<T extends { id: string }>({
       reduced={reduced}
       glide={glide}
       dormant={dormant}
+      leaving={leaving}
+      swipedTo={swipedTo}
       swipe={swipe}
       dragging={dragging}
       merging={merging}

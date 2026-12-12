@@ -73,6 +73,9 @@ export interface SyncAdapter {
   onLocalChange(listener: () => void): () => void;
 }
 
+/** Above this many changed notes, reading the whole table in one go is faster than fetching them one by one. */
+const BULK_READ_FROM = 200;
+
 export class DexieNotesRepository implements NotesRepository, SyncAdapter {
   private readonly listeners = new Set<() => void>();
 
@@ -103,11 +106,50 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
     });
   }
 
+  /**
+   * Live view of the stores. Only the notes whose `updatedAt` changed are read
+   * from IndexedDB; every other note keeps the very same object it had in the
+   * previous snapshot. That keeps each save O(changes) instead of O(notes),
+   * and lets the UI skip every card that did not change by reference.
+   */
   subscribe(listener: (snapshot: Snapshot) => void): () => void {
-    const sub = liveQuery(async () => ({
-      notes: await this.db.notes.toArray(),
-      labels: await this.db.labels.orderBy('name').toArray(),
-    })).subscribe({ next: listener, error: (e) => console.error('[repository]', e) });
+    const known = new Map<string, Note>();
+    const sub = liveQuery(async () => {
+      const [ids, stamps, total, labels] = await Promise.all([
+        this.db.notes.orderBy('updatedAt').primaryKeys(),
+        this.db.notes.orderBy('updatedAt').keys(),
+        this.db.notes.count(),
+        this.db.labels.orderBy('name').toArray(),
+      ]);
+      // A note without an `updatedAt` is not in that index: read everything this once.
+      const complete = ids.length === total;
+      const fresh = new Map<string, Note>();
+      if (complete) {
+        const changed = ids.filter((id, i) => known.get(id as string)?.updatedAt !== stamps[i]);
+        if (changed.length > BULK_READ_FROM) {
+          // First load, a big sync or a restore: one cursor sweep beats thousands of single reads.
+          const wanted = new Set<string>(changed as string[]);
+          (await this.db.notes.toArray()).forEach((n) => wanted.has(n.id) && fresh.set(n.id, n));
+        } else {
+          const read = await this.db.notes.bulkGet(changed);
+          read.forEach((n, i) => n && fresh.set(changed[i] as string, n));
+        }
+      } else {
+        (await this.db.notes.toArray()).forEach((n) => fresh.set(n.id, n));
+      }
+      const notes: Note[] = [];
+      const next = new Map<string, Note>();
+      const source = complete ? ids : [...fresh.keys()];
+      for (const id of source) {
+        const note = fresh.get(id as string) ?? known.get(id as string);
+        if (!note) continue;
+        notes.push(note);
+        next.set(note.id, note);
+      }
+      known.clear();
+      next.forEach((n, id) => known.set(id, n));
+      return { notes, labels };
+    }).subscribe({ next: listener, error: (e) => console.error('[repository]', e) });
     return () => sub.unsubscribe();
   }
 
@@ -198,6 +240,7 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
         .equals(id)
         .modify((n) => {
           n.labels = n.labels.filter((l) => l !== id);
+          n.updatedAt = Math.max(Date.now(), n.updatedAt + 1);
           touched.push(`n:${n.id}`);
         });
       await this.track([`l:${id}`, ...touched]);

@@ -17,8 +17,6 @@ interface SettingsState {
   sidebarCollapsed: boolean;
   /** Optional first name for the greeting. */
   name: string;
-  /** Cards follow the phone's tilt (gyroscope). */
-  tilt: boolean;
   /** The welcome tour has been seen. */
   onboarded: boolean;
   /** Minutes away from the app before the password is asked again (0 = every time). */
@@ -41,9 +39,6 @@ export const useSettings = create<SettingsState & SettingsActions>()(
       sort: 'recent',
       sidebarCollapsed: false,
       name: '',
-      // Off by default: re-lighting every card on each gyroscope tick costs
-      // frames on phones, and smoothness comes first.
-      tilt: false,
       onboarded: false,
       // -1 = never: like any signed-in app, this device stays unlocked until you lock it.
       lockAfterMin: -1,
@@ -51,15 +46,15 @@ export const useSettings = create<SettingsState & SettingsActions>()(
     }),
     {
       name: 'ccn.settings',
-      version: 4,
+      version: 5,
       migrate: (old, from) => {
         let state = old as Partial<SettingsState>;
         // v2: remember the unlock on this device by default (David's choice).
         if (from < 2) state = { ...state, lockAfterMin: -1 };
-        // v3: gyroscope parallax off; it made the whole UI lag on iPhone.
-        if (from < 3) state = { ...state, tilt: false };
         // v4: new silentSounds flag, off (respect the iPhone's silent switch).
         if (from < 4) state = { ...state, silentSounds: false };
+        // v5: the gyroscope option was removed; drop its stored value.
+        if (from < 5) delete (state as { tilt?: boolean }).tilt;
         return state as SettingsState;
       },
     },

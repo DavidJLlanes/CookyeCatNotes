@@ -47,7 +47,11 @@
   pointer-events: none;
 }
 
-.cell[data-gliding] {
+/* Every live card owns its compositor layer. Springs write transforms from
+   JS every frame; on a shared layer that repaints the whole wall (shadows
+   included) per frame, on its own layer it is only re-composited. Dormant
+   cards, far from the screen, give theirs back. */
+.cell:not([data-dormant]) {
   will-change: transform;
 }
 

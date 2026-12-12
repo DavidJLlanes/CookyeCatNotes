@@ -19,6 +19,12 @@ interface NotesState {
   hydrated: boolean;
   notes: Record<string, Note>;
   labels: Label[];
+  /**
+   * Which notes the last local edit touched. Valid only while `notes` is still
+   * the very map it describes; anything else (a storage snapshot, a bulk
+   * label change) leaves it stale, and readers fall back to comparing everything.
+   */
+  changed: { notes: Record<string, Note>; ids: readonly string[] } | null;
 }
 
 interface NotesActions {
@@ -205,6 +211,12 @@ function merge(current: Record<string, Note>, snapshot: Snapshot): { notes: Reco
     if (deleting.has(n.id)) continue;
     const mine = current[n.id];
     const base = bases.get(n.id);
+    // The repository hands back the same object for a note that did not change:
+    // nothing to compare, nothing to re-render.
+    if (mine === n && base === n && !pending.has(n.id)) {
+      next[n.id] = n;
+      continue;
+    }
     const own = ownWrites.get(n.id);
     const echo = own !== undefined && deepEqual(n, own);
     // A read from before our last write committed: ignore it.
@@ -246,7 +258,10 @@ export const useNotes = create<NotesStore>()((set, get) => {
       updatedAt: Math.max(now, prev.updatedAt + 1),
       ...(edits && { editedAt: now }),
     };
-    set((s) => ({ notes: { ...s.notes, [id]: note } }));
+    set((s) => {
+      const notes = { ...s.notes, [id]: note };
+      return { notes, changed: { notes, ids: [id] } };
+    });
     schedule([note], opts.immediate ?? true);
     return note;
   };
@@ -255,6 +270,7 @@ export const useNotes = create<NotesStore>()((set, get) => {
     hydrated: false,
     notes: {},
     labels: [],
+    changed: null,
 
     connect(r) {
       repo = r;
@@ -327,7 +343,7 @@ export const useNotes = create<NotesStore>()((set, get) => {
         next[id] = updated;
         changed.push(updated);
       }
-      set({ notes: next });
+      set({ notes: next, changed: { notes: next, ids: changed.map((n) => n.id) } });
       schedule(changed, true);
     },
 
@@ -505,7 +521,9 @@ export const useNotes = create<NotesStore>()((set, get) => {
         notes: Object.fromEntries(
           Object.entries(s.notes).map(([k, n]) => [
             k,
-            n.labels.includes(id) ? { ...n, labels: n.labels.filter((l) => l !== id) } : n,
+            n.labels.includes(id)
+              ? { ...n, labels: n.labels.filter((l) => l !== id), updatedAt: Math.max(Date.now(), n.updatedAt + 1) }
+              : n,
           ]),
         ),
       }));

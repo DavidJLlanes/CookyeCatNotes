@@ -47,34 +47,3 @@
 .result { margin: 2px 0 0; font-size: 13px; line-height: 1.45; font-weight: 600; color: var(--text-2); }
 .result[data-level='bad'] { color: #dc2626; }
 
-.level {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--text-2);
-}
-
-.levelRing {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: radial-gradient(circle, color-mix(in oklab, var(--text) 4%, transparent) 0 30%, transparent 31%);
-}
-
-.levelDot {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--brand-grad);
-  box-shadow: 0 4px 10px -3px rgba(240, 120, 47, 0.7);
-  will-change: transform;
-  transition: transform 0.08s linear;
-}
-
-.level[data-live] { color: var(--text); }

@@ -221,7 +221,7 @@ export function TabBar() {
               createAndOpen(createRef.current, { labelId: labelId() });
             }}
           >
-            <span className={styles.createShine} data-shine="" />
+            <span className={styles.createShine} />
             <motion.span style={{ display: 'grid' }} animate={{ rotate: menu ? 135 : 0 }} transition={spring.jelly}>
               <Icon name="plus" size={28} strokeWidth={2.6} />
             </motion.span>

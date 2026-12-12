@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { repository, syncAdapter } from '@/data';
-import { startDeviceTilt } from '@/features/board/deviceTilt';
 import { startSyncEngine } from '@/features/sync/syncEngine';
 import { createAndOpen } from '@/features/notes/Composer';
 import { useNotes } from '@/features/notes/notesStore';
@@ -39,7 +38,6 @@ export function useAppLifecycle(): void {
     const stopScheduler = startReminderScheduler();
     const stopPush = startPushSync();
     const stopSync = startSyncEngine(syncAdapter);
-    const stopTilt = startDeviceTilt();
     // Ask the browser not to evict notes under storage pressure.
     void navigator.storage?.persist?.().catch(() => false);
 
@@ -85,7 +83,6 @@ export function useAppLifecycle(): void {
       stopScheduler();
       stopPush();
       stopSync();
-      stopTilt();
       unsubHydrate();
       navigator.serviceWorker?.removeEventListener('message', onMessage);
       offSilent();

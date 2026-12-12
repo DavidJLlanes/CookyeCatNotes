@@ -1,6 +1,7 @@
 import { matchesType, type ContentFilter } from '@/core/content';
 import { editedAt, type Note } from '@/core/note';
 import { isReminderPending } from '@/core/reminder';
+import { haystackOf, queryWords } from './search';
 
 export type Section =
   | { kind: 'notes' }
@@ -28,21 +29,19 @@ function inSection(note: Note, section: Section): boolean {
   }
 }
 
-export function normalize(s: string): string {
-  return s
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
-}
+export { normalize } from './search';
 
 export function matchesQuery(note: Note, query: string, unlocked = false): boolean {
-  const q = normalize(query.trim());
-  if (!q) return true;
+  const words = queryWords(query);
+  return !words.length || matchesWords(note, words, unlocked);
+}
+
+/** Same as `matchesQuery` for a query already split into folded words (one split per search, not per note). */
+export function matchesWords(note: Note, words: readonly string[], unlocked = false): boolean {
+  if (!words.length) return true;
   // Private notes are only searchable by title.
-  const media =
-    note.media?.map((m) => (m.kind === 'photo' ? m.caption : m.segments.map((s) => s.text).join(' '))).join(' ') ?? '';
-  const haystack = normalize(note.locked && !unlocked ? note.title : [note.title, note.text, media].join('\n'));
-  return q.split(/\s+/).every((word) => haystack.includes(word));
+  const haystack = haystackOf(note, unlocked);
+  return words.every((word) => haystack.includes(word));
 }
 
 export interface SectionNotes {
@@ -56,12 +55,13 @@ export function selectSection(
   query: string,
   options: { filter?: ContentFilter; labelId?: string; sort?: 'manual' | 'recent'; unlocked?: boolean } = {},
 ): SectionNotes {
+  const words = queryWords(query);
   const list = Object.values(all).filter(
     (n) =>
       inSection(n, section) &&
       (!options.labelId || n.labels.includes(options.labelId)) &&
       matchesType(n, options.filter ?? 'all', options.unlocked) &&
-      matchesQuery(n, query, options.unlocked),
+      matchesWords(n, words, options.unlocked),
   );
   if (section.kind === 'reminders') {
     list.sort((a, b) => {

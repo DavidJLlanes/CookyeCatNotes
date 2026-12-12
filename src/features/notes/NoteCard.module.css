@@ -263,21 +263,6 @@
   background: color-mix(in oklab, var(--surface) 60%, transparent);
 }
 
-/* Tilt only the cards actually on screen. The sensor writes --tilt-x/y onto
-   those cards; an inherited variable on the board would restyle every note
-   on every frame. The short linear transition is interpolated by the
-   compositor between samples. */
-.card[data-tilt-live] {
-  transform: perspective(900px) rotateX(calc(var(--tilt-y) * -3.2deg)) rotateY(calc(var(--tilt-x) * 3.2deg));
-  transition: transform 90ms linear;
-}
-@media (hover: hover) {
-  :global([role='button']):hover .card[data-tilt-live] {
-    transform: perspective(900px) rotateX(calc(var(--tilt-y) * -3.2deg)) rotateY(calc(var(--tilt-x) * 3.2deg))
-      translate3d(0, -3px, 0);
-  }
-}
-
 .card[data-phrase] .title {
   /* A one-line thought reads like a headline, but never a billboard. */
   font-size: clamp(19px, 1.6vw, 23px);

@@ -183,7 +183,6 @@ export const es = {
     notificationsOff: 'Desactivadas',
     enable: 'Activar',
     about: 'Hecho con mimo · v{version}',
-    tilt: 'Inclinación con el móvil',
     privacy: 'Privacidad',
   },
   sync: {

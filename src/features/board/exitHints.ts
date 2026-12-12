@@ -10,3 +10,14 @@ export function hintExit(id: string, kind: ExitKind): void {
   exitHints.set(id, kind);
   setTimeout(() => exitHints.delete(id), 1500);
 }
+
+/**
+ * Cards that were swiped away: they already sit this far (px) off to the side,
+ * so their exit only has to let them go instead of replaying a story.
+ */
+export const swipedOut = new Map<string, number>();
+
+export function hintSwipe(id: string, offset: number): void {
+  swipedOut.set(id, offset);
+  setTimeout(() => swipedOut.delete(id), 1500);
+}

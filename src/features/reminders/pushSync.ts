@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { t } from '@/i18n';
 import { isReminderPending } from '@/core/reminder';
 import { useNotes } from '@/features/notes/notesStore';
+import { reminderRelevantChange } from '@/features/notes/reminderDiff';
 import { PERMISSION_GRANTED_EVENT } from './notifications';
 
 /**
@@ -231,8 +232,9 @@ export function startPushSync(): () => void {
     clearTimeout(timer);
     void syncReminders();
   };
-  const unsub = useNotes.subscribe((s) => {
+  const unsub = useNotes.subscribe((s, prev) => {
     if (!s.hydrated) return;
+    if (prev.hydrated && !reminderRelevantChange(prev, s)) return;
     const sig = Object.values(s.notes)
       .filter((n) => n.trashedAt === null && isReminderPending(n.reminder))
       .map((n) => `${n.id}:${n.reminder!.at}:${n.reminder!.repeat}:${n.title}:${n.locked ? 1 : 0}`)

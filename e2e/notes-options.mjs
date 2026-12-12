@@ -123,7 +123,7 @@ async function open(browser, ctxOpts, safari) {
     if (!localStorage.getItem('ccn.settings'))
       localStorage.setItem(
         'ccn.settings',
-        JSON.stringify({ state: { onboarded: true, name: 'David', sounds: false }, version: 4 }),
+        JSON.stringify({ state: { onboarded: true, name: 'David', sounds: false }, version: 5 }),
       );
   });
   await page.goto(BASE);
