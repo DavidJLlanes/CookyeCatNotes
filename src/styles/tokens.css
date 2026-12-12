@@ -24,6 +24,15 @@
   --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
   /* Handwriting for the shopping list. */
   --font-script: 'Pinyon Script', 'Snell Roundhand', 'Apple Chancery', var(--font-display);
+  /*
+   * Type scale (printer's hierarchy): a title in spaced capitals, a kicker
+   * above or beside content, body text, and notes in the margin (italic serif).
+   */
+  --type-title: 500 clamp(17px, 1.6vw, 22px) / 1.2 var(--font-display);
+  --type-kicker: 600 11.5px / 1.3 var(--font-display);
+  --type-margin: italic 400 15px / 1.45 var(--font-display);
+  --track-title: 0.16em;
+  --track-kicker: 0.18em;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
 
   --radius-xs: 8px;

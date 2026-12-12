@@ -209,3 +209,11 @@
     font-size: 13.5px;
   }
 }
+
+.engraving {
+  flex: none;
+  width: 64px;
+  height: 54px;
+  color: #6b4f2c;
+  opacity: 0.8;
+}

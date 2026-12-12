@@ -130,3 +130,58 @@
   width: 100%;
   margin-top: var(--space-4);
 }
+
+/*
+ * Printed on aged paper: the ink colours are fixed whatever the theme, and a
+ * fine rule frames the sheet like the planner's pages.
+ */
+.panel[data-paper] {
+  --text: #3b2a1a;
+  --text-2: #6b5640;
+  --text-3: #705a3c;
+  --line: rgba(110, 75, 30, 0.18);
+  --line-strong: rgba(110, 75, 30, 0.3);
+  --surface: rgba(255, 251, 240, 0.78);
+  --surface-2: #e6d9bb;
+  --surface-3: #d9c9a6;
+  --bg-elevated: #f3ead6;
+  --panel-edge: inset 0 0 0 0.6px rgba(110, 75, 30, 0.42);
+  color-scheme: light;
+  color: var(--text);
+  background:
+    radial-gradient(140% 110% at 50% 40%, transparent 60%, rgba(130, 85, 30, 0.16) 100%),
+    url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
+    #efe4c9;
+}
+
+.panel[data-paper]::before {
+  box-shadow:
+    var(--panel-edge),
+    inset 0 0 0 7px transparent;
+}
+
+.panel[data-paper] .content {
+  box-shadow: inset 0 0 0 0 transparent;
+}
+
+.panel[data-paper] .title {
+  font: var(--type-title);
+  font-size: 19px;
+  letter-spacing: var(--track-title);
+  text-transform: uppercase;
+}
+
+/* The printed frame, inside the edge. */
+.panel[data-paper] .frame {
+  position: absolute;
+  inset: 8px;
+  z-index: 3;
+  border: 0.8px solid rgba(120, 85, 40, 0.38);
+  border-radius: calc(var(--radius-lg) - 6px);
+  pointer-events: none;
+}
+
+.root[data-mobile] .panel[data-paper] .frame {
+  border-bottom: 0;
+  border-radius: calc(var(--radius-xl) - 6px) calc(var(--radius-xl) - 6px) 0 0;
+}

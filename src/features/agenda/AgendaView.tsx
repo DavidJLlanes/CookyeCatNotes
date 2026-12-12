@@ -10,6 +10,7 @@ import { useMediaQuery } from '@/ui/useMediaQuery';
 import { DayPage } from './DayPage';
 import { MonthPage } from './MonthPage';
 import { Notebook } from '@/features/notebook/Notebook';
+import { SectionTabs } from '@/features/notebook/SectionTabs';
 import { QuickAdd } from './QuickAdd';
 import { RoutinesSheet } from './RoutinesSheet';
 import { moveActivity } from './agendaActions';
@@ -26,16 +27,40 @@ import styles from './AgendaView.module.css';
 export const SPREAD_QUERY = '(min-width: 1080px)';
 
 /** How the sheets change: sideways when turning pages, a soft zoom when switching month ↔ day. */
-type Change = { kind: 'turn'; dir: 1 | -1 } | { kind: 'zoom'; dir: 1 | -1; origin?: string };
+type Change = { kind: 'turn'; dir: 1 | -1; flip?: boolean } | { kind: 'zoom'; dir: 1 | -1; origin?: string };
+
+/** A page turning over the rings: lifts from its outer edge and swings on the binding (single page). */
+const FLIP = { duration: 0.56, ease: [0.45, 0.05, 0.3, 1] } as const;
 
 const pageVariants: Variants = {
   enter: (c: Change) =>
     c.kind === 'turn'
-      ? { opacity: 0, x: c.dir * 36 }
+      ? c.flip
+        ? // Turning back: the previous page swings in on top. Turning forward: the next one waits underneath.
+          c.dir < 0
+          ? { opacity: 1, rotateY: -90, x: 0, zIndex: 3 }
+          : { opacity: 1, rotateY: 0, x: 0, zIndex: 1 }
+        : { opacity: 0, x: c.dir * 36 }
       : { opacity: 0, scale: c.origin ? 0.72 : c.dir > 0 ? 0.965 : 1.03 },
-  center: { opacity: 1, x: 0, scale: 1 },
+  center: (c: Change) =>
+    c.kind === 'turn' && c.flip
+      ? { opacity: 1, rotateY: 0, x: 0, scale: 1, transition: FLIP }
+      : { opacity: 1, x: 0, rotateY: 0, scale: 1 },
   exit: (c: Change) =>
-    c.kind === 'turn' ? { opacity: 0, x: c.dir * -36 } : { opacity: 0, scale: c.dir > 0 ? 1.03 : 0.965 },
+    c.kind === 'turn'
+      ? c.flip
+        ? c.dir > 0
+          ? { rotateY: -90, zIndex: 3, transition: FLIP }
+          : { opacity: 0, zIndex: 1, transition: { duration: 0.2, delay: 0.36 } }
+        : { opacity: 0, x: c.dir * -36 }
+      : { opacity: 0, scale: c.dir > 0 ? 1.03 : 0.965 },
+};
+
+/** The paper behind a page while it turns, so what swings is a sheet and not floating ink. */
+const backingVariants: Variants = {
+  enter: (c: Change) => ({ opacity: c.kind === 'turn' && c.flip && c.dir < 0 ? 1 : 0 }),
+  center: { opacity: 0, transition: { delay: 0.5, duration: 0.12 } },
+  exit: (c: Change) => ({ opacity: c.kind === 'turn' && c.flip && c.dir > 0 ? 1 : 0, transition: { duration: 0 } }),
 };
 
 const onDropOn = (day: DayKey, d: DragItem): void => moveActivity(d.from, d.item, day);
@@ -77,7 +102,7 @@ export function AgendaView() {
   const turn = useCallback(
     (step: 1 | -1): void => {
       feedback('page');
-      setChange({ kind: 'turn', dir: step });
+      setChange({ kind: 'turn', dir: step, flip: pages === 1 });
       const v = useAgendaView.getState();
       if (v.mode === 'month') v.setMonth(addMonths(v.month, step * pages));
       else v.select(addDays(v.selected, step * pages));
@@ -159,7 +184,7 @@ export function AgendaView() {
         }}
         onPointerCancel={() => (swipe.current = null)}
       >
-        <Notebook spread={spread}>
+        <Notebook spread={spread} sideTabs={<SectionTabs />}>
           <div ref={deck} className={styles.deck}>
           <AnimatePresence initial={false} custom={change}>
             <motion.div
@@ -168,13 +193,22 @@ export function AgendaView() {
               data-spread={spread || undefined}
               data-mode={mode}
               custom={change}
-              style={change.kind === 'zoom' && change.origin ? { transformOrigin: change.origin } : undefined}
+              style={
+                change.kind === 'zoom' && change.origin
+                  ? { transformOrigin: change.origin }
+                  : // A single page always hinges on the rings at its left: the page leaving keeps
+                    // the style it was last drawn with, so it must already be set before any turn.
+                    !spread
+                    ? { transformOrigin: '0% 50%' }
+                    : undefined
+              }
               variants={pageVariants}
               initial="enter"
               animate="center"
               exit="exit"
               transition={spring.smooth}
             >
+              {!spread && <motion.span className={styles.backing} variants={backingVariants} custom={change} aria-hidden="true" />}
               {mode === 'month' ? (
                 <>
                   <MonthPage

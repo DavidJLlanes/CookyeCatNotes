@@ -42,12 +42,12 @@ src/
   core/        Modelo de dominio puro (tipos, reglas de recordatorios). Sin React ni navegador.
   data/        Persistencia (IndexedDB con Dexie) tras la interfaz NotesRepository.
   i18n/        Todos los textos de la interfaz y el formato de fechas.
-  ui/          Sistema de diseño: iconos y glifos, Icon3D, botones, Sheet, Toaster, muelles.
+  ui/          Sistema de diseño: iconos y glifos, Icon3D, botones, Sheet (también en papel), Toaster, muelles y texturas (textures/).
   features/
     board/     Motor de maquetación puro (masonry/grid/list), estimación de alturas y celdas con arrastre.
     notes/     Store, selectores, búsqueda (search/), tarjeta, vista y acciones con deshacer.
     editor/    Editor TipTap, barra de formato, selector de color y transición tarjeta ↔ editor (transition.ts).
-    notebook/  Cuaderno compartido: tapa de piel, hojas, anillas, adornos, pestañas de índice y tarjeta emergente.
+    notebook/  Cuaderno compartido: tapa de piel, hojas, anillas, adornos, grabados, pestañas de índice y de sección, tarjeta emergente.
     agenda/    Libreta (mes/día, 1 o 2 hojas), actividades con estados, horario, rutinas y paso de notas a la agenda.
     shopping/  Lista de la compra: pendiente y productos, con su propia hoja desplazable.
     reminders/ Planificador, permisos, notificaciones y puente Web Push.
@@ -97,6 +97,15 @@ Sección propia con el mismo cuaderno (`features/shopping/`, lógica pura en `co
 - La hoja tiene su propio scroll; la app no se desplaza. En escritorio las pestañas de índice van en el borde derecho, como en una agenda de anillas; en móvil, arriba, para que la hoja conserve todo el ancho.
 
 Para añadir otra sección: su tipo en `Section` (`features/notes/selectors.ts`), su entrada en `navigation.ts` y el menú, y una línea en `app/SectionView.tsx`.
+
+## Acabado del cuaderno
+
+- **Separadores de sección**: en pantallas anchas, Agenda, Compra, Avisos y Notas son pestañas en el borde derecho del cuaderno (`notebook/SectionTabs.tsx`).
+- **Pasar página**: con una sola hoja, la página gira sobre las anillas con su papel detrás; con dos hojas, se desliza.
+- **Primera apertura**: la primera vez en cada dispositivo, el broche cede y la tapa se abre (no se repite, y no ocurre con animaciones reducidas).
+- **Escritorio**: luz cálida de lámpara alrededor del cuaderno y su sombra sobre la mesa; las anillas reciben un brillo al aparecer.
+- **Grabados** para las hojas vacías (`notebook/Engravings.tsx`) y **ajustes impresos** en papel (`<Sheet paper>`).
+- **Escala tipográfica** común en `styles/tokens.css`: `--type-title`, `--type-kicker`, `--type-margin` y sus espaciados.
 
 ## Rendimiento
 

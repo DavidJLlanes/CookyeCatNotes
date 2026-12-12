@@ -54,6 +54,13 @@ export function Rings({ spread }: { spread: boolean }) {
               <stop offset="0.82" stopColor="#7a5112" />
               <stop offset="1" stopColor="#b0832e" />
             </linearGradient>
+            {/* A band of light that runs once across the gold when the planner appears. */}
+            <linearGradient id={g('sheen')} gradientUnits="userSpaceOnUse" x1="-40" y1="0" x2="0" y2="0">
+              <stop offset="0" stopColor="#fff" stopOpacity="0" />
+              <stop offset="0.5" stopColor="#fffbe8" stopOpacity="0.95" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+              <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to={`${w + 40} 0`} begin="0.5s" dur="1.3s" fill="freeze" />
+            </linearGradient>
             <radialGradient id={g('hole')} cx="0.5" cy="0.4" r="0.6">
               <stop offset="0" stopColor="#1e1309" stopOpacity="0.95" />
               <stop offset="0.75" stopColor="#3e2a16" stopOpacity="0.8" />
@@ -88,6 +95,7 @@ export function Rings({ spread }: { spread: boolean }) {
                 <path d={top} stroke="#4a2f08" strokeWidth="6.8" />
                 <path d={top} stroke={`url(#${g('ring')})`} strokeWidth="5.4" />
                 <path d={top} transform="translate(-0.3 -1.3)" stroke="#fffdf2" strokeOpacity="0.85" strokeWidth="1.1" />
+                <path d={top} stroke={`url(#${g('sheen')})`} strokeWidth="4.2" />
               </g>
             );
           })}

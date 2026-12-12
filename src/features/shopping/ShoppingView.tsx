@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { IndexTabs } from '@/features/notebook/IndexTabs';
 import { Notebook } from '@/features/notebook/Notebook';
+import { SectionTabs } from '@/features/notebook/SectionTabs';
 import { t } from '@/i18n';
 import { useMediaQuery } from '@/ui/useMediaQuery';
 import { CoverPage } from './CoverPage';
@@ -26,7 +27,7 @@ export function ShoppingView() {
 
   const tabs = (
     <IndexTabs<ShoppingTab>
-      side={spread ? 'right' : 'top'}
+      side="top"
       label={t.shopping.tabs}
       active={tab}
       onChange={(id) => useShoppingView.getState().setTab(id)}
@@ -39,7 +40,7 @@ export function ShoppingView() {
 
   return (
     <div className={styles.view}>
-      <Notebook spread={spread} tabs={tabs}>
+      <Notebook spread={spread} topTabs={tabs} sideTabs={<SectionTabs />}>
         <div className={styles.spread} data-spread={spread || undefined}>
           {spread && <CoverPage pending={pending} products={products} />}
           <ListSheet key={tab} tab={tab} items={items} />

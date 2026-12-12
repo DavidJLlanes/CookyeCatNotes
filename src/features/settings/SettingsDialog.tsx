@@ -31,7 +31,7 @@ export function SettingsDialog() {
   const lockOn = open && lockEnabled();
 
   return (
-    <Sheet open={open} onClose={close} title={t.settings.title} width={480}>
+    <Sheet open={open} onClose={close} title={t.settings.title} width={480} paper>
       <section className={styles.group}>
         <h3>{t.settings.profile}</h3>
         <Row icon="sparkle" tone="amber" label={t.settings.name}>

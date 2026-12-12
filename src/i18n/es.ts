@@ -9,6 +9,8 @@ export const es = {
     reminders: 'Recordatorios',
     agenda: 'Agenda',
     shopping: 'Lista de la compra',
+    shoppingShort: 'Compra',
+    remindersShort: 'Avisos',
     archive: 'Archivo',
     trash: 'Papelera',
     labels: 'Etiquetas',

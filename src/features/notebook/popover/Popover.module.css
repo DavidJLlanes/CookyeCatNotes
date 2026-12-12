@@ -10,7 +10,7 @@
   color: var(--ink);
   background:
     radial-gradient(140% 110% at 50% 40%, transparent 60%, rgba(130, 85, 30, 0.16) 100%),
-    url('../assets/paper.webp') 0 0 / 384px 384px,
+    url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
     #efe4c9;
   box-shadow:
     inset 0 0 0 0.5px rgba(110, 75, 30, 0.4),

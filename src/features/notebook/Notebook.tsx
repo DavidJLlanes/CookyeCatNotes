@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Rings } from './Rings';
 import styles from './Notebook.module.css';
 
@@ -6,8 +6,34 @@ interface NotebookProps {
   /** Open flat on two pages with the ring rail between them; otherwise one page with the rail at its left. */
   spread: boolean;
   children: ReactNode;
-  /** Index tabs on the page edge (see IndexTabs). */
-  tabs?: ReactNode;
+  /** Index tabs standing up from the top edge of the (right) page. */
+  topTabs?: ReactNode;
+  /** Divider tabs down the right edge (wide screens), as on a ring binder's sections. */
+  sideTabs?: ReactNode;
+}
+
+const OPENED_KEY = 'ccn.notebook.opened';
+
+/** The very first time the planner is shown on a device, its cover opens; never again after that. */
+function useFirstOpening(): [boolean, () => void] {
+  const [opening, setOpening] = useState(() => {
+    try {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+      if (document.documentElement.dataset.motion === 'reduced') return false;
+      return !localStorage.getItem(OPENED_KEY);
+    } catch {
+      return false;
+    }
+  });
+  const done = (): void => {
+    try {
+      localStorage.setItem(OPENED_KEY, '1');
+    } catch {
+      /* storage unavailable: it simply opens again next time */
+    }
+    setOpening(false);
+  };
+  return [opening, done];
 }
 
 /**
@@ -17,9 +43,16 @@ interface NotebookProps {
  * Everything here is static and on its own layers: writing on a page only
  * repaints the letters.
  */
-export function Notebook({ spread, children, tabs }: NotebookProps) {
+export function Notebook({ spread, children, topTabs, sideTabs }: NotebookProps) {
+  const [opening, opened] = useFirstOpening();
   return (
-    <div className={styles.book} data-spread={spread || undefined} data-tabs={tabs ? '' : undefined}>
+    <div
+      className={styles.book}
+      data-spread={spread || undefined}
+      data-top-tabs={topTabs ? '' : undefined}
+      data-side-tabs={sideTabs && spread ? '' : undefined}
+      data-opening={opening || undefined}
+    >
       <div className={styles.cover}>
         <span className={styles.stitch} aria-hidden="true" />
         <div className={styles.inner}>
@@ -33,7 +66,14 @@ export function Notebook({ spread, children, tabs }: NotebookProps) {
           )}
           <div className={styles.pages}>{children}</div>
           <Rings spread={spread} />
-          {tabs}
+          {topTabs}
+          {spread && sideTabs}
+          {opening && (
+            /* The front cover, closed over the pages, swinging open on its hinge by the rings. */
+            <span className={styles.flap} aria-hidden="true" onAnimationEnd={(e) => e.target === e.currentTarget && opened()}>
+              <span className={styles.flapStitch} />
+            </span>
+          )}
         </div>
       </div>
       <span className={styles.strap} aria-hidden="true">

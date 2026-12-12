@@ -1,12 +1,22 @@
 .group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 18px; }
 
 .group h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin: 0 0 4px;
-  font-size: 11.5px;
-  font-weight: 750;
-  letter-spacing: 0.1em;
+  font: var(--type-kicker);
+  letter-spacing: var(--track-kicker);
   text-transform: uppercase;
   color: var(--text-3);
+}
+
+/* A printer's rule after each heading, as in the planner. */
+.group h3::after {
+  content: '';
+  flex: 1;
+  height: 0.8px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--text-3) 55%, transparent), transparent);
 }
 
 .row {
@@ -26,7 +36,8 @@
 .about {
   margin: 8px 0 0;
   text-align: center;
-  font-size: 12.5px;
+  font: var(--type-margin);
+  font-size: 13.5px;
   color: var(--text-3);
 }
 

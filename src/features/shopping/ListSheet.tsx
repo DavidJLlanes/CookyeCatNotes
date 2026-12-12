@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { catalogGroups, pendingList, type Product } from '@/core/shopping';
+import { Inkwell, SmallBasket } from '@/features/notebook/Engravings';
 import { Flourish } from '@/features/notebook/Ornaments';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
@@ -30,7 +31,10 @@ function PendingList({ items }: { items: Product[] }) {
             ))}
           </ul>
         ) : (
-          <p className={styles.empty}>{t.shopping.emptyPending}</p>
+          <div className={styles.emptyArt}>
+            <SmallBasket className={styles.engraving} />
+            <p className={styles.empty}>{t.shopping.emptyPending}</p>
+          </div>
         )}
       </div>
     </>
@@ -70,7 +74,10 @@ function ProductList({ items }: { items: Product[] }) {
             </section>
           ))
         ) : (
-          <p className={styles.empty}>{total ? t.shopping.noMatch : t.shopping.emptyProducts}</p>
+          <div className={styles.emptyArt}>
+            {!total && <Inkwell className={styles.engraving} />}
+            <p className={styles.empty}>{total ? t.shopping.noMatch : t.shopping.emptyProducts}</p>
+          </div>
         )}
       </div>
     </>

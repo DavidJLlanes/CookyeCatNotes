@@ -16,13 +16,15 @@ interface SheetProps {
   /** Optional tint (e.g. the note colour) for the surface. */
   tint?: string;
   width?: number;
+  /** Printed on the planner's aged paper (in both themes), with its frame and type. */
+  paper?: boolean;
 }
 
 /**
  * Responsive modal surface: a physical bottom sheet on phones (drag down to
  * dismiss, with velocity-aware release) and a springy dialog on larger screens.
  */
-export function Sheet({ open, onClose, title, children, tint, width = 420 }: SheetProps) {
+export function Sheet({ open, onClose, title, children, tint, width = 420, paper = false }: SheetProps) {
   const mobile = useIsMobile();
   const titleId = useId();
   const drag = useDragControls();
@@ -78,6 +80,7 @@ export function Sheet({ open, onClose, title, children, tint, width = 420 }: She
             aria-labelledby={title ? titleId : undefined}
             tabIndex={-1}
             className={styles.panel}
+            data-paper={paper || undefined}
             style={{ ['--sheet-tint' as string]: tint, maxWidth: mobile ? undefined : width }}
             initial={mobile ? { y: '100%' } : { opacity: 0, scale: 0.86, y: 24 }}
             animate={mobile ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
@@ -90,6 +93,7 @@ export function Sheet({ open, onClose, title, children, tint, width = 420 }: She
             dragElastic={{ top: 0.06, bottom: 0.9 }}
             onDragEnd={onDragEnd}
           >
+            {paper && <span className={styles.frame} aria-hidden="true" />}
             {mobile && (
               <div className={styles.grabber} onPointerDown={(e) => drag.start(e)}>
                 <span />
