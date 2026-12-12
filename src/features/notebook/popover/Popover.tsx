@@ -79,7 +79,7 @@ export function Popover({ open, anchor, onClose, label, children, width = 280 }:
         <motion.div
           ref={panel}
           role="dialog"
-          data-agenda-popover=""
+          data-notebook-popover=""
           aria-label={label}
           className={styles.card}
           style={{ width, left: pos?.left ?? -9999, top: pos?.top ?? 0, transformOrigin: pos?.above ? '50% 100%' : '50% 0%' }}

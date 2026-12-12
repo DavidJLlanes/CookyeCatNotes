@@ -1,4 +1,5 @@
 import type { AgendaMeta } from './agenda';
+import type { ShopItem } from './shopping';
 /**
  * Domain model. Everything else in the app depends on these types, never the
  * other way round. Keep this file free of React, storage or browser APIs.
@@ -78,6 +79,8 @@ export interface Note {
   stack?: NoteStack | null;
   /** Day page or routine of the agenda (see core/agenda.ts). */
   agenda?: AgendaMeta;
+  /** A product of the shopping list (see core/shopping.ts). */
+  shop?: ShopItem;
 }
 
 export interface Label {
@@ -110,6 +113,14 @@ export function createNote(id: string, now: number, init: Partial<Note> = {}): N
     updatedAt: now,
     ...init,
   };
+}
+
+/**
+ * Whether a note is one of the person's notes, as opposed to a record the app
+ * keeps as a note so it syncs (an agenda routine, a shopping product).
+ */
+export function isListedNote(note: Pick<Note, 'agenda' | 'shop'>): boolean {
+  return !note.agenda?.routine && !note.shop;
 }
 
 /** Fields whose change counts as editing the note (see `Note.editedAt`). */

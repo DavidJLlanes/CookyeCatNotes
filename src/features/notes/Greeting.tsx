@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { useMemo, type ReactNode } from 'react';
+import { isListedNote } from '@/core/note';
 import { isReminderPending } from '@/core/reminder';
 import { useSettings } from '@/features/settings/settingsStore';
 import { useDaypart } from '@/features/shell/daypart';
@@ -24,7 +25,7 @@ export function Greeting({ aside }: { aside?: ReactNode }) {
     let activeCount = 0;
     let today = 0;
     for (const n of Object.values(notes)) {
-      if (n.trashedAt !== null) continue;
+      if (n.trashedAt !== null || !isListedNote(n)) continue;
       if (!n.archived) activeCount++;
       if (isReminderPending(n.reminder) && n.reminder.at <= endAt) today++;
     }

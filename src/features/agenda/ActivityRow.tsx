@@ -85,7 +85,7 @@ export const ActivityRow = memo(function ActivityRow({ day, item }: ActivityRowP
             onBlur={(e) => {
               const to = e.relatedTarget as Element | null;
               // Moving into the form or one of its pickers is not leaving the row.
-              if (e.currentTarget.form?.contains(to) || to?.closest('[data-agenda-popover]')) return;
+              if (e.currentTarget.form?.contains(to) || to?.closest('[data-notebook-popover]')) return;
               commit();
             }}
             onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}

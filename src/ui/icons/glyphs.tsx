@@ -191,6 +191,12 @@ export const glyphs = {
       <path d="M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5m3 3-3-3 3-3" />
     </>
   ),
+  basket: (
+    <>
+      <path d="M3 10h18l-1.8 9.2a2 2 0 0 1-2 1.6H6.8a2 2 0 0 1-2-1.6z" />
+      <path d="M8 10 11 4M16 10 13 4M8.5 14v3M12 14v3M15.5 14v3" />
+    </>
+  ),
   calendar: (
     <>
       <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />

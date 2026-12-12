@@ -17,6 +17,11 @@
   color-scheme: light;
 }
 
+/* Index tabs reach further out than the strap. */
+.book[data-spread][data-tabs] {
+  margin-right: 80px;
+}
+
 /* ---------- Leather cover ---------- */
 
 .cover {
@@ -234,6 +239,11 @@
 @media (max-width: 720px) {
   .book {
     margin-right: 24px;
+  }
+
+  /* Index tabs stand up from the top of the page on phones. */
+  .book[data-tabs] {
+    margin-top: 34px;
   }
 
   .cover {

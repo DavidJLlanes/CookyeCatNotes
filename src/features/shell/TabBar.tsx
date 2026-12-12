@@ -14,6 +14,8 @@ import { drawerProgress } from './Sidebar';
 import { useUi } from './uiStore';
 import { useTyping } from './useTyping';
 import { useAgendaView } from '@/features/agenda/viewStore';
+import { ADD_FIELD, useShoppingView } from '@/features/shopping/viewStore';
+import { flushSync } from 'react-dom';
 import styles from './TabBar.module.css';
 
 const TABS: { section: Section; icon: GlyphName; label: string }[] = [
@@ -84,6 +86,7 @@ export function TabBar() {
   const typing = useTyping();
   const editing = editorOpen || typing;
   const inAgenda = useUi((s) => s.section.kind === 'agenda');
+  const inShopping = useUi((s) => s.section.kind === 'shopping');
   const sectionLabel = useUi((s) => (s.section.kind === 'label' ? s.section.labelId : undefined));
   const [menu, setMenu] = useState(false);
   const [capture, setCapture] = useState<CaptureRequest | null>(null);
@@ -194,16 +197,16 @@ export function TabBar() {
             ref={createRef}
             type="button"
             className={styles.create}
-            aria-label={inAgenda ? t.agenda.sendTitle : t.composer.newNote}
+            aria-label={inAgenda ? t.agenda.sendTitle : inShopping ? t.shopping.addPending : t.composer.newNote}
             aria-expanded={menu}
-            aria-description={inAgenda ? undefined : 'Mantén pulsado para lista, foto o voz'}
+            aria-description={inAgenda || inShopping ? undefined : 'Mantén pulsado para lista, foto o voz'}
             whileTap={{ scale: 0.86 }}
             transition={spring.jelly}
             onContextMenu={(e) => e.preventDefault()}
             onPointerDown={() => {
               held.current = false;
               cancelHold();
-              if (menu || inAgenda) return;
+              if (menu || inAgenda || inShopping) return;
               hold.current = window.setTimeout(() => {
                 held.current = true;
                 feedback('pop');
@@ -227,6 +230,13 @@ export function TabBar() {
               if (inAgenda) {
                 feedback('pop');
                 useAgendaView.getState().setAdding(true);
+                return;
+              }
+              if (inShopping) {
+                // Straight to the line to write on, in the same tap so the phone's keyboard opens.
+                feedback('pop');
+                flushSync(() => useShoppingView.getState().setTab('pending'));
+                document.querySelector<HTMLInputElement>(`[${ADD_FIELD}]`)?.focus();
                 return;
               }
               createAndOpen(createRef.current, { labelId: labelId() });

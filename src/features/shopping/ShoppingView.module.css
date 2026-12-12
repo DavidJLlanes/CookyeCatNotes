@@ -1,0 +1,64 @@
+.view {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 24px 0;
+}
+
+/*
+ * The planner fills the window and never grows past it: the list scrolls
+ * inside its page, so the app itself has nothing to scroll here.
+ */
+.spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: clamp(440px, calc(100dvh - var(--topbar-h) - var(--safe-top) - 96px), 780px);
+  animation: sheet-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.spread[data-spread] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px;
+}
+
+/* Inside each page's printed frame, clear of the punched holes. */
+.spread > section {
+  min-height: 0;
+  padding: 30px 30px 24px 46px;
+}
+
+.spread[data-spread] > section:nth-of-type(1) {
+  padding: 36px 46px 30px 34px;
+}
+
+.spread[data-spread] > section:nth-of-type(2) {
+  padding: 32px 34px 26px 46px;
+}
+
+@media (max-width: 720px) {
+  .view {
+    padding: 4px 12px 0;
+  }
+
+  .spread {
+    /* Room above for the tabs and below for the floating bar. */
+    height: calc(100dvh - var(--topbar-h) - var(--safe-top) - var(--safe-bottom) - 200px);
+    min-height: 380px;
+  }
+
+  .spread > section {
+    padding: 24px 20px 18px 38px;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spread {
+    animation: none;
+  }
+}

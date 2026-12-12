@@ -6,7 +6,7 @@ import { CookieCat } from '@/ui/brand/CookieCat';
 import { AddActivity } from './AddActivity';
 import { ActivityRow } from './ActivityRow';
 import { DayBody } from './DayBody';
-import { Flourish, Laurel } from './MonthPage';
+import { Flourish, Laurel } from '@/features/notebook/Ornaments';
 import { carryOver, moveActivity } from './agendaActions';
 import { readDrop, hasDrop } from './drag';
 import { dayNumber, longDate, weekdayName } from './format';

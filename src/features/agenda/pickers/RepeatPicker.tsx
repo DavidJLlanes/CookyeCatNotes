@@ -2,7 +2,7 @@ import type { RoutineRepeat } from '@/core/agenda';
 import { feedback } from '@/features/sound/feedback';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
-import shared from './shared.module.css';
+import shared from '@/features/notebook/popover/shared.module.css';
 import styles from './RepeatPicker.module.css';
 
 export type Repeat = RoutineRepeat | 'none';

@@ -4,7 +4,7 @@ import { feedback } from '@/features/sound/feedback';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
 import { dayNumber, monthTitle, shortDate } from '../format';
-import shared from './shared.module.css';
+import shared from '@/features/notebook/popover/shared.module.css';
 import styles from './DatePicker.module.css';
 
 /** A small month of the planner to pick a day, with Hoy / Mañana / En una semana. */

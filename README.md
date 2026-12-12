@@ -47,7 +47,9 @@ src/
     board/     Motor de maquetación puro (masonry/grid/list), estimación de alturas y celdas con arrastre.
     notes/     Store, selectores, búsqueda (search/), tarjeta, vista y acciones con deshacer.
     editor/    Editor TipTap, barra de formato, selector de color y transición tarjeta ↔ editor (transition.ts).
+    notebook/  Cuaderno compartido: tapa de piel, hojas, anillas, adornos, pestañas de índice y tarjeta emergente.
     agenda/    Libreta (mes/día, 1 o 2 hojas), actividades con estados, horario, rutinas y paso de notas a la agenda.
+    shopping/  Lista de la compra: pendiente y productos, con su propia hoja desplazable.
     reminders/ Planificador, permisos, notificaciones y puente Web Push.
     labels/    Selector y editor de etiquetas.
     settings/  Preferencias persistidas y diálogo de ajustes.
@@ -84,6 +86,17 @@ Aspecto: agenda de anillas con tapa de piel cosida y broche, hojas envejecidas c
 La agenda es una sección más del menú. Cada día es una **nota normal** con id estable `agenda-AAAA-MM-DD` (`Note.agenda` en `core/note.ts`), así que usa el mismo editor, etiquetas, color y sincronización, y aparece en Notas con la fecha. Solo se crea al escribir algo, y las actividades se fusionan una a una entre dispositivos (`noteMerge.ts`). Las rutinas son notas ocultas con `agenda.routine`; cada día muestra las que le tocan y se guardan en él al cambiarlas. La lógica de fechas, rutinas y estados es pura y vive en `core/agenda.ts`. Al pulsar un día se abre su hoja; en móvil, el + de la barra inferior añade a la agenda sin salir del mes.
 
 Rendimiento de la agenda: el índice de días se actualiza solo con las notas que cambian (`useAgenda.ts`), escribir en una hoja no vuelve a renderizar la vista, el papel, las anillas y las líneas están en capas propias que no se repintan al escribir, y el paso de páginas solo anima `transform` y `opacity` sin medir el layout. `npm run perf` incluye escenarios de agenda. No hizo falta migrar la base de datos: `agenda` es un campo opcional más de la nota.
+
+## Lista de la compra
+
+Sección propia con el mismo cuaderno (`features/shopping/`, lógica pura en `core/shopping.ts`). Cada producto es una nota oculta con id estable a partir de su nombre (`shop-leche`), así que se sincroniza cifrado y dos dispositivos que añaden lo mismo coinciden en un solo producto.
+
+- **Pendiente**: lo que hay que comprar, en el orden en que se escribió. Al marcarlo sale de la lista con un tachado a tinta y se guarda en Productos.
+- **Productos**: la lista permanente, alfabética y por letras. Al marcar uno pasa a Pendiente y sigue en Productos; volver a tocarlo lo quita de Pendiente.
+- La cantidad se escribe con el nombre: «leche x2», «3 tomates», «arroz 1 kg».
+- La hoja tiene su propio scroll; la app no se desplaza. En escritorio las pestañas de índice van en el borde derecho, como en una agenda de anillas; en móvil, arriba, para que la hoja conserve todo el ancho.
+
+Para añadir otra sección: su tipo en `Section` (`features/notes/selectors.ts`), su entrada en `navigation.ts` y el menú, y una línea en `app/SectionView.tsx`.
 
 ## Rendimiento
 

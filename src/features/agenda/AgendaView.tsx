@@ -9,7 +9,7 @@ import { spring } from '@/ui/motion';
 import { useMediaQuery } from '@/ui/useMediaQuery';
 import { DayPage } from './DayPage';
 import { MonthPage } from './MonthPage';
-import { Notebook } from './Notebook';
+import { Notebook } from '@/features/notebook/Notebook';
 import { QuickAdd } from './QuickAdd';
 import { RoutinesSheet } from './RoutinesSheet';
 import { moveActivity } from './agendaActions';

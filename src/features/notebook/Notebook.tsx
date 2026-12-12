@@ -6,6 +6,8 @@ interface NotebookProps {
   /** Open flat on two pages with the ring rail between them; otherwise one page with the rail at its left. */
   spread: boolean;
   children: ReactNode;
+  /** Index tabs on the page edge (see IndexTabs). */
+  tabs?: ReactNode;
 }
 
 /**
@@ -15,9 +17,9 @@ interface NotebookProps {
  * Everything here is static and on its own layers: writing on a page only
  * repaints the letters.
  */
-export function Notebook({ spread, children }: NotebookProps) {
+export function Notebook({ spread, children, tabs }: NotebookProps) {
   return (
-    <div className={styles.book} data-spread={spread || undefined}>
+    <div className={styles.book} data-spread={spread || undefined} data-tabs={tabs ? '' : undefined}>
       <div className={styles.cover}>
         <span className={styles.stitch} aria-hidden="true" />
         <div className={styles.inner}>
@@ -31,6 +33,7 @@ export function Notebook({ spread, children }: NotebookProps) {
           )}
           <div className={styles.pages}>{children}</div>
           <Rings spread={spread} />
+          {tabs}
         </div>
       </div>
       <span className={styles.strap} aria-hidden="true">

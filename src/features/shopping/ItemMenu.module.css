@@ -1,0 +1,62 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 2px 10px;
+}
+
+.field span {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sepia);
+}
+
+.field input {
+  height: 40px;
+  padding: 0 12px;
+  border: 0.8px solid var(--rule);
+  border-radius: 10px;
+  background: rgba(255, 251, 240, 0.7);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: color-mix(in oklab, var(--brand-2) 60%, transparent);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  border-top: 0.8px solid var(--rule);
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-bottom: 0.8px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.action:hover {
+  background: rgba(110, 75, 30, 0.06);
+}
+
+.action[data-danger] {
+  color: #a8382e;
+}

@@ -1,5 +1,5 @@
 import { matchesType, type ContentFilter } from '@/core/content';
-import { editedAt, type Note } from '@/core/note';
+import { editedAt, isListedNote, type Note } from '@/core/note';
 import { isReminderPending } from '@/core/reminder';
 import { haystackOf, queryWords } from './search';
 
@@ -7,6 +7,7 @@ export type Section =
   | { kind: 'notes' }
   | { kind: 'reminders' }
   | { kind: 'agenda' }
+  | { kind: 'shopping' }
   | { kind: 'archive' }
   | { kind: 'trash' }
   | { kind: 'label'; labelId: string };
@@ -16,14 +17,15 @@ export function sectionKey(section: Section): string {
 }
 
 function inSection(note: Note, section: Section): boolean {
-  // Routine definitions live only in the agenda.
-  if (note.agenda?.routine) return false;
+  // Records kept as notes (agenda routines, shopping products) live only in their own sections.
+  if (!isListedNote(note)) return false;
   switch (section.kind) {
     case 'notes':
       return note.trashedAt === null && !note.archived;
     case 'reminders':
       return note.trashedAt === null && note.reminder !== null;
     case 'agenda':
+    case 'shopping':
       return false;
     case 'archive':
       return note.trashedAt === null && note.archived;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { feedback } from '@/features/sound/feedback';
 import { t } from '@/i18n';
-import shared from './shared.module.css';
+import shared from '@/features/notebook/popover/shared.module.css';
 import styles from './TimePicker.module.css';
 
 const ROW = 36;

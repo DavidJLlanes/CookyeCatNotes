@@ -22,6 +22,8 @@ export function sectionMeta(section: Section, labelName?: string): SectionMeta {
       return { scene: 'clock', title: t.nav.reminders, icon: 'bell', tone: 'violet', empty: t.empty.reminders };
     case 'agenda':
       return { scene: 'clock', title: t.nav.agenda, icon: 'calendar', tone: 'green', empty: t.agenda.emptyDay };
+    case 'shopping':
+      return { scene: 'idle', title: t.nav.shopping, icon: 'basket', tone: 'teal', empty: t.shopping.emptyPending };
     case 'archive':
       return { scene: 'sleep', title: t.nav.archive, icon: 'archive', tone: 'teal', empty: t.empty.archive };
     case 'trash':

@@ -5,7 +5,7 @@ import { Icon } from '@/ui/icons/Icon';
 import type { GlyphName } from '@/ui/icons/glyphs';
 import { shortDate } from '../format';
 import { DatePicker } from './DatePicker';
-import { Popover } from './Popover';
+import { Popover } from '@/features/notebook/popover/Popover';
 import { REPEATS, RepeatPicker, type Repeat } from './RepeatPicker';
 import { TimePicker } from './TimePicker';
 

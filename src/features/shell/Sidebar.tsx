@@ -67,14 +67,15 @@ function NavList({ collapsed, animated = false }: { collapsed: boolean; animated
       <NavItem section={{ kind: 'notes' }} collapsed={collapsed} index={0} />
       <NavItem section={{ kind: 'reminders' }} collapsed={collapsed} index={1} />
       <NavItem section={{ kind: 'agenda' }} collapsed={collapsed} index={2} />
+      <NavItem section={{ kind: 'shopping' }} collapsed={collapsed} index={3} />
       {labels.map((l, i) => (
-        <NavItem key={l.id} section={{ kind: 'label', labelId: l.id }} label={l.name} collapsed={collapsed} index={3 + i} />
+        <NavItem key={l.id} section={{ kind: 'label', labelId: l.id }} label={l.name} collapsed={collapsed} index={4 + i} />
       ))}
       <motion.button
         type="button"
         className={styles.item}
         variants={cascade}
-        custom={3 + n}
+        custom={4 + n}
         whileTap={{ scale: 0.96 }}
         title={collapsed ? t.nav.editLabels : undefined}
         onClick={() => {
