@@ -49,6 +49,9 @@
 .chip {
   position: relative;
   flex: none;
+  border: 0;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -62,6 +65,7 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition:
+    box-shadow 0.2s,
     background 0.2s,
     color 0.2s,
     transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -74,21 +78,6 @@
 .chip[data-set] {
   background: color-mix(in oklab, var(--brand-2) 16%, transparent);
   color: var(--brand-3);
-}
-
-.chip input,
-.chip select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 16px; /* no zoom on iOS */
-}
-
-.repeatLabel:empty {
-  display: none;
 }
 
 .add {
@@ -121,14 +110,35 @@
 }
 
 @media (max-width: 420px) {
-  .chip:not([data-set]) span {
-    display: none;
-  }
-
   .chip span:not(:empty) {
     max-width: 64px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+
+.chip[data-open] {
+  box-shadow: inset 0 0 0 1.2px color-mix(in oklab, var(--brand-2) 55%, transparent);
+}
+
+/* Phones: the text gets the whole line; time, repetition and add sit under it. */
+@media (max-width: 720px) {
+  .line {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding-bottom: 8px;
+  }
+
+  .text {
+    flex: 1 0 calc(100% - 40px);
+  }
+
+  .line > .chip:first-of-type {
+    margin-left: 34px;
+  }
+
+  .add {
+    margin-left: auto;
   }
 }

@@ -12,6 +12,7 @@ import { spring } from '@/ui/motion';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { drawerProgress } from './Sidebar';
 import { useUi } from './uiStore';
+import { useTyping } from './useTyping';
 import { useAgendaView } from '@/features/agenda/viewStore';
 import styles from './TabBar.module.css';
 
@@ -78,7 +79,10 @@ export function TabBar() {
   const mobile = useIsMobile();
   const createRef = useRef<HTMLButtonElement>(null);
   // Hidden only while a note is open; it returns the moment the editor starts closing.
-  const editing = useUi((s) => !!s.editor && !s.editor.leaving);
+  const editorOpen = useUi((s) => !!s.editor && !s.editor.leaving);
+  // Away while the editor is open, and while typing anywhere (it would ride up on the keyboard).
+  const typing = useTyping();
+  const editing = editorOpen || typing;
   const inAgenda = useUi((s) => s.section.kind === 'agenda');
   const sectionLabel = useUi((s) => (s.section.kind === 'label' ? s.section.labelId : undefined));
   const [menu, setMenu] = useState(false);

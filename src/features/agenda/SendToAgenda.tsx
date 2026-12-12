@@ -5,6 +5,7 @@ import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
 import { Sheet } from '@/ui/Sheet';
 import { noteIntoPage, noteToActivity } from './agendaActions';
+import { DateField, TimeField } from './pickers/Fields';
 import styles from './SendToAgenda.module.css';
 
 /** Notes → agenda: pick a day, then plan the note as an activity or write it into that day's sheet. */
@@ -14,14 +15,14 @@ export function SendToAgenda({ noteId, open, onClose, tint }: { noteId: string; 
   return (
     <Sheet open={open} onClose={onClose} title={t.agenda.sendTitle} width={380} tint={tint}>
       <div className={styles.body}>
-        <label className={styles.field}>
+        <div className={styles.field}>
           <span>{t.agenda.day}</span>
-          <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
-        </label>
-        <label className={styles.field}>
+          <DateField className={styles.pick} value={day} onChange={setDay} />
+        </div>
+        <div className={styles.field}>
           <span>{t.agenda.time}</span>
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-        </label>
+          <TimeField className={styles.pick} value={time} onChange={setTime} />
+        </div>
         <button
           type="button"
           className={styles.option}

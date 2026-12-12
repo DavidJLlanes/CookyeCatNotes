@@ -6,6 +6,7 @@ import { Icon } from '@/ui/icons/Icon';
 import { Sheet } from '@/ui/Sheet';
 import { activityToNote, cycleState, editActivity, moveActivity, removeActivity, setState } from './agendaActions';
 import { startDrag } from './drag';
+import { DateField, TimeField } from './pickers/Fields';
 import { STATE_LABEL } from './states';
 import styles from './ActivityRow.module.css';
 
@@ -20,6 +21,7 @@ export const ActivityRow = memo(function ActivityRow({ day, item }: ActivityRowP
   const [draft, setDraft] = useState(item.text);
   const [draftTime, setDraftTime] = useState(item.time ?? '');
   const rowRef = useRef<HTMLLIElement>(null);
+  const textRef = useRef<HTMLInputElement>(null);
 
   const commit = (): void => {
     setEditing(false);
@@ -63,20 +65,28 @@ export const ActivityRow = memo(function ActivityRow({ day, item }: ActivityRowP
             commit();
           }}
         >
-          <input
+          <TimeField
             className={styles.time}
-            type="time"
             value={draftTime}
-            aria-label={t.agenda.time}
-            onChange={(e) => setDraftTime(e.target.value)}
+            showLabel={false}
+            onChange={(v) => {
+              setDraftTime(v);
+              // The time is saved as soon as it is picked; the text stays open to finish.
+              editActivity(day, item, draft || item.text, v);
+              window.setTimeout(() => textRef.current?.focus({ preventScroll: true }), 0);
+            }}
           />
           <input
+            ref={textRef}
             className={styles.input}
             value={draft}
             autoFocus
             onChange={(e) => setDraft(e.target.value)}
             onBlur={(e) => {
-              if (!e.currentTarget.form?.contains(e.relatedTarget as Node | null)) commit();
+              const to = e.relatedTarget as Element | null;
+              // Moving into the form or one of its pickers is not leaving the row.
+              if (e.currentTarget.form?.contains(to) || to?.closest('[data-agenda-popover]')) return;
+              commit();
             }}
             onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
           />
@@ -149,18 +159,15 @@ export const ActivityRow = memo(function ActivityRow({ day, item }: ActivityRowP
             >
               {t.agenda.moveNextWeek}
             </button>
-            <label className={styles.option}>
-              {t.agenda.moveTo}
-              <input
-                type="date"
-                className={styles.date}
-                onChange={(e) => {
-                  if (!e.target.value) return;
-                  setMenu(false);
-                  moveActivity(day, item, e.target.value);
-                }}
-              />
-            </label>
+            <DateField
+              className={styles.option}
+              value={day}
+              text={t.agenda.moveTo}
+              onChange={(to) => {
+                setMenu(false);
+                moveActivity(day, item, to);
+              }}
+            />
           </div>
           {item.noteId ? (
             <button type="button" className={styles.option} onClick={() => (setMenu(false), openNote())}>

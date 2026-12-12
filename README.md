@@ -79,7 +79,7 @@ npm run perf       # presupuesto de rendimiento con miles de notas (ver «Rendim
 
 ## Agenda
 
-Aspecto: agenda de anillas con tapa de piel cosida y broche, hojas envejecidas con marco y adornos, taco de hojas visible y seis anillas doradas sobre barra (`Notebook.tsx`, `Rings.tsx`). Las texturas de piel y papel son dos imágenes pequeñas y repetibles en `features/agenda/assets/`.
+Aspecto: agenda de anillas con tapa de piel cosida y broche, hojas envejecidas con marco y adornos, taco de hojas visible y seis anillas doradas sobre barra (`Notebook.tsx`, `Rings.tsx`). Las texturas de piel y papel son dos imágenes pequeñas y repetibles en `features/agenda/assets/`. La hora, la repetición y el día se eligen con selectores propios sobre el mismo papel (`features/agenda/pickers/`), nunca con los del sistema. En móvil, la barra inferior se aparta mientras se escribe para no subir con el teclado (`shell/useTyping.ts`).
 
 La agenda es una sección más del menú. Cada día es una **nota normal** con id estable `agenda-AAAA-MM-DD` (`Note.agenda` en `core/note.ts`), así que usa el mismo editor, etiquetas, color y sincronización, y aparece en Notas con la fecha. Solo se crea al escribir algo, y las actividades se fusionan una a una entre dispositivos (`noteMerge.ts`). Las rutinas son notas ocultas con `agenda.routine`; cada día muestra las que le tocan y se guardan en él al cambiarlas. La lógica de fechas, rutinas y estados es pura y vive en `core/agenda.ts`. Al pulsar un día se abre su hoja; en móvil, el + de la barra inferior añade a la agenda sin salir del mes.
 

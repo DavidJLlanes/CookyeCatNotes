@@ -38,21 +38,14 @@
   transform: scale(0.95);
 }
 
-.day[data-active] {
+.day[data-active],
+.day.custom {
   border-color: transparent;
   background: var(--brand-grad);
   color: #fff;
   box-shadow: 0 6px 14px -8px color-mix(in oklab, var(--brand-3) 80%, transparent);
 }
 
-.day input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  cursor: pointer;
-  font-size: 16px;
-}
 
 .open {
   align-self: flex-start;

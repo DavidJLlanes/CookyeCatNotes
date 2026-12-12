@@ -5,6 +5,7 @@ import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
 import { Sheet } from '@/ui/Sheet';
 import { AddActivity } from './AddActivity';
+import { DateField } from './pickers/Fields';
 import { shortDate } from './format';
 import { useAgendaView } from './viewStore';
 import styles from './QuickAdd.module.css';
@@ -48,11 +49,15 @@ export function QuickAdd() {
               {c.label}
             </button>
           ))}
-          <label className={styles.day} data-active={custom || undefined}>
-            <Icon name="calendar" size={15} />
-            {custom ? shortDate(day) : t.agenda.moveTo}
-            <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
-          </label>
+          <DateField
+            className={custom ? `${styles.day} ${styles.custom}` : styles.day}
+            value={day}
+            text={custom ? shortDate(day) : t.agenda.moveTo}
+            onChange={(d) => {
+              feedback('tap');
+              setDay(d);
+            }}
+          />
         </div>
         <AddActivity day={day} autoFocus onAdded={close} />
         <button
