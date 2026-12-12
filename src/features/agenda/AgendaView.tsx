@@ -156,6 +156,7 @@ export function AgendaView() {
               key={`${mode}-${stepKey}`}
               className={styles.spread}
               data-spread={spread || undefined}
+              data-mode={mode}
               custom={change}
               variants={pageVariants}
               initial="enter"

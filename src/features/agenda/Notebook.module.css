@@ -2,11 +2,27 @@
   --paper: color-mix(in oklab, var(--bg-elevated) 84%, #f7e6c4);
   --paper-under: color-mix(in oklab, var(--paper) 88%, var(--surface-3));
   --edge: color-mix(in oklab, var(--paper) 70%, #8a6a45);
+  /* What the fold is shaded with, and what catches the light: tuned per theme. */
+  --fold: #2a1809;
+  --fold-hi: #fff;
+  --lit: 0.7;
+  --depth: 1;
+  --book-h: clamp(560px, 72dvh, 680px);
   position: relative;
-  /* Room for the coils hanging over the left edge and the pages stepping out beneath. */
-  margin: 0 7px 10px 16px;
+  /* Room for the coils over the left edge, the sheets stepping out beneath and the ribbon hanging below. */
+  margin: 0 8px 30px 16px;
   contain: layout style;
   animation: book-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:root[data-theme='dark'] .book {
+  --paper: color-mix(in oklab, var(--bg-elevated) 91%, #f7e6c4);
+  --paper-under: color-mix(in oklab, var(--paper) 80%, #000);
+  --edge: color-mix(in oklab, var(--paper) 78%, #000);
+  --fold: #000;
+  --fold-hi: #ffe9cc;
+  --lit: 0.1;
+  --depth: 1.9;
 }
 
 .book[data-spread] {
@@ -19,10 +35,13 @@
   border-radius: 4px 18px 18px 4px;
 }
 
+.book[data-spread] .paper {
+  border-radius: 18px;
+}
+
 /*
- * The paper itself: colour, the sheets beneath and the cast shadow, on a
- * layer of its own. It is painted once; writing on the page above it only
- * repaints the letters, not nine shadows and a blur.
+ * The paper itself: colour with a hint of light from above, the sheets
+ * beneath, and the cast shadow. Painted once, on a layer of its own.
  */
 .sheet {
   position: absolute;
@@ -30,9 +49,12 @@
   z-index: -2;
   border-radius: inherit;
   pointer-events: none;
-  background: var(--paper);
   will-change: transform;
+  background:
+    radial-gradient(130% 70% at 50% -8%, color-mix(in oklab, var(--fold-hi) calc(var(--lit) * 14%), transparent), transparent 62%),
+    var(--paper);
   box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--fold-hi) calc(var(--lit) * 90%), transparent),
     0 0 0 0.5px var(--edge),
     1.5px 2px 0 -0.5px var(--paper-under),
     1.5px 2px 0 0 var(--edge),
@@ -40,20 +62,95 @@
     3.5px 4px 0 0 var(--edge),
     5.5px 6px 0 -0.5px var(--paper-under),
     5.5px 6px 0 0 var(--edge),
-    0 2px 4px rgba(60, 35, 10, 0.06),
-    6px 18px 36px -12px rgba(60, 35, 10, 0.28);
+    0 2px 4px color-mix(in oklab, var(--fold) 10%, transparent),
+    6px 18px 36px -12px color-mix(in oklab, var(--fold) calc(28% * var(--depth)), transparent);
 }
 
-/* Paper grain and the shade where the paper curves into the binding. */
-.paper::before {
-  content: '';
+/* Both outer edges show sheets beneath when the notebook lies open. */
+.book[data-spread] .sheet {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--fold-hi) calc(var(--lit) * 90%), transparent),
+    0 0 0 0.5px var(--edge),
+    1.5px 2px 0 -0.5px var(--paper-under),
+    1.5px 2px 0 0 var(--edge),
+    -1.5px 2px 0 -0.5px var(--paper-under),
+    -1.5px 2px 0 0 var(--edge),
+    3.5px 4px 0 -0.5px var(--paper-under),
+    3.5px 4px 0 0 var(--edge),
+    -3.5px 4px 0 -0.5px var(--paper-under),
+    -3.5px 4px 0 0 var(--edge),
+    5.5px 6px 0 -0.5px var(--paper-under),
+    5.5px 6px 0 0 var(--edge),
+    -5.5px 6px 0 -0.5px var(--paper-under),
+    -5.5px 6px 0 0 var(--edge),
+    0 2px 4px color-mix(in oklab, var(--fold) 10%, transparent),
+    0 22px 40px -14px color-mix(in oklab, var(--fold) calc(30% * var(--depth)), transparent);
+}
+
+/*
+ * The fold. Single page: the paper curves into the binding, a valley line and
+ * a lit shoulder just past the holes. Spread: both pages dip into a centre
+ * crease (dark valley, light on the raised side) with a wide soft gutter, and
+ * each page bows gently towards its outer edge.
+ */
+.fold {
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
   will-change: transform;
-  background: linear-gradient(90deg, rgba(70, 45, 20, 0.1), rgba(70, 45, 20, 0.025) 20px, transparent 46px);
+  background:
+    /* valley line and its lit shoulder */
+    linear-gradient(
+      90deg,
+      transparent 28px,
+      color-mix(in oklab, var(--fold) calc(7% * var(--depth)), transparent) 32px,
+      color-mix(in oklab, var(--fold) calc(17% * var(--depth)), transparent) 34px,
+      color-mix(in oklab, var(--fold-hi) calc(var(--lit) * 55%), transparent) 35.5px,
+      transparent 44px
+    ),
+    /* the paper rolling into the binding */
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--fold) calc(8% * var(--depth)), transparent),
+      color-mix(in oklab, var(--fold) calc(5% * var(--depth)), transparent) 20px,
+      color-mix(in oklab, var(--fold) calc(3% * var(--depth)), transparent) 34px,
+      color-mix(in oklab, var(--fold) calc(1% * var(--depth)), transparent) 56px,
+      transparent 90px
+    ),
+    /* the outer edge bowing away */
+    linear-gradient(270deg, color-mix(in oklab, var(--fold) calc(5% * var(--depth)), transparent), transparent 28px);
+}
+
+.book[data-spread] .fold {
+  background:
+    /* crease: valley, deepest line, lit lip of the right page */
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 5px),
+      color-mix(in oklab, var(--fold) calc(10% * var(--depth)), transparent) calc(50% - 2.5px),
+      color-mix(in oklab, var(--fold) calc(22% * var(--depth)), transparent) calc(50% - 0.75px),
+      color-mix(in oklab, var(--fold) calc(30% * var(--depth)), transparent) 50%,
+      color-mix(in oklab, var(--fold-hi) calc(var(--lit) * 85%), transparent) calc(50% + 1.25px),
+      color-mix(in oklab, var(--fold) calc(10% * var(--depth)), transparent) calc(50% + 3px),
+      transparent calc(50% + 6px)
+    ),
+    /* gutter: both pages sink towards the spine */
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 96px),
+      color-mix(in oklab, var(--fold) calc(4% * var(--depth)), transparent) calc(50% - 56px),
+      color-mix(in oklab, var(--fold) calc(10% * var(--depth)), transparent) calc(50% - 24px),
+      color-mix(in oklab, var(--fold) calc(19% * var(--depth)), transparent) calc(50% - 6px),
+      color-mix(in oklab, var(--fold) calc(19% * var(--depth)), transparent) calc(50% + 6px),
+      color-mix(in oklab, var(--fold) calc(9% * var(--depth)), transparent) calc(50% + 24px),
+      color-mix(in oklab, var(--fold) calc(3% * var(--depth)), transparent) calc(50% + 56px),
+      transparent calc(50% + 96px)
+    ),
+    /* each outer edge bowing away */
+    linear-gradient(90deg, color-mix(in oklab, var(--fold) calc(5% * var(--depth)), transparent), transparent 30px),
+    linear-gradient(270deg, color-mix(in oklab, var(--fold) calc(5% * var(--depth)), transparent), transparent 30px);
 }
 
 /* Fine paper tooth, as faint as the rest of the app's grain. */
@@ -67,25 +164,7 @@
   background-image: var(--paper-grain);
   /* No blend mode: a blended layer makes every keystroke repaint the whole sheet. */
   opacity: calc(var(--grain-opacity) * 1.6);
-  /* Static: rasterised once on its own layer, never with the text. */
   will-change: transform;
-}
-
-.book[data-spread] .paper {
-  border-radius: 18px;
-}
-
-.book[data-spread] .paper::before {
-  background: linear-gradient(
-    90deg,
-    transparent calc(50% - 60px),
-    rgba(70, 45, 20, 0.05) calc(50% - 22px),
-    rgba(70, 45, 20, 0.12) calc(50% - 1px),
-    rgba(70, 45, 20, 0.22) 50%,
-    rgba(70, 45, 20, 0.12) calc(50% + 1px),
-    rgba(70, 45, 20, 0.05) calc(50% + 22px),
-    transparent calc(50% + 60px)
-  );
 }
 
 .pages {
@@ -93,7 +172,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  /* Clear of the holes punched along the left edge. */
+  /* Clear of the holes and the fold. */
   padding-left: 30px;
   /* clip, not hidden: the sticky format bar must still follow the window. */
   overflow: clip;
@@ -102,6 +181,27 @@
 
 .book[data-spread] .pages {
   padding-left: 0;
+}
+
+/* A satin marker peeking out under the pages, forked at the tip. */
+.ribbon {
+  position: absolute;
+  top: 100%;
+  right: 17%;
+  width: 14px;
+  height: 30px;
+  margin-top: -5px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.34), transparent 32%, transparent 68%, rgba(0, 0, 0, 0.16)),
+    linear-gradient(180deg, color-mix(in oklab, var(--brand-2) 70%, #000), var(--brand-2) 22%, var(--brand-3));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, 0.3));
+}
+
+.book[data-spread] .ribbon {
+  right: 24%;
 }
 
 @keyframes book-in {
