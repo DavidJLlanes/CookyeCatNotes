@@ -49,7 +49,8 @@ function NavItem({ section, label, collapsed, index = 0 }: { section: Section; l
       onClick={() => {
         feedback(active ? 'soft' : 'pick');
         useUi.getState().setSection(section);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        // A new section starts at the top at once: scrolling smoothly while it fades in made it slide up.
+        window.scrollTo(active ? { top: 0, behavior: 'smooth' } : { top: 0 });
       }}
     >
       {active && <motion.span layoutId="nav-active" className={styles.activeBg} transition={spring.bouncy} />}

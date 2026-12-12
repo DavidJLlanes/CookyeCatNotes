@@ -150,3 +150,15 @@
   overflow: hidden;
   flex: none;
 }
+
+.cycleSlot {
+  display: grid;
+  flex: none;
+  transition: opacity 0.2s;
+}
+
+.cycleSlot[data-off] {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s, visibility 0s 0.2s;
+}

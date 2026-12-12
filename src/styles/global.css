@@ -12,6 +12,9 @@ html {
   background: var(--bg);
   height: 100%;
   touch-action: pan-x pan-y;
+  /* The scrollbar's room is always kept: going from a long page (notes) to one
+     that fits the window (shopping) no longer slides the whole app sideways. */
+  scrollbar-gutter: stable;
 }
 
 body {
