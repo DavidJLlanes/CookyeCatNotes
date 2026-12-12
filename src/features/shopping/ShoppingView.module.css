@@ -2,19 +2,19 @@
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 28px 24px 24px;
+  /* The binder's top edge sits where the agenda's does (its toolbar there, the index tabs here),
+     so turning between the two dividers doesn't move it. */
+  padding: 48px 24px 24px;
 }
 
 /*
- * The planner fills the window and never grows past it: the list scrolls
- * inside its page, so the app itself has nothing to scroll here.
+ * The same page height as the agenda's (one binder, turned to another divider:
+ * it doesn't grow or shrink in between). The list scrolls inside its page.
  */
 .spread {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  /* 156px: the view's top padding, the index tabs standing above the page,
-     the cover around it and the desk shadow below, so the whole binder fits. */
-  height: clamp(440px, calc(100dvh - var(--topbar-h) - var(--safe-top) - 156px), 780px);
+  height: var(--book-h);
   animation: sheet-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -39,13 +39,8 @@
 
 @media (max-width: 720px) {
   .view {
-    padding: 4px 12px 0;
-  }
-
-  .spread {
-    /* Room above for the tabs and below for the floating bar. */
-    height: calc(100dvh - var(--topbar-h) - var(--safe-top) - var(--safe-bottom) - 200px);
-    min-height: 380px;
+    /* As in the agenda: the binder's top where the agenda's is, and room below for the floating bar. */
+    padding: 40px 12px calc(var(--safe-bottom) + 128px);
   }
 
   .spread > section {

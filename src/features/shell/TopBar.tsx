@@ -133,7 +133,10 @@ export function TopBar() {
         <div className={styles.pill} data-scrolled={scrolled || undefined}>
           <MenuButton />
           <SearchField />
-          {board && <ViewCycleButton />}
+          {/* Its room stays in every section, so the search field never changes width. */}
+          <span className={styles.cycleSlot} data-off={!board || undefined} aria-hidden={!board || undefined} inert={!board}>
+            <ViewCycleButton />
+          </span>
           <ThemeToggle />
         </div>
       </motion.header>
