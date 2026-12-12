@@ -7,7 +7,11 @@
 set -euo pipefail
 
 REPO="DavidJLlanes/CookyeCatNotes"
-TARGET="${TARGET:-/var/www/djl.com.es/notas}"
+# La ruta de la web no va en el repositorio: se pasa con TARGET= o se guarda en
+# el VPS en /etc/cookyecatnotes.conf (WEB_DIR=...), igual que usa la actualización automática.
+CONF=/etc/cookyecatnotes.conf
+if [ -z "${TARGET:-}" ] && [ -f "$CONF" ]; then . "$CONF"; TARGET="${WEB_DIR:-}"; fi
+TARGET="${TARGET:?Indica TARGET=/ruta/de/la/web o crea $CONF con la línea WEB_DIR=/ruta/de/la/web}"
 VERSION="${VERSION:-latest}"
 ASSET="cookyecatnotes-dist.tar.gz"
 BACKUP_DIR="/var/backups/cookyecatnotes"

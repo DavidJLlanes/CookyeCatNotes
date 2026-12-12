@@ -7,7 +7,10 @@ set -euo pipefail
 TAG="$1"
 REPO="DavidJLlanes/CookyeCatNotes"
 APP_DIR="/opt/cookyecatnotes"
-WEB_DIR="${WEB_DIR:-/var/www/djl.com.es/notas}"
+# La ruta de la web la define el VPS en /etc/cookyecatnotes.conf (WEB_DIR=...), no el repositorio.
+CONF=/etc/cookyecatnotes.conf
+if [ -z "${WEB_DIR:-}" ] && [ -f "$CONF" ]; then . "$CONF"; fi
+WEB_DIR="${WEB_DIR:?Falta la ruta de la web: crea $CONF con la línea WEB_DIR=/ruta/de/la/web}"
 BACKUP_DIR="/var/backups/cookyecatnotes"
 SERVICE="cookyecat-push"
 ASSET="cookyecatnotes-dist.tar.gz"

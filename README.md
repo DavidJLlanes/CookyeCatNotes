@@ -193,7 +193,7 @@ En el servidor, para instalar o actualizar a la última versión :
 curl -fSL -o /tmp/deploy.sh https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/deploy.sh && sudo bash /tmp/deploy.sh
 ```
 
-Desde la 1.7.5 hace lo mismo que la actualización automática: actualiza primero el servidor de sincronización (si está instalado; vuelve atrás si no arranca) y después la web en la carpeta de destino. Las copias de la web anterior se guardan en `/var/backups/cookyecatnotes/` (las de versiones antiguas, `notas.backup-FECHA`, estaban dentro de la carpeta pública y se mueven allí). Admite `VERSION=v1.0.0` para fijar una versión y `TARGET=` para otra ruta. Sin `git` en el VPS solo actualiza la web.
+Desde la 1.7.5 hace lo mismo que la actualización automática: actualiza primero el servidor de sincronización (si está instalado; vuelve atrás si no arranca) y después la web en la carpeta de destino. Las copias de la web anterior se guardan en `/var/backups/cookyecatnotes/` (las de versiones antiguas, `notas.backup-FECHA`, estaban dentro de la carpeta pública y se mueven allí). Admite `VERSION=v1.0.0` para fijar una versión y `TARGET=` para otra ruta. La ruta de la web no está en el repositorio: el VPS la guarda una vez en `/etc/cookyecatnotes.conf` con la línea `WEB_DIR=/ruta/de/la/web`, y la usan también la actualización automática y este script. Sin `git` en el VPS solo actualiza la web.
 
 Servidor:
 
