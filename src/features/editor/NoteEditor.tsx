@@ -18,7 +18,7 @@ import { ReminderPicker } from '@/features/reminders/ReminderPicker';
 import { reminderSetMessage } from '@/features/reminders/scheduler';
 import { cornerRadius, useUi, type OriginRect } from '@/features/shell/uiStore';
 import { feedback } from '@/features/sound/feedback';
-import { formatFull, formatRelative, formatWhen, fmt, t } from '@/i18n';
+import { formatFull, formatRelative, formatWhen, fmt, t, describeRepeat } from '@/i18n';
 import { IconButton } from '@/ui/IconButton';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
@@ -594,6 +594,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                     >
                       <Icon name={reminder.repeat !== 'none' ? 'repeat' : 'bell'} size={15} strokeWidth={2.2} />
                       {formatWhen(reminder.at)}
+                      {reminder.repeat !== 'none' && ` · ${describeRepeat(reminder.repeat, reminder.every).toLowerCase()}`}
                     </motion.button>
                   )}
                   {noteLabels.map((l) => (

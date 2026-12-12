@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { isReminderPending } from '@/core/reminder';
+import { isReminderPending, normalizeEvery } from '@/core/reminder';
 import { useNotes } from '@/features/notes/notesStore';
 import { reminderRelevantChange } from '@/features/notes/reminderDiff';
 import { sessionKeys } from '@/features/lock/serverAuth';
@@ -119,10 +119,10 @@ export async function ensureSubscription(fresh = false): Promise<PushSubscriptio
  * on this device (the server and its copies would otherwise hold them in the
  * clear): the service worker reads them from IndexedDB when the push arrives.
  */
-export function pendingReminders(): { id: string; at: number; repeat: string; title: string; body: string }[] {
+export function pendingReminders(): { id: string; at: number; repeat: string; every: number; title: string; body: string }[] {
   return Object.values(useNotes.getState().notes)
     .filter((n) => n.trashedAt === null && isReminderPending(n.reminder))
-    .map((n) => ({ id: n.id, at: n.reminder!.at, repeat: n.reminder!.repeat, title: '', body: '' }));
+    .map((n) => ({ id: n.id, at: n.reminder!.at, repeat: n.reminder!.repeat, every: normalizeEvery(n.reminder!.every), title: '', body: '' }));
 }
 
 async function put(sub: PushSubscription, keepalive: boolean): Promise<Response> {
@@ -240,7 +240,7 @@ export function startPushSync(): () => void {
     if (prev.hydrated && !reminderRelevantChange(prev, s)) return;
     const sig = Object.values(s.notes)
       .filter((n) => n.trashedAt === null && isReminderPending(n.reminder))
-      .map((n) => `${n.id}:${n.reminder!.at}:${n.reminder!.repeat}`)
+      .map((n) => `${n.id}:${n.reminder!.at}:${n.reminder!.repeat}:${normalizeEvery(n.reminder!.every)}`)
       .join('|');
     if (sig === last) return;
     last = sig;

@@ -25,12 +25,19 @@ export const NOTE_COLORS = [
 export type NoteColor = (typeof NOTE_COLORS)[number];
 
 export const REPEAT_RULES = ['none', 'daily', 'weekly', 'monthly', 'yearly'] as const;
+/** Largest "every N": ample for a person (999 days is almost 3 years). */
+export const MAX_EVERY = 999;
 export type RepeatRule = (typeof REPEAT_RULES)[number];
 
 export interface Reminder {
   /** Epoch ms of the next time the reminder must fire. */
   at: number;
   repeat: RepeatRule;
+  /**
+   * Repeat every `every` days / weeks / months / years (1 when absent, which
+   * is how reminders from before 1.23 and older devices read it).
+   */
+  every?: number;
   /** Epoch ms when the occurrence at `at` was delivered; null while pending. */
   firedAt: number | null;
 }

@@ -1,27 +1,34 @@
-import type { Note, Reminder, RepeatRule } from './note';
+import { MAX_EVERY, type Note, type Reminder, type RepeatRule } from './note';
 
-/** Returns the occurrence that follows `at` for a repeating rule. */
-export function nextOccurrence(at: number, repeat: RepeatRule): number | null {
+/** A whole number from 1 to MAX_EVERY; anything else (absent, 0, 2.5, text) is 1. */
+export function normalizeEvery(every: unknown): number {
+  const n = Number(every);
+  return Number.isInteger(n) && n >= 1 && n <= MAX_EVERY ? n : 1;
+}
+
+/** Returns the occurrence that follows `at` for a repeating rule, every `every` units. */
+export function nextOccurrence(at: number, repeat: RepeatRule, every: number = 1): number | null {
   if (repeat === 'none') return null;
+  const n = normalizeEvery(every);
   const d = new Date(at);
   switch (repeat) {
     case 'daily':
-      d.setDate(d.getDate() + 1);
+      d.setDate(d.getDate() + n);
       break;
     case 'weekly':
-      d.setDate(d.getDate() + 7);
+      d.setDate(d.getDate() + 7 * n);
       break;
     case 'monthly': {
       const day = d.getDate();
       d.setDate(1);
-      d.setMonth(d.getMonth() + 1);
+      d.setMonth(d.getMonth() + n);
       const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
       d.setDate(Math.min(day, lastDay));
       break;
     }
     case 'yearly': {
       const month = d.getMonth();
-      d.setFullYear(d.getFullYear() + 1);
+      d.setFullYear(d.getFullYear() + n);
       // 29 Feb → 28 Feb on non-leap years.
       if (d.getMonth() !== month) d.setDate(0);
       break;
@@ -35,9 +42,9 @@ export function nextOccurrence(at: number, repeat: RepeatRule): number | null {
  * Repeating reminders roll forward past `now`; one-shot ones keep `at` and record `firedAt`.
  */
 export function afterFired(reminder: Reminder, now: number): Reminder {
-  let next = nextOccurrence(reminder.at, reminder.repeat);
+  let next = nextOccurrence(reminder.at, reminder.repeat, reminder.every);
   if (next === null) return { ...reminder, firedAt: now };
-  while (next <= now) next = nextOccurrence(next, reminder.repeat)!;
+  while (next <= now) next = nextOccurrence(next, reminder.repeat, reminder.every)!;
   return { ...reminder, at: next, firedAt: null };
 }
 

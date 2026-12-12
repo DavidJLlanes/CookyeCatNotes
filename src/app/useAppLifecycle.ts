@@ -26,7 +26,12 @@ function handleDeepLink(params: URLSearchParams): void {
     if (!note) return;
     if (action === 'snooze') {
       useNotes.getState().update(noteId, {
-        reminder: { at: Date.now() + SNOOZE_MS, repeat: note.reminder?.repeat ?? 'none', firedAt: null },
+        reminder: {
+          at: Date.now() + SNOOZE_MS,
+          repeat: note.reminder?.repeat ?? 'none',
+          ...(note.reminder?.every ? { every: note.reminder.every } : {}),
+          firedAt: null,
+        },
       });
     } else if (action !== 'done') {
       useUi.getState().openEditor(noteId, null);

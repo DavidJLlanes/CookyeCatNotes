@@ -31,4 +31,25 @@ describe('reminders', () => {
     expect(dueNotes(notes, now).map((n) => n.id)).toEqual(['a']);
     expect(nextDueAt(notes, now)).toBe(1500);
   });
+
+  it('repeats every N days, weeks, months and years', () => {
+    const t = at('2026-01-31T09:00:00');
+    expect(nextOccurrence(t, 'daily', 3)).toBe(at('2026-02-03T09:00:00'));
+    expect(nextOccurrence(t, 'weekly', 2)).toBe(at('2026-02-14T09:00:00'));
+    expect(nextOccurrence(t, 'monthly', 3)).toBe(at('2026-04-30T09:00:00'));
+    expect(nextOccurrence(at('2028-02-29T09:00:00'), 'yearly', 2)).toBe(at('2030-02-28T09:00:00'));
+  });
+
+  it('reads a missing or invalid interval as 1', () => {
+    const t = at('2026-03-10T09:00:00');
+    for (const every of [undefined, 0, -2, 2.5, 1000, Number.NaN]) {
+      expect(nextOccurrence(t, 'daily', every as number)).toBe(at('2026-03-11T09:00:00'));
+    }
+  });
+
+  it('rolls an every-N reminder forward past now and keeps its interval', () => {
+    const now = at('2026-12-10T10:00:00');
+    const r = afterFired({ at: at('2026-12-01T09:00:00'), repeat: 'daily', every: 4, firedAt: null }, now);
+    expect(r).toEqual({ at: at('2026-12-13T09:00:00'), repeat: 'daily', every: 4, firedAt: null });
+  });
 });
