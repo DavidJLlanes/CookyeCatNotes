@@ -166,6 +166,25 @@
   min-height: 120px;
 }
 
+/* Untitled note: the first line reads as its title, exactly as on the card. */
+.scroll[data-lead] > .title:not(:focus) {
+  height: 0 !important;
+  padding: 0;
+}
+
+.scroll[data-lead] .body :global(.ProseMirror) > p:first-child {
+  margin-bottom: 6px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  font-variation-settings:
+    'opsz' 72,
+    'SOFT' 50;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--text);
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -238,10 +257,26 @@
 
 .quickWrap {
   min-width: 0;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.32s var(--ease-out),
+    opacity 0.2s var(--ease-out);
+}
+
+.quickWrap[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.quickInner {
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* Tapered hairline dividing the format row and the note-actions row. */
-.quickWrap + .toolbar {
+.quickWrap[data-open] + .toolbar {
   background: linear-gradient(
       90deg,
       transparent 10px,

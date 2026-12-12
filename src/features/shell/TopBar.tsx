@@ -14,6 +14,7 @@ import type { GlyphName } from '@/ui/icons/glyphs';
 import { spring } from '@/ui/motion';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { Logo } from './Logo';
+import type { Section } from '@/features/notes/selectors';
 import { useUi } from './uiStore';
 import styles from './TopBar.module.css';
 
@@ -23,6 +24,11 @@ export const VIEW_ICONS: Record<ViewMode, GlyphName> = {
   list: 'list',
   timeline: 'timeline',
 };
+
+/** Sections that show notes on the board, where the view modes apply. */
+export function notesLike(kind: Section['kind']): boolean {
+  return kind !== 'agenda' && kind !== 'shopping';
+}
 
 function SearchField() {
   const query = useUi((s) => s.query);
@@ -38,7 +44,12 @@ function SearchField() {
         enterKeyHint="search"
         value={query}
         placeholder={t.search.placeholder}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          // Search finds notes: from the notebook (agenda, shopping) typing takes you to them.
+          const { section, setSection } = useUi.getState();
+          if (e.target.value && !notesLike(section.kind)) setSection({ kind: 'notes' });
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             setQuery('');
@@ -98,6 +109,7 @@ function ViewCycleButton() {
 export function TopBar() {
   const mobile = useIsMobile();
   const view = useSettings((s) => s.view);
+  const board = useUi((s) => notesLike(s.section.kind));
   const { scrollY } = useScroll();
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -121,7 +133,7 @@ export function TopBar() {
         <div className={styles.pill} data-scrolled={scrolled || undefined}>
           <MenuButton />
           <SearchField />
-          <ViewCycleButton />
+          {board && <ViewCycleButton />}
           <ThemeToggle />
         </div>
       </motion.header>
@@ -141,13 +153,25 @@ export function TopBar() {
         <SearchField />
       </div>
       <div className={styles.right}>
-        <Segmented
-          label={t.views.label}
-          iconOnly
-          value={view}
-          onChange={(v) => useSettings.getState().set('view', v)}
-          options={VIEW_MODES.map((v) => ({ value: v, label: t.views[v], icon: VIEW_ICONS[v] }))}
-        />
+        <AnimatePresence initial={false}>
+          {board && (
+            <motion.div
+              key="views"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={spring.gentle}
+            >
+              <Segmented
+                label={t.views.label}
+                iconOnly
+                value={view}
+                onChange={(v) => useSettings.getState().set('view', v)}
+                options={VIEW_MODES.map((v) => ({ value: v, label: t.views[v], icon: VIEW_ICONS[v] }))}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
         <SyncBadge onClick={() => useUi.getState().openDialog('settings')} />
         <ThemeToggle />
         <IconButton icon="settings" label={t.nav.settings} onClick={() => useUi.getState().openDialog('settings')} />

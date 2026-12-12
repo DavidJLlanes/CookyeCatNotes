@@ -61,7 +61,8 @@ export default defineConfig({
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
         // Only Spanish-relevant font subsets are cached offline.
-        globIgnores: ['**/*-vietnamese-*.woff2', '**/*-cyrillic*.woff2', '**/*-greek*.woff2'],
+        // Store screenshots are only for the install sheet: never downloaded for offline use.
+        globIgnores: ['**/*-vietnamese-*.woff2', '**/*-cyrillic*.woff2', '**/*-greek*.woff2', 'screenshots/**'],
       },
       manifest: {
         id: base,
@@ -74,8 +75,9 @@ export default defineConfig({
         display: 'standalone',
         display_override: ['window-controls-overlay', 'standalone'],
         orientation: 'any',
-        background_color: '#F8F8F5',
-        theme_color: '#F8F8F5',
+        // Same paper as --bg and the <meta name="theme-color">: no colour jump between splash and app.
+        background_color: '#F6F2EC',
+        theme_color: '#F6F2EC',
         categories: ['productivity'],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -95,6 +97,25 @@ export default defineConfig({
             url: `${base}?new=list`,
             icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }],
           },
+          {
+            name: 'Agenda',
+            short_name: 'Agenda',
+            url: `${base}?section=agenda`,
+            icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }],
+          },
+          {
+            name: 'Lista de la compra',
+            short_name: 'Compra',
+            url: `${base}?section=shopping`,
+            icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }],
+          },
+        ],
+        // Shown by Chrome and Android in the richer install sheet.
+        screenshots: [
+          { src: 'screenshots/notas-escritorio.png', sizes: '1920x1200', type: 'image/png', form_factor: 'wide', label: 'Notas en el muro' },
+          { src: 'screenshots/agenda-escritorio.png', sizes: '1920x1200', type: 'image/png', form_factor: 'wide', label: 'Agenda en el cuaderno de anillas' },
+          { src: 'screenshots/compra-movil-productos.png', sizes: '780x1688', type: 'image/png', form_factor: 'narrow', label: 'Lista de la compra' },
+          { src: 'screenshots/agenda-movil-dia-oscuro.png', sizes: '780x1688', type: 'image/png', form_factor: 'narrow', label: 'Un día de la agenda, en modo oscuro' },
         ],
       },
       devOptions: { enabled: false },
@@ -103,13 +124,18 @@ export default defineConfig({
   build: {
     target: 'es2022',
     cssCodeSplit: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/@tiptap') || id.includes('node_modules/prosemirror')) return 'editor';
-          if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) return 'motion';
-          if (id.includes('node_modules/react')) return 'react';
-          return undefined;
+        // Named vendor chunks. React has the highest priority and is matched
+        // by exact package: with the old manualChunks, '@tiptap/react' pulled
+        // React itself into the editor chunk, so every page load (even the
+        // lock screen) downloaded the whole editor.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|use-sync-external-store)[\\/]/, priority: 3 },
+            { name: 'editor', test: /node_modules[\\/](@tiptap|prosemirror-[^\\/]+|orderedmap|rope-sequence|w3c-keyname|linkifyjs)[\\/]/, priority: 2 },
+            { name: 'motion', test: /node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/, priority: 1 },
+          ],
         },
       },
     },

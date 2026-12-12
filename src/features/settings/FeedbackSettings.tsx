@@ -18,6 +18,7 @@ interface Check {
 
 const ios = typeof navigator !== 'undefined' && isIos();
 const haptics = hapticSupport();
+const canVibrate = haptics !== 'none';
 
 function Row({ icon, tone, label, children }: { icon: GlyphName; tone: IconTone; label: string; children: ReactNode }) {
   return (
@@ -79,10 +80,13 @@ export function FeedbackSettings() {
           <p className={styles.hint}>{d.silentHint}</p>
         </>
       )}
-      <Row icon="sparkle" tone="violet" label={t.settings.haptics}>
-        <Switch label={t.settings.haptics} checked={s.haptics} onChange={(v) => s.set('haptics', v)} />
-      </Row>
-      {haptics !== 'vibrate' && <p className={styles.hint}>{haptics === 'ios-tap' ? d.iosHapticsHint : d.vibrateNone}</p>}
+      {/* No motor here (a computer): nothing about vibration to switch or test. */}
+      {canVibrate && (
+        <Row icon="sparkle" tone="violet" label={t.settings.haptics}>
+          <Switch label={t.settings.haptics} checked={s.haptics} onChange={(v) => s.set('haptics', v)} />
+        </Row>
+      )}
+      {haptics === 'ios-tap' && <p className={styles.hint}>{d.iosHapticsHint}</p>}
 
       <ul className={styles.checks} aria-label={d.title}>
         {checks.map((c) => (
@@ -98,9 +102,11 @@ export function FeedbackSettings() {
         <Button icon="bell" onClick={testSound}>
           {d.testSound}
         </Button>
-        <Button icon="sparkle" onClick={testVibration}>
-          {d.testVibration}
-        </Button>
+        {canVibrate && (
+          <Button icon="sparkle" onClick={testVibration}>
+            {d.testVibration}
+          </Button>
+        )}
       </div>
       {result && (
         <p className={styles.result} data-level={result.level} role="status">
@@ -135,7 +141,7 @@ function diagnose(sounds: boolean, hapticsOn: boolean, silent: boolean): Check[]
             : { value: d.noVibration, level: 'bad' as const }),
     },
   ];
-  return list;
+  return canVibrate ? list : list.slice(0, 1);
 }
 
 const d = {
