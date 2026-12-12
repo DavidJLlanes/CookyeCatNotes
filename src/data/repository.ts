@@ -41,6 +41,10 @@ export interface NotesRepository {
   importAll(backup: BackupFile): Promise<number>;
   /** How many notes are stored on this device. */
   countNotes(): Promise<number>;
+  /** Notes other devices deleted in the last 30 days (still recoverable here). */
+  countGraveyard(): Promise<number>;
+  /** Brings those notes back (to the trash if they were there). Returns how many. */
+  restoreGraveyard(): Promise<number>;
 }
 
 /** One record as exchanged with the sync server (before encryption). */
@@ -64,6 +68,11 @@ export interface SyncAdapter {
    * not uploaded yet is merged with the remote version, never overwritten.
    */
   applyRemote(changes: SyncChange[]): Promise<void>;
+  /**
+   * The server holds a deletion this device can't verify (not sealed with the
+   * sync code): keep our copy and queue it with a revision that beats it.
+   */
+  outbid(items: { key: SyncKey; rev: number }[]): Promise<void>;
   /** Queues every existing record, e.g. when a device joins a sync space. */
   markAllChanged(): Promise<void>;
   /** Local changes not uploaded yet. */
@@ -75,6 +84,15 @@ export interface SyncAdapter {
 
 /** Above this many changed notes, reading the whole table in one go is faster than fetching them one by one. */
 const BULK_READ_FROM = 200;
+/** A revision further ahead than this is a broken clock or forged (same limit as the server). */
+const MAX_REV_AHEAD_MS = 365 * 24 * 60 * 60 * 1000;
+/** Notes deleted from another device stay recoverable this long. */
+const GRAVEYARD_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Next revision for a record: after the last known one, unless that one is absurdly far ahead. */
+function nextRev(known: number, now: number): number {
+  return known > now + MAX_REV_AHEAD_MS ? now : Math.max(now, known + 1);
+}
 
 export class DexieNotesRepository implements NotesRepository, SyncAdapter {
   private readonly listeners = new Set<() => void>();
@@ -86,7 +104,7 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
     if (!keys.length) return;
     const known = await this.db.revs.bulkGet(keys);
     const now = Date.now();
-    const entries = keys.map((key, i) => ({ key, rev: Math.max(now, (known[i]?.rev ?? 0) + 1) }));
+    const entries = keys.map((key, i) => ({ key, rev: nextRev(known[i]?.rev ?? 0, now) }));
     await this.db.revs.bulkPut(entries);
     await this.db.outbox.bulkPut(entries);
   }
@@ -96,7 +114,7 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
   }
 
   private get tables() {
-    return [this.db.notes, this.db.labels, this.db.mediaParts, this.db.outbox, this.db.revs, this.db.bases];
+    return [this.db.notes, this.db.labels, this.db.mediaParts, this.db.outbox, this.db.revs, this.db.bases, this.db.graveyard];
   }
 
   private tx<T>(fn: () => Promise<T>): Promise<T> {
@@ -332,7 +350,7 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
             continue;
           }
           // Our merged/kept version must beat the remote one on the server.
-          const rev = Math.max(Date.now(), c.rev + 1, knownRev + 1);
+          const rev = nextRev(Math.max(c.rev, knownRev), Date.now());
           await this.db.revs.put({ key: c.key, rev });
           await this.db.outbox.put({ key: c.key, rev });
           continue;
@@ -340,7 +358,13 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
 
         const table = this.table(c.key);
         if (c.data) await (table as typeof this.db.notes).put(c.data as Note);
-        else await table.delete(id);
+        else {
+          if (isNote) {
+            const local = await this.db.notes.get(id);
+            if (local) await this.db.graveyard.put({ id, note: local, deletedAt: Date.now() });
+          }
+          await table.delete(id);
+        }
         await this.db.revs.put({ key: c.key, rev: Math.max(c.rev, knownRev) });
         // A remote revision newer than our pending one wins: drop the stale upload.
         await this.db.outbox.delete(c.key);
@@ -349,7 +373,41 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
         await this.db.notes.bulkPut(conflicts);
         await this.track(conflicts.map((n) => `n:${n.id}` as const));
       }
+      await this.db.graveyard.where('deletedAt').below(Date.now() - GRAVEYARD_MS).delete();
     });
+  }
+
+  async outbid(items: { key: SyncKey; rev: number }[]): Promise<void> {
+    if (!items.length) return;
+    await this.tx(async () => {
+      const now = Date.now();
+      for (const { key, rev } of items) {
+        if (!(await this.table(key).get(key.slice(2)))) continue;
+        const known = (await this.db.revs.get(key))?.rev ?? 0;
+        const next = nextRev(Math.max(rev, known), now);
+        await this.db.revs.put({ key, rev: next });
+        await this.db.outbox.put({ key, rev: next });
+      }
+    });
+  }
+
+  countGraveyard(): Promise<number> {
+    return this.db.graveyard.where('deletedAt').aboveOrEqual(Date.now() - GRAVEYARD_MS).count();
+  }
+
+  async restoreGraveyard(): Promise<number> {
+    const graves = await this.db.graveyard.where('deletedAt').aboveOrEqual(Date.now() - GRAVEYARD_MS).toArray();
+    if (!graves.length) return 0;
+    const now = Date.now();
+    // A note that was in the trash goes back to the trash, with a fresh 30 days.
+    const notes = graves.map(({ note }) => ({
+      ...note,
+      trashedAt: note.trashedAt === null ? null : now,
+      updatedAt: Math.max(now, note.updatedAt + 1),
+    }));
+    const n = await this.importAll({ app: 'cookyecatnotes', version: 2, exportedAt: now, notes, labels: [] });
+    await this.db.graveyard.bulkDelete(graves.map((g) => g.id));
+    return n;
   }
 
   async markAllChanged(): Promise<void> {

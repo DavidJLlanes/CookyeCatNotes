@@ -79,7 +79,11 @@ describe('push reminders bridge', () => {
     await syncReminders();
     const put = calls.find((c) => c.method === 'PUT')!;
     expect(put.url).toBe('/reminders');
-    expect((put.body as { reminders: { id: string; title: string }[] }).reminders).toMatchObject([{ id: 'n1', title: 'Llamar' }]);
+    // Only which note and when: the words never reach the server.
+    expect((put.body as { reminders: { id: string; title: string; body: string }[] }).reminders).toMatchObject([
+      { id: 'n1', title: '', body: '' },
+    ]);
+    expect(JSON.stringify(put.body)).not.toContain('médico');
     expect(subscribed).toBe(1);
     expect(usePushSync.getState().lastError).toBeNull();
     expect(usePushSync.getState().lastSyncAt).not.toBeNull();

@@ -38,4 +38,7 @@ if (framed) {
 
   registerServiceWorker();
   askServerUpdate();
+  // Ask once, quietly, that the browser never evicts the notes to free space
+  // (Ajustes › Datos shows the result and offers to ask again).
+  void navigator.storage?.persisted?.().then((ok) => ok || navigator.storage.persist()).catch(() => undefined);
 }

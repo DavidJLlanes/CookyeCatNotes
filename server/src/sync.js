@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { mkdir, open, readFile, readdir, rename, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -11,6 +12,11 @@ import { join } from 'node:path';
  *
  *   item = { key, rev, deleted, blob, seq }
  *   seq  = space-wide change counter; clients pull "everything after seq N".
+ *
+ * Since 1.21 a deletion can carry a blob too (an encrypted tombstone), so a
+ * client can tell a real deletion from one forged by whoever knows the space id.
+ * A space may also hold `writeHash` = sha256(write token): the token is derived
+ * from the sync code, so once a space has it only David's devices can write.
  */
 export const SPACE_RE = /^[a-f0-9]{64}$/;
 const KEY_RE = /^[nlm]:[A-Za-z0-9_-]{1,64}$/;
@@ -34,10 +40,20 @@ export const LIMITS = {
   maxBlobChars: 400_000,
   maxPushItems: 500,
   pageSize: 400,
+  /**
+   * Revisions are milliseconds (Date.now()). One further ahead than this is a
+   * broken clock or a forged value: it is refused, and a stored one this far
+   * ahead (written before 1.21) no longer beats an honest revision.
+   */
+  maxRevAheadMs: 365 * 24 * 60 * 60 * 1000,
 };
 
+const sha256 = (s) => createHash('sha256').update(s).digest('hex');
+const TOKEN_RE = /^[a-f0-9]{64}$/;
+
 export class SyncStore {
-  constructor(dir) {
+  constructor(dir, now = () => Date.now()) {
+    this.now = now;
     this.dir = join(dir, 'sync');
     /** @type {Map<string, {seq: number, items: Record<string, object>}>} */
     this.cache = new Map();
@@ -133,18 +149,34 @@ export class SyncStore {
     return Boolean(st && st.gen > st.saved);
   }
 
-  /** Applies client changes; older revisions lose. Returns the new seq. */
-  async push(id, items) {
+  /**
+   * Applies client changes; older revisions lose. Returns the new seq.
+   * `out.rejected` lists the keys this server already holds a newer (or the
+   * same) revision of: the client must merge them and send them again instead
+   * of counting them as uploaded. `out.invalid` lists revisions too far ahead.
+   */
+  async push(id, items, out = {}) {
     if (!Array.isArray(items) || items.length > LIMITS.maxPushItems) throw httpError(400, 'invalid items');
     const clean = items.map(sanitize);
     if (clean.some((i) => !i)) throw httpError(400, 'invalid item');
+    out.rejected = [];
+    out.invalid = [];
     if (!clean.length && !this.cache.has(id)) return (await this.space(id, false)).seq;
     const s = await this.space(id);
+    const maxRev = this.now() + LIMITS.maxRevAheadMs;
     let changed = false;
     let total;
     for (const item of clean) {
+      if (item.rev > maxRev) {
+        out.invalid.push(item.key);
+        continue;
+      }
       const cur = s.items[item.key];
-      if (cur && cur.rev >= item.rev) continue;
+      if (cur && cur.rev >= item.rev && cur.rev <= maxRev) {
+        // Same revision and same content: a retry of what we already hold.
+        if (!(cur.rev === item.rev && cur.blob === item.blob && cur.deleted === item.deleted)) out.rejected.push(item.key);
+        continue;
+      }
       if (!cur && Object.keys(s.items).length >= LIMITS.maxItemsPerSpace) throw httpError(413, 'space full');
       const grow = (item.blob?.length ?? 0) - (cur?.blob?.length ?? 0);
       if (grow > 0 && s.chars + grow > LIMITS.maxSpaceChars) throw httpError(413, 'space full');
@@ -156,11 +188,28 @@ export class SyncStore {
       s.items[item.key] = { ...item, seq: s.seq };
       changed = true;
     }
+    if (out.claim && TOKEN_RE.test(out.claim) && !s.writeHash) {
+      s.writeHash = sha256(out.claim);
+      changed = true;
+    }
     if (changed) this.#state(id).gen += 1;
     // Also when nothing changed: a retry of a push whose write failed finds its
     // revisions already in memory, and must not hear "OK" until they're on disk.
     if (this.dirty(id)) await this.save(id);
     return s.seq;
+  }
+
+  /**
+   * Write check for an existing space: 'ok' (token matches), 'missing' (the
+   * space has no token yet: written before 1.21) or 'denied'.
+   */
+  async checkWrite(id, token) {
+    const s = await this.space(id, false);
+    if (!s.writeHash) return 'missing';
+    if (typeof token !== 'string' || !TOKEN_RE.test(token)) return 'denied';
+    const a = Buffer.from(sha256(token), 'hex');
+    const b = Buffer.from(s.writeHash, 'hex');
+    return a.length === b.length && timingSafeEqual(a, b) ? 'ok' : 'denied';
   }
 
   /** True if this space already exists (opened with data, or saved on disk). */
@@ -202,9 +251,13 @@ function sanitize(raw) {
   const { key, rev, deleted, blob } = raw;
   if (typeof key !== 'string' || !KEY_RE.test(key)) return null;
   if (!Number.isSafeInteger(rev) || rev <= 0) return null;
-  if (deleted === true) return { key, rev, deleted: true, blob: null };
-  if (typeof blob !== 'string' || !blob || blob.length > LIMITS.maxBlobChars || !/^[A-Za-z0-9+/=]+$/.test(blob))
-    return null;
+  const okBlob = typeof blob === 'string' && blob && blob.length <= LIMITS.maxBlobChars && /^[A-Za-z0-9+/=]+$/.test(blob);
+  // A tombstone may carry its encrypted proof (small); older clients send none.
+  if (deleted === true) {
+    if (blob == null) return { key, rev, deleted: true, blob: null };
+    return okBlob && blob.length <= 4096 ? { key, rev, deleted: true, blob } : null;
+  }
+  if (!okBlob) return null;
   return { key, rev, deleted: false, blob };
 }
 

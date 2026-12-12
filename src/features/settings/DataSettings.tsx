@@ -44,18 +44,20 @@ export function DataSettings() {
   const [day, setDay] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ text: string; level: Level } | null>(null);
+  const [graves, setGraves] = useState(0);
   const [lastExport, setLastExport] = useState(() => Number(localStorage.getItem(LAST_EXPORT_KEY)) || null);
 
   useEffect(() => {
     let alive = true;
     const load = async (): Promise<void> => {
-      const [notes, pending, est, pers] = await Promise.all([
+      const [notes, pending, est, pers, dead] = await Promise.all([
         repository.countNotes(),
         syncAdapter.pendingCount(),
         navigator.storage?.estimate?.().catch(() => undefined),
         navigator.storage?.persisted?.().catch(() => null) ?? Promise.resolve(null),
+        repository.countGraveyard().catch(() => 0),
       ]);
-      if (alive) (setLocal({ notes, pending, bytes: est?.usage }), setPersisted(pers));
+      if (alive) (setLocal({ notes, pending, bytes: est?.usage }), setPersisted(pers), setGraves(dead));
     };
     void load();
     void fetchBackupStatus().then((s) => alive && setServer(s));
@@ -115,6 +117,21 @@ export function DataSettings() {
           : { level: 'ok', text: b.restoreNothing },
       );
       if (n) useUi.getState().toast(n === 1 ? b.restoreDoneOne : fmt(b.restoreDone, { n }));
+    } catch {
+      setResult({ level: 'bad', text: b.restoreFailed });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restoreGraves = async (): Promise<void> => {
+    setBusy(true);
+    try {
+      const n = await repository.restoreGraveyard();
+      setGraves(0);
+      const text = n ? (n === 1 ? b.restoreDoneOne : fmt(b.restoreDone, { n })) : b.restoreNothing;
+      setResult({ level: 'ok', text });
+      if (n) useUi.getState().toast(text);
     } catch {
       setResult({ level: 'bad', text: b.restoreFailed });
     } finally {
@@ -190,6 +207,11 @@ export function DataSettings() {
         {persisted === false && (
           <Button icon="lock" onClick={() => void protect()}>
             {b.protect}
+          </Button>
+        )}
+        {graves > 0 && (
+          <Button icon="restore" disabled={busy} onClick={() => void restoreGraves()}>
+            {fmt(b.graveyard, { n: graves })}
           </Button>
         )}
         {sync.code && days === null && (

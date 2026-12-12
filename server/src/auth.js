@@ -34,6 +34,21 @@ const MAX_LOCK_MS = 15 * 60_000;
 /** Remembered IPs (oldest forgotten first), so the table can't grow without bound. */
 const MAX_TRACKED_IPS = 5000;
 
+/**
+ * Misses are counted per IPv4 address, but per /64 block for IPv6: anyone
+ * with one IPv6 connection can use billions of addresses from their block.
+ */
+export function rateKey(ip) {
+  const v4 = /^(?:::ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip ?? '');
+  if (v4) return v4[1];
+  if (!String(ip).includes(':')) return String(ip);
+  const [head, tail = ''] = String(ip).toLowerCase().split('%')[0].split('::');
+  const a = head ? head.split(':') : [];
+  const b = tail ? tail.split(':') : [];
+  const full = String(ip).includes('::') ? [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b] : a;
+  return `${full.slice(0, 4).map((h) => (h || '0').replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
 class Backoff {
   failures = 0;
   lockedUntil = 0;
@@ -124,7 +139,8 @@ export class AuthStore {
    * Verifies with brute-force protection. Throws 429 while cooling down, 401 on a miss.
    * `ip` is the caller's address (see clientIp in app.js); misses are counted per IP.
    */
-  async verify(authKey, ip = 'local') {
+  async verify(authKey, addr = 'local') {
+    const ip = rateKey(addr);
     const t = this.now();
     const mine = this.byIp.get(ip);
     const until = Math.max(this.global.lockedUntil, mine?.lockedUntil ?? 0);

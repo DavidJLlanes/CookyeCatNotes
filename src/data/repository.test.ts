@@ -209,3 +209,33 @@ describe('copias de seguridad', () => {
     expect(await repo.pendingCount()).toBeGreaterThan(0);
   });
 });
+
+describe('borrados que llegan de otro dispositivo', () => {
+  it('guarda la nota 30 días y la puede recuperar', async () => {
+    const { repo } = setup();
+    const note = createNote('keep', 1, { title: 'Importante' } as never);
+    await repo.putNotes([note]);
+    await repo.ackChanges(await repo.pendingChanges(10));
+    await repo.applyRemote([{ key: 'n:keep', rev: Date.now() + 10, data: null }]);
+    expect(await repo.countNotes()).toBe(0);
+    expect(await repo.countGraveyard()).toBe(1);
+    expect(await repo.restoreGraveyard()).toBe(1);
+    expect(await repo.countNotes()).toBe(1);
+    expect(await repo.countGraveyard()).toBe(0);
+    expect((await repo.pendingChanges(10)).map((c) => c.key)).toEqual(['n:keep']);
+  });
+
+  it('un borrado no verificable se supera con una revisión válida, aunque sea absurda', async () => {
+    const { repo } = setup();
+    await repo.putNotes([createNote('victim', 1)]);
+    await repo.ackChanges(await repo.pendingChanges(10));
+    await repo.outbid([{ key: 'n:victim', rev: Number.MAX_SAFE_INTEGER }]);
+    const [queued] = await repo.pendingChanges(10);
+    expect(queued?.key).toBe('n:victim');
+    expect(Number.isSafeInteger(queued!.rev)).toBe(true);
+    expect(queued!.rev).toBeLessThan(Date.now() + 1000);
+    // Nada que proteger si la nota no está aquí.
+    await repo.outbid([{ key: 'n:nothing', rev: 5 }]);
+    expect((await repo.pendingChanges(10)).length).toBe(1);
+  });
+});

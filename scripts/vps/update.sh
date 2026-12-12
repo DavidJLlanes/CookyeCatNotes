@@ -83,6 +83,21 @@ else
   fi
 fi
 
+# Las URLs de /notas-api/ llevan el id del espacio de sincronización: que nginx
+# no las guarde en sus registros (instalaciones hechas antes de 1.21).
+SNIPPET="/etc/nginx/snippets/cookyecat-notas-api.conf"
+if [ -f "$SNIPPET" ] && ! grep -q 'access_log off' "$SNIPPET" && command -v nginx >/dev/null; then
+  cp -a "$SNIPPET" "$SNIPPET.bak-cookyecat"
+  sed -i 's|^\(\s*\)add_header Cache-Control "no-store" always;|&\n\1access_log off;|' "$SNIPPET"
+  if nginx -t >/dev/null 2>&1; then
+    { systemctl reload nginx 2>/dev/null || nginx -s reload; } && echo "✓ nginx ya no registra las URLs de /notas-api/"
+    rm -f "$SNIPPET.bak-cookyecat"
+  else
+    mv "$SNIPPET.bak-cookyecat" "$SNIPPET"
+    echo "! No pude quitar el registro de /notas-api/ en nginx; lo dejo como estaba."
+  fi
+fi
+
 # --- 2. Web ---------------------------------------------------------------
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
