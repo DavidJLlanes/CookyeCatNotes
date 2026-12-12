@@ -71,7 +71,24 @@ async function profile(run) {
     const key = `${f.functionName || '(anon)'} ${f.url.split('/').pop()}:${f.lineNumber}`;
     self.set(key, (self.get(key) ?? 0) + (p.timeDeltas[i] ?? 0));
   });
-  const top = [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14);
+  // PROFILE_INCLUSIVE=1: time including callees, which names the caller that is slow.
+  if (process.env.PROFILE_INCLUSIVE) {
+    const parent = new Map();
+    p.nodes.forEach((n) => n.children?.forEach((c) => parent.set(c, n.id)));
+    self.clear();
+    p.samples.forEach((id, i) => {
+      const seen = new Set();
+      for (let at = id; at !== undefined; at = parent.get(at)) {
+        const f = byId.get(at).callFrame;
+        if (!f.url) continue;
+        const key = `${f.functionName || '(anon)'} ${f.url.split('/').pop()}:${f.lineNumber}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        self.set(key, (self.get(key) ?? 0) + (p.timeDeltas[i] ?? 0));
+      }
+    });
+  }
+  const top = [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, Number(process.env.PROFILE_TOP ?? 14));
   console.error(top.map(([k, v]) => `${(v / 1000).toFixed(0).padStart(6)} ms  ${k}`).join('\n'));
 }
 const measure = async (name, action) => {
@@ -132,9 +149,35 @@ await measure('close', async () => {
 });
 
 const mounted = await page.locator('[data-note-card]').count();
+
+// 4. Agenda with the same library: open it, turn months, open a day and write on its sheet.
+if (MOBILE) {
+  await page.getByRole('button', { name: 'Menú' }).first().click();
+  await page.waitForTimeout(700);
+}
+await measure('agendaOpen', async () => {
+  await page.getByRole('button', { name: 'Agenda' }).first().click();
+  await page.waitForTimeout(900);
+});
+await measure('agendaTurn', async () => {
+  for (let i = 0; i < 6; i++) {
+    await page.getByRole('button', { name: 'Anterior' }).first().click();
+    await page.waitForTimeout(260);
+  }
+  await page.waitForTimeout(500);
+});
+await measure('agendaDay', async () => {
+  await page.locator('[role=gridcell]').nth(15).click();
+  await page.waitForTimeout(900);
+});
+await measure('agendaType', async () => {
+  await page.locator('.ProseMirror').first().click();
+  await page.keyboard.type('Planes para este día con muchas notas', { delay: 35 });
+  await page.waitForTimeout(500);
+});
 results.mountedCards = mounted;
 results.errors = errors;
 console.log(JSON.stringify(results));
 await browser.close();
-const stalls = ['scroll', 'search', 'open', 'type', 'close'].reduce((n, k) => n + (results[k]?.over50ms ?? 0), 0);
-if (errors.length || stalls > BUDGET.over50ms * 5) process.exit(1);
+const stalls = ['scroll', 'search', 'open', 'type', 'close', 'agendaOpen', 'agendaTurn', 'agendaDay', 'agendaType'].reduce((n, k) => n + (results[k]?.over50ms ?? 0), 0);
+if (errors.length || stalls > BUDGET.over50ms * 9) process.exit(1);

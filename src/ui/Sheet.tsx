@@ -40,7 +40,11 @@ export function Sheet({ open, onClose, title, children, tint, width = 420 }: She
     };
     window.addEventListener('keydown', onKey, true);
     const prevFocus = document.activeElement as HTMLElement | null;
-    const frame = requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
+    // A field that focused itself on opening (autoFocus) keeps the focus, and the keyboard stays up.
+    const frame = requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      if (panel && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
+    });
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('keydown', onKey, true);

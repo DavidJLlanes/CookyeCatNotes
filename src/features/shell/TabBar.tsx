@@ -12,6 +12,7 @@ import { spring } from '@/ui/motion';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { drawerProgress } from './Sidebar';
 import { useUi } from './uiStore';
+import { useAgendaView } from '@/features/agenda/viewStore';
 import styles from './TabBar.module.css';
 
 const TABS: { section: Section; icon: GlyphName; label: string }[] = [
@@ -78,6 +79,7 @@ export function TabBar() {
   const createRef = useRef<HTMLButtonElement>(null);
   // Hidden only while a note is open; it returns the moment the editor starts closing.
   const editing = useUi((s) => !!s.editor && !s.editor.leaving);
+  const inAgenda = useUi((s) => s.section.kind === 'agenda');
   const sectionLabel = useUi((s) => (s.section.kind === 'label' ? s.section.labelId : undefined));
   const [menu, setMenu] = useState(false);
   const [capture, setCapture] = useState<CaptureRequest | null>(null);
@@ -188,16 +190,16 @@ export function TabBar() {
             ref={createRef}
             type="button"
             className={styles.create}
-            aria-label={t.composer.newNote}
+            aria-label={inAgenda ? t.agenda.sendTitle : t.composer.newNote}
             aria-expanded={menu}
-            aria-description="Mantén pulsado para lista, foto o voz"
+            aria-description={inAgenda ? undefined : 'Mantén pulsado para lista, foto o voz'}
             whileTap={{ scale: 0.86 }}
             transition={spring.jelly}
             onContextMenu={(e) => e.preventDefault()}
             onPointerDown={() => {
               held.current = false;
               cancelHold();
-              if (menu) return;
+              if (menu || inAgenda) return;
               hold.current = window.setTimeout(() => {
                 held.current = true;
                 feedback('pop');
@@ -216,6 +218,11 @@ export function TabBar() {
               if (menu) {
                 feedback('soft');
                 setMenu(false);
+                return;
+              }
+              if (inAgenda) {
+                feedback('pop');
+                useAgendaView.getState().setAdding(true);
                 return;
               }
               createAndOpen(createRef.current, { labelId: labelId() });

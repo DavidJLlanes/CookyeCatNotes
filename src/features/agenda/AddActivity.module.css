@@ -1,81 +1,74 @@
 .form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
+  padding-top: var(--space-1);
 }
 
 .line {
   display: flex;
-  gap: var(--space-2);
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  border-bottom: 1px dashed var(--line-strong);
+  transition: border-color 0.2s;
+}
+
+.line:focus-within {
+  border-bottom-style: solid;
+  border-bottom-color: color-mix(in oklab, var(--brand-2) 60%, transparent);
+}
+
+.bullet {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0 2px;
+  border-radius: 50%;
+  border: 2px dashed var(--line-strong);
 }
 
 .text {
   flex: 1;
   min-width: 0;
   height: 44px;
-  padding: 0 var(--space-3);
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius-md);
+  padding: 0 4px;
+  border: 0;
   background: transparent;
   color: var(--text);
   font: inherit;
   font-size: 16px;
-  transition: border-color 0.18s, background 0.18s;
 }
 
 .text:focus {
   outline: none;
-  border-style: solid;
-  border-color: var(--brand-2);
-  background: var(--surface);
 }
 
 .text::placeholder {
   color: var(--text-3);
 }
 
-.add {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--brand-grad);
-  color: #fff;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s;
-}
-
-.add:active {
-  transform: scale(0.9);
-}
-
-.add:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
+/* A small pill with the native control laid invisibly over it, so it opens the system picker. */
 .chip {
+  position: relative;
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 var(--space-3);
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
   border-radius: var(--radius-pill);
   background: color-mix(in oklab, var(--text) 6%, transparent);
-  color: var(--text-2);
-  font-size: 13px;
-  font-weight: 650;
+  color: var(--text-3);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.chip:active {
+  transform: scale(0.94);
 }
 
 .chip[data-set] {
@@ -85,15 +78,57 @@
 
 .chip input,
 .chip select {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  padding: 0;
-  max-width: 150px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px; /* no zoom on iOS */
 }
 
-.chip input:focus,
-.chip select:focus {
-  outline: none;
+.repeatLabel:empty {
+  display: none;
+}
+
+.add {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--text) 8%, transparent);
+  color: var(--text-3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.22s,
+    color 0.22s,
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.22s;
+}
+
+.add[data-ready] {
+  background: var(--brand-grad);
+  color: #fff;
+  box-shadow: 0 6px 14px -6px color-mix(in oklab, var(--brand-3) 80%, transparent);
+}
+
+.add:active {
+  transform: scale(0.88);
+}
+
+@media (max-width: 420px) {
+  .chip:not([data-set]) span {
+    display: none;
+  }
+
+  .chip span:not(:empty) {
+    max-width: 64px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }

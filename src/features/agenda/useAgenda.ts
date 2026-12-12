@@ -1,23 +1,26 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { hasContent, type AgendaMeta, type DayKey, type Routine } from '@/core/agenda';
 import type { Note } from '@/core/note';
 import { useNotes } from '@/features/notes/notesStore';
 
 export interface AgendaIndex {
-  /** Day pages by day. */
-  pages: ReadonlyMap<DayKey, Note>;
-  routines: { id: string; routine: Routine }[];
+  /** What is planned on each day that has a page (its agenda data, not the whole note). */
+  pages: ReadonlyMap<DayKey, AgendaMeta>;
+  routines: readonly { id: string; routine: Routine }[];
   /** Days with something on their page. */
   filled: ReadonlySet<DayKey>;
 }
 
 const EMPTY_META: AgendaMeta = {};
-export const metaOf = (note: Note | undefined): AgendaMeta => note?.agenda ?? EMPTY_META;
+export const metaOf = (meta: AgendaMeta | undefined): AgendaMeta => meta ?? EMPTY_META;
 
-/** One pass over the library, redone only when the notes change. */
+const byStart = (x: { id: string; routine: Routine }, y: { id: string; routine: Routine }): number =>
+  x.routine.from.localeCompare(y.routine.from) || x.id.localeCompare(y.id);
+
+/** One pass over the whole library (start-up, or after a change that touched many notes). */
 export function indexAgenda(all: Record<string, Note>): AgendaIndex {
-  const pages = new Map<DayKey, Note>();
-  const routines: AgendaIndex['routines'] = [];
+  const pages = new Map<DayKey, AgendaMeta>();
+  const routines: { id: string; routine: Routine }[] = [];
   const filled = new Set<DayKey>();
   for (const id in all) {
     const n = all[id]!;
@@ -25,15 +28,68 @@ export function indexAgenda(all: Record<string, Note>): AgendaIndex {
     if (!a || n.trashedAt !== null) continue;
     if (a.routine) routines.push({ id: n.id, routine: a.routine });
     else if (a.day) {
-      pages.set(a.day, n);
+      pages.set(a.day, a);
       if (hasContent(n)) filled.add(a.day);
     }
   }
-  routines.sort((x, y) => x.routine.from.localeCompare(y.routine.from) || x.id.localeCompare(y.id));
+  routines.sort(byStart);
   return { pages, routines, filled };
 }
 
+/**
+ * Applies a change to a few notes. Whatever did not change keeps its identity,
+ * and when nothing the agenda shows changed (typing on a sheet changes only
+ * its text) the same index comes back, so nothing re-renders. Cost is
+ * proportional to the notes changed, not to the size of the library.
+ */
+export function updateIndex(prev: AgendaIndex, all: Record<string, Note>, ids: readonly string[]): AgendaIndex {
+  let pages = prev.pages as Map<DayKey, AgendaMeta>;
+  let filled = prev.filled as Set<DayKey>;
+  let routines = prev.routines;
+  const pagesOwn = (): Map<DayKey, AgendaMeta> => (pages === prev.pages ? (pages = new Map(pages)) : pages);
+  const filledOwn = (): Set<DayKey> => (filled === prev.filled ? (filled = new Set(filled)) : filled);
+
+  for (const id of ids) {
+    const n = all[id];
+    const live = n && n.trashedAt === null ? n.agenda : undefined;
+    // Routine definitions.
+    const had = routines.findIndex((r) => r.id === id);
+    if (live?.routine) {
+      if (had < 0 || routines[had]!.routine !== live.routine) {
+        routines = [...routines.filter((r) => r.id !== id), { id, routine: live.routine }].sort(byStart);
+      }
+    } else if (had >= 0) routines = routines.filter((r) => r.id !== id);
+    // Day pages: their id is `agenda-<day>`.
+    const day = live?.day ?? (id.startsWith('agenda-') ? id.slice(7) : undefined);
+    if (!day) continue;
+    if (live?.day) {
+      if (pages.get(day) !== live) pagesOwn().set(day, live);
+    } else if (pages.has(day)) pagesOwn().delete(day);
+    const full = Boolean(live?.day && n && hasContent(n));
+    if (full !== filled.has(day)) {
+      if (full) filledOwn().add(day);
+      else filledOwn().delete(day);
+    }
+  }
+  if (pages === prev.pages && filled === prev.filled && routines === prev.routines) return prev;
+  return { pages, filled, routines };
+}
+
+/** The agenda's view of the library, kept up to date from the store's own change list. */
 export function useAgenda(): AgendaIndex {
-  const all = useNotes((s) => s.notes);
-  return useMemo(() => indexAgenda(all), [all]);
+  const [index, setIndex] = useState(() => indexAgenda(useNotes.getState().notes));
+  useEffect(() => {
+    let current = indexAgenda(useNotes.getState().notes);
+    setIndex(current);
+    return useNotes.subscribe((s, before) => {
+      if (s.notes === before.notes) return;
+      // `changed` names the notes of this very update; anything else (a sync batch) is re-read in full.
+      const next =
+        s.changed && s.changed.notes === s.notes ? updateIndex(current, s.notes, s.changed.ids) : indexAgenda(s.notes);
+      if (next === current) return;
+      current = next;
+      setIndex(next);
+    });
+  }, []);
+  return index;
 }

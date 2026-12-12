@@ -1,5 +1,5 @@
-import { memo } from 'react';
-import { dayItems, todayKey, type DayKey } from '@/core/agenda';
+import { memo, useMemo } from 'react';
+import { dayItems, todayKey, type AgendaMeta, type DayKey } from '@/core/agenda';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
 import { AddActivity } from './AddActivity';
@@ -14,7 +14,8 @@ import styles from './DayPage.module.css';
 
 interface DayPageProps {
   day: DayKey;
-  index: AgendaIndex;
+  meta: AgendaMeta | undefined;
+  routines: AgendaIndex['routines'];
   onPrev?(): void;
   onNext?(): void;
 }
@@ -23,7 +24,7 @@ function Chevron({ dir, onClick }: { dir: 'prev' | 'next'; onClick?(): void }) {
   if (!onClick) return <span className={styles.gap} />;
   return (
     <button type="button" className={styles.chevron} aria-label={dir === 'prev' ? t.agenda.prev : t.agenda.next} onClick={onClick}>
-      <span style={dir === 'next' ? { display: 'grid', transform: 'scaleX(-1)' } : { display: 'grid' }}>
+      <span className={styles.arrow} data-dir={dir}>
         <Icon name="back" size={20} strokeWidth={2.4} />
       </span>
     </button>
@@ -31,9 +32,9 @@ function Chevron({ dir, onClick }: { dir: 'prev' | 'next'; onClick?(): void }) {
 }
 
 /** One sheet: the day's activities (schedule, states, routines) and its written page. */
-export const DayPage = memo(function DayPage({ day, index, onPrev, onNext }: DayPageProps) {
-  const meta = metaOf(index.pages.get(day));
-  const items = dayItems(meta.activities, index.routines, day, meta.skipped);
+export const DayPage = memo(function DayPage({ day, meta: given, routines, onPrev, onNext }: DayPageProps) {
+  const meta = metaOf(given);
+  const items = useMemo(() => dayItems(meta.activities, routines, day, meta.skipped), [meta, routines, day]);
   const today = day === todayKey();
   const open = items.filter((i) => i.state !== 'done').length;
 

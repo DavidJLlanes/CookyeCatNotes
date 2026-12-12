@@ -1,13 +1,12 @@
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect, useRef, useState } from 'react';
-import { type DayKey } from '@/core/agenda';
 import { deepEqual } from '@/core/noteMerge';
 import { documentSnapshot, snapshotText } from '@/features/editor/documentSnapshot';
 import { createExtensions } from '@/features/editor/extensions';
 import { WritingBar } from '@/features/editor/FormatBar';
 import prose from '@/features/editor/Prose.module.css';
 import { useNotes } from '@/features/notes/notesStore';
-import { dayNoteId } from '@/core/agenda';
+import { dayNoteId, type DayKey } from '@/core/agenda';
 import { t } from '@/i18n';
 import { ensureDay, pageOf } from './agendaActions';
 import styles from './DayBody.module.css';
@@ -18,13 +17,14 @@ import styles from './DayBody.module.css';
  * first character is typed.
  */
 export function DayBody({ day }: { day: DayKey }) {
-  const doc = useNotes((s) => s.notes[dayNoteId(day)]?.doc);
-  const applied = useRef(doc);
+  // Read once for the first render; later changes are applied by the subscription below, without re-rendering.
+  const [initial] = useState(() => useNotes.getState().notes[dayNoteId(day)]?.doc);
+  const applied = useRef(initial);
   const [focused, setFocused] = useState(false);
 
   const editor = useEditor({
     extensions: createExtensions(t.agenda.pageHint),
-    content: doc,
+    content: initial,
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,
     editorProps: { attributes: { class: `${prose.prose} ${styles.prose}`, spellcheck: 'true' } },
@@ -40,10 +40,15 @@ export function DayBody({ day }: { day: DayKey }) {
 
   // Text that arrives from elsewhere (another device, a note sent to this day).
   useEffect(() => {
-    if (!editor || !doc || doc === applied.current || deepEqual(doc, applied.current)) return;
-    applied.current = doc;
-    if (!editor.isFocused || !pageOf(day)) editor.commands.setContent(doc, { emitUpdate: false });
-  }, [doc, editor, day]);
+    if (!editor) return;
+    const id = dayNoteId(day);
+    return useNotes.subscribe((s, before) => {
+      const doc = s.notes[id]?.doc;
+      if (!doc || doc === before.notes[id]?.doc || doc === applied.current || deepEqual(doc, applied.current)) return;
+      applied.current = doc;
+      if (!editor.isFocused || !pageOf(day)) editor.commands.setContent(doc, { emitUpdate: false });
+    });
+  }, [editor, day]);
 
   if (!editor) return null;
   return (

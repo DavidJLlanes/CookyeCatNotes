@@ -10,7 +10,7 @@ const D2 = '2026-12-19';
 const notes = () => useNotes.getState().notes;
 const items = (day: string) => {
   const idx = indexAgenda(notes());
-  const meta = idx.pages.get(day)?.agenda;
+  const meta = idx.pages.get(day);
   return dayItems(meta?.activities, idx.routines, day, meta?.skipped);
 };
 
@@ -79,5 +79,24 @@ describe('agenda actions', () => {
     expect(items(D1)[0]).toMatchObject({ text: 'Idea', noteId: 'n1', time: '09:00' });
     noteIntoPage('n1', D2);
     expect(notes()[dayNoteId(D2)]!.text).toContain('cuerpo');
+  });
+});
+
+describe('agenda index', () => {
+  it('updates from the changed notes only and keeps its identity when nothing shown changed', async () => {
+    const { updateIndex } = await import('./useAgenda');
+    addActivity(D1, 'uno');
+    const idx = indexAgenda(notes());
+    const id = dayNoteId(D1);
+    useNotes.getState().update(id, { text: 'escrito' });
+    // Text on a day that already had a dot: same index object.
+    expect(updateIndex(idx, notes(), [id])).toBe(idx);
+    addActivity(D2, 'dos');
+    const next = updateIndex(idx, notes(), [dayNoteId(D2)]);
+    expect(next).not.toBe(idx);
+    expect(next.filled.has(D2)).toBe(true);
+    expect(next.pages.get(D1)).toBe(idx.pages.get(D1));
+    useNotes.getState().trash(dayNoteId(D2));
+    expect(updateIndex(next, notes(), [dayNoteId(D2)]).filled.has(D2)).toBe(false);
   });
 });

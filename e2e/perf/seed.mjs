@@ -28,9 +28,22 @@ export async function seedNotes(page, count) {
               ],
             }
           : { type: 'doc', content: paragraphs };
+      // Every 8th note is a page of the agenda (a year and more of planned days).
+      const agendaDay = i % 8 === 7 ? new Date(now - (i / 8 - 180) * 86400000).toISOString().slice(0, 10) : null;
       const text = JSON.stringify(doc).match(/"text":"([^"]+)"/g)?.map((m) => m.slice(8, -1)).join('\n') ?? '';
       return {
-        id: 'seed' + i,
+        id: agendaDay ? 'agenda-' + agendaDay : 'seed' + i,
+        ...(agendaDay && {
+          agenda: {
+            day: agendaDay,
+            activities: Array.from({ length: 1 + rnd(5) }, (_, k) => ({
+              id: 'a' + i + '-' + k,
+              text: sentence(3),
+              state: ['todo', 'doing', 'done'][rnd(3)],
+              ...(rnd(2) && { time: String(8 + rnd(12)).padStart(2, '0') + ':' + ['00', '30'][rnd(2)] }),
+            })),
+          },
+        }),
         title: kind === 1 ? '' : 'Nota ' + i + ' ' + sentence(2 + rnd(4)),
         doc,
         text,

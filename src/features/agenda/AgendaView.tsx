@@ -1,6 +1,6 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
-import { addDays, addMonths, dayItems, monthStart, todayKey } from '@/core/agenda';
+import { AnimatePresence, motion, type Variants } from 'motion/react';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { addDays, addMonths, dayItems, monthStart, todayKey, type DayKey } from '@/core/agenda';
 import { feedback } from '@/features/sound/feedback';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
@@ -10,143 +10,233 @@ import { useMediaQuery } from '@/ui/useMediaQuery';
 import { DayPage } from './DayPage';
 import { MonthPage } from './MonthPage';
 import { Notebook } from './Notebook';
+import { QuickAdd } from './QuickAdd';
 import { RoutinesSheet } from './RoutinesSheet';
 import { moveActivity } from './agendaActions';
+import type { DragItem } from './drag';
 import { dayNumber, longDate, weekdayName } from './format';
+import { STATE_LABEL } from './states';
 import { metaOf, useAgenda } from './useAgenda';
-import { useAgendaView } from './viewStore';
+import { useAgendaView, type AgendaMode } from './viewStore';
+import { useNotes } from '@/features/notes/notesStore';
+import { dayNoteId } from '@/core/agenda';
 import styles from './AgendaView.module.css';
 
 /** Two pages side by side from here up; one below. */
 export const SPREAD_QUERY = '(min-width: 1080px)';
 
+/** How the sheets change: sideways when turning pages, a soft zoom when switching month ↔ day. */
+type Change = { kind: 'turn'; dir: 1 | -1 } | { kind: 'zoom'; dir: 1 | -1 };
+
+const pageVariants: Variants = {
+  enter: (c: Change) => (c.kind === 'turn' ? { opacity: 0, x: c.dir * 36 } : { opacity: 0, scale: c.dir > 0 ? 0.965 : 1.03 }),
+  center: { opacity: 1, x: 0, scale: 1 },
+  exit: (c: Change) =>
+    c.kind === 'turn' ? { opacity: 0, x: c.dir * -36 } : { opacity: 0, scale: c.dir > 0 ? 1.03 : 0.965 },
+};
+
+const onDropOn = (day: DayKey, d: DragItem): void => moveActivity(d.from, d.item, day);
+
+/** First written line of a day's sheet; re-renders only when that line changes. */
+function PeekText({ day, className }: { day: DayKey; className?: string }) {
+  const line = useNotes((s) => {
+    const n = s.notes[dayNoteId(day)];
+    return n && n.trashedAt === null ? (n.text.trim().split('\n')[0] ?? '') : '';
+  });
+  return <span className={className}>{line || t.agenda.none}</span>;
+}
+
+const MODE_OPTIONS = [
+  { value: 'month' as const, label: t.agenda.month, icon: 'calendar' as const },
+  { value: 'day' as const, label: t.agenda.day, icon: 'note' as const },
+];
+
+/**
+ * Its sliding pill is a shared-layout animation; re-rendering it makes Motion
+ * measure the whole page. Memoised, it only renders when the mode changes, so
+ * turning pages costs no layout reads at all.
+ */
+const ModeSwitch = memo(function ModeSwitch({ mode, onChange }: { mode: AgendaMode; onChange(m: AgendaMode): void }) {
+  return <Segmented label={t.agenda.view} value={mode} options={MODE_OPTIONS} onChange={onChange} />;
+});
+
 export function AgendaView() {
   const spread = useMediaQuery(SPREAD_QUERY);
   const pages = spread ? 2 : 1;
-  const view = useAgendaView();
+  const mode = useAgendaView((s) => s.mode);
+  const selected = useAgendaView((s) => s.selected);
+  const month = useAgendaView((s) => s.month);
   const index = useAgenda();
   const [routines, setRoutines] = useState(false);
-  // Which way the page turned, so it can slide the right way.
-  const [dir, setDir] = useState<1 | -1>(1);
+  const [change, setChange] = useState<Change>({ kind: 'turn', dir: 1 });
+  const swipe = useRef<{ x: number; y: number } | null>(null);
 
-  const { mode, selected, month } = view;
-  const second = addDays(selected, 1);
+  const turn = useCallback(
+    (step: 1 | -1): void => {
+      feedback('soft');
+      setChange({ kind: 'turn', dir: step });
+      const v = useAgendaView.getState();
+      if (v.mode === 'month') v.setMonth(addMonths(v.month, step * pages));
+      else v.select(addDays(v.selected, step * pages));
+    },
+    [pages],
+  );
+  const prev = useCallback(() => turn(-1), [turn]);
+  const next = useCallback(() => turn(1), [turn]);
 
-  const turn = (step: 1 | -1): void => {
-    feedback('soft');
-    setDir(step);
-    if (mode === 'month') view.setMonth(addMonths(month, step * pages));
-    else view.select(addDays(selected, step * pages));
-  };
+  /** Tapping a day opens it, ready to write in. */
+  const openDay = useCallback((day: DayKey): void => {
+    feedback('pick');
+    setChange({ kind: 'zoom', dir: 1 });
+    useAgendaView.getState().openDay(day);
+  }, []);
 
-  const pick = (day: string): void => {
-    feedback('tap');
-    view.select(day);
-  };
+  const setMode = useCallback((m: AgendaMode): void => {
+    feedback('pick');
+    setChange({ kind: 'zoom', dir: m === 'day' ? 1 : -1 });
+    useAgendaView.getState().setMode(m);
+  }, []);
 
-  const items = dayItems(metaOf(index.pages.get(selected)).activities, index.routines, selected, metaOf(index.pages.get(selected)).skipped);
+  const selectedMeta = index.pages.get(selected);
+  const preview = useMemo(() => {
+    const meta = metaOf(selectedMeta);
+    return dayItems(meta.activities, index.routines, selected, meta.skipped);
+  }, [selectedMeta, index.routines, selected]);
+
   const stepKey = mode === 'month' ? month : selected;
+  const second = addDays(selected, 1);
+  const isToday = selected === todayKey();
 
   return (
     <div className={styles.view}>
       <div className={styles.bar}>
-        <Segmented
-          label={t.agenda.view}
-          value={mode}
-          options={[
-            { value: 'month', label: t.agenda.month, icon: 'calendar' },
-            { value: 'day', label: t.agenda.day, icon: 'note' },
-          ]}
-          onChange={(m) => {
-            feedback('pick');
-            view.setMode(m);
-          }}
-        />
+        <ModeSwitch mode={mode} onChange={setMode} />
         <div className={styles.actions}>
           <button
             type="button"
             className={styles.pill}
-            disabled={selected === todayKey() && mode === 'day'}
+            disabled={isToday && (mode === 'day' || month === monthStart(selected))}
             onClick={() => {
               feedback('tap');
-              setDir(selected < todayKey() ? 1 : -1);
-              view.today();
+              setChange({ kind: 'turn', dir: selected < todayKey() ? 1 : -1 });
+              useAgendaView.getState().today();
             }}
           >
             {t.agenda.today}
           </button>
-          <button type="button" className={styles.pill} onClick={() => setRoutines(true)}>
-            <Icon name="repeat" size={16} /> <span className={styles.pillLabel} data-compact>{t.agenda.routines}</span>
+          <button type="button" className={styles.pill} onClick={() => setRoutines(true)} aria-label={t.agenda.routines}>
+            <Icon name="repeat" size={16} />
+            <span className={styles.pillLabel} data-compact>
+              {t.agenda.routines}
+            </span>
             {index.routines.length > 0 && <span className={styles.badge}>{index.routines.length}</span>}
           </button>
         </div>
       </div>
 
-      <Notebook spread={spread}>
-        <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-          <motion.div
-            key={`${mode}-${stepKey}`}
-            className={styles.spread}
-            data-spread={spread || undefined}
-            custom={dir}
-            initial={{ opacity: 0, x: dir * 28 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: dir * -28 }}
-            transition={spring.smooth}
-          >
-            {mode === 'month' ? (
-              <>
-                <MonthPage
-                  month={month}
-                  selected={selected}
-                  filled={index.filled}
-                  onSelect={pick}
-                  onDropOn={(day, d) => moveActivity(d.from, d.item, day)}
-                  onPrev={() => turn(-1)}
-                  onNext={spread ? undefined : () => turn(1)}
-                />
-                {spread && (
+      <div
+        className={styles.stage}
+        onPointerDown={(e) => {
+          swipe.current = mode === 'month' && e.pointerType === 'touch' ? { x: e.clientX, y: e.clientY } : null;
+        }}
+        onPointerUp={(e) => {
+          const s = swipe.current;
+          swipe.current = null;
+          if (!s) return;
+          const dx = e.clientX - s.x;
+          const dy = e.clientY - s.y;
+          if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.8) turn(dx < 0 ? 1 : -1);
+        }}
+        onPointerCancel={() => (swipe.current = null)}
+      >
+        <Notebook spread={spread}>
+          <div className={styles.deck}>
+          <AnimatePresence initial={false} custom={change}>
+            <motion.div
+              key={`${mode}-${stepKey}`}
+              className={styles.spread}
+              data-spread={spread || undefined}
+              custom={change}
+              variants={pageVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={spring.smooth}
+            >
+              {mode === 'month' ? (
+                <>
                   <MonthPage
-                    month={addMonths(monthStart(month), 1)}
+                    month={month}
                     selected={selected}
                     filled={index.filled}
-                    onSelect={pick}
-                    onDropOn={(day, d) => moveActivity(d.from, d.item, day)}
-                    onNext={() => turn(1)}
+                    onSelect={openDay}
+                    onDropOn={onDropOn}
+                    onPrev={prev}
+                    onNext={spread ? undefined : next}
                   />
-                )}
-              </>
-            ) : (
-              <>
-                <DayPage day={selected} index={index} onPrev={() => turn(-1)} onNext={spread ? undefined : () => turn(1)} />
-                {spread && <DayPage day={second} index={index} onNext={() => turn(1)} />}
-              </>
-            )}
-          </motion.div>
-        </AnimatePresence>
+                  {spread && (
+                    <MonthPage
+                      month={addMonths(month, 1)}
+                      selected={selected}
+                      filled={index.filled}
+                      onSelect={openDay}
+                      onDropOn={onDropOn}
+                      onNext={next}
+                    />
+                  )}
+                </>
+              ) : (
+                <>
+                  <DayPage
+                    day={selected}
+                    meta={selectedMeta}
+                    routines={index.routines}
+                    onPrev={prev}
+                    onNext={spread ? undefined : next}
+                  />
+                  {spread && <DayPage day={second} meta={index.pages.get(second)} routines={index.routines} onNext={next} />}
+                </>
+              )}
 
-        {mode === 'month' && (
-          <button
-            type="button"
-            className={styles.peek}
-            aria-label={`${t.agenda.openDay}: ${longDate(selected)}`}
-            onClick={() => {
-              feedback('pick');
-              view.setMode('day');
-            }}
-          >
-            <span className={styles.peekDay}>{`${weekdayName(selected)} ${dayNumber(selected)}`}</span>
-            <span className={styles.peekInfo}>
-              {items.length ? `${items.filter((i) => i.state !== 'done').length}/${items.length}` : t.agenda.none}
-            </span>
-            <span className={styles.chev}>
-              <Icon name="back" size={18} strokeWidth={2.4} />
-            </span>
-          </button>
-        )}
-      </Notebook>
+              {mode === 'month' && (
+                <button
+                  type="button"
+                  className={styles.peek}
+                  aria-label={`${t.agenda.openDay}: ${longDate(selected)}`}
+                  onClick={() => openDay(selected)}
+                >
+                  <span className={styles.peekHead}>
+                    <span className={styles.peekDay}>
+                      {weekdayName(selected)} <em>{dayNumber(selected)}</em>
+                    </span>
+                    <span className={styles.chev}>
+                      <Icon name="back" size={18} strokeWidth={2.4} />
+                    </span>
+                  </span>
+                  {preview.length > 0 ? (
+                    <span className={styles.peekList}>
+                      {preview.slice(0, 3).map((i) => (
+                        <span key={i.id} className={styles.peekItem} data-state={i.state} title={STATE_LABEL[i.state]}>
+                          <span className={styles.peekDot} />
+                          {i.time && <span className={styles.peekTime}>{i.time}</span>}
+                          <span className={styles.peekText}>{i.text}</span>
+                        </span>
+                      ))}
+                      {preview.length > 3 && <span className={styles.peekMore}>+{preview.length - 3}</span>}
+                    </span>
+                  ) : (
+                    <PeekText day={selected} className={styles.peekEmpty} />
+                  )}
+                </button>
+              )}
+            </motion.div>
+          </AnimatePresence>
+          </div>
+        </Notebook>
+      </div>
 
       <RoutinesSheet open={routines} onClose={() => setRoutines(false)} routines={index.routines} />
+      <QuickAdd />
     </div>
   );
 }
