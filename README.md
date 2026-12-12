@@ -1,8 +1,30 @@
 # CookyeCat Notes 🍪🐱
 
-Notas, listas y recordatorios con un diseño cuidado al detalle: animaciones con física a 60 fps, sonidos de toque, vibración, modo claro y oscuro, colores, texto enriquecido y avisos por notificación. Funciona sin conexión y se instala como app en PC, Android e iPhone.
+Notas, agenda, lista de la compra y recordatorios con un diseño cuidado al detalle: animaciones con física a 60 fps, sonidos de toque, vibración, modo claro y oscuro, texto enriquecido, avisos por notificación y sincronización cifrada entre dispositivos. Funciona sin conexión y se instala como app en PC, Android e iPhone.
 
 Producción: `https://djl.com.es/notas/` (carpeta del servidor `/var/www/djl.com.es/notas`).
+
+## Capturas
+
+Agenda en escritorio, con el cuaderno abierto en mes y día:
+
+![Agenda en escritorio](docs/capturas/agenda-escritorio.png)
+
+Notas en el muro, en escritorio:
+
+![Notas en escritorio](docs/capturas/notas-escritorio.png)
+
+Lista de la compra en modo oscuro:
+
+![Lista de la compra en escritorio, modo oscuro](docs/capturas/compra-escritorio-oscuro.png)
+
+En móvil, el día de la agenda (modo oscuro) y los productos de la compra:
+
+<p align="center">
+  <img src="docs/capturas/agenda-movil-dia-oscuro.png" alt="Día de la agenda en móvil, modo oscuro" width="300">
+  &nbsp;
+  <img src="docs/capturas/compra-movil-productos.png" alt="Productos de la lista de la compra en móvil" width="300">
+</p>
 
 ## Funciones
 
@@ -16,8 +38,20 @@ Producción: `https://djl.com.es/notas/` (carpeta del servidor `/var/www/djl.com
 - **Búsqueda** instantánea sin tener en cuenta acentos ni mayúsculas.
 - **Copia de seguridad**: exportar e importar en JSON desde Ajustes.
 - **Atajos**: `c` o `n` crea una nota, `/` busca y `Esc` cierra.
+- **Agenda**: un cuaderno de anillas con vista de mes o de día (una o dos hojas según la pantalla). Cada día es una nota con su fecha; las actividades tienen estado (por hacer, en curso, hecho), hora, rutinas repetibles y se pueden aplazar o arrastrar a otro día. Una nota se puede enviar a la agenda y al revés.
+- **Lista de la compra**: una lista pendiente y otra de productos permanentes. Lo que se marca sale de Pendiente y queda en Productos; un producto se vuelve a añadir con un toque. Acepta cantidades («leche x2», «3 tomates»).
+- **Sincronización cifrada** entre dispositivos: el servidor solo guarda registros cifrados.
 
-## Novedades 1.6
+## Novedades
+
+Versión actual: **1.20.0**. El historial completo está en las [releases](https://github.com/DavidJLlanes/cookyecatnotes/releases).
+
+- **1.20**: el cuaderno como hogar de la app: separadores de sección, pasar página, apertura de la tapa, luz de escritorio y grabados en las hojas vacías.
+- **1.19**: lista de la compra con pendiente y productos, y sincronización.
+- **1.18**: acabado premium: el día crece desde su casilla, tachado a tinta y sonidos de papel.
+- **1.17**: selectores de hora, repetición y fecha con el mismo papel de la agenda, y la barra inferior se aparta al escribir en el móvil.
+
+### Historial 1.6
 
 - Muro Keep con tipografía Geist, superficies limpias, acento cobalto y títulos derivados de la primera línea.
 - Casillas interactivas desde las tarjetas, filtros combinados por tipo, etiqueta y texto, orden reciente o manual, y acceso directo a los fragmentos resaltados.
@@ -29,7 +63,7 @@ Producción: `https://djl.com.es/notas/` (carpeta del servidor `/var/www/djl.com
 - Composiciones con orden editable, portada fotográfica si la primera nota contiene una imagen, PNG por página y PDF multipágina.
 - Copias JSON v2 con archivos, importación de copias v1 y sincronización cifrada de archivos por bloques. Las notas duplicadas reciben sus propios archivos para poder borrarse de forma independiente.
 
-### Actualización del servidor para 1.6
+### Servidor de sincronización anterior a 1.6
 
 La web y el servicio de sincronización deben actualizarse juntos. El servicio anterior no acepta los nuevos registros de archivos `m:`. Actualiza el código del servicio existente, instala sus dependencias y reinícialo según `server/README.md` antes de desplegar la web. El formato de notas anterior sigue siendo compatible; los clientes antiguos omiten los archivos hasta actualizarse.
 
@@ -68,6 +102,10 @@ Reglas para que no haga falta refactorizar:
 - El aspecto solo sale de los tokens CSS (`styles/tokens.css`). Todo el movimiento usa los muelles de `ui/motion.ts`.
 - El esquema de la base de datos está versionado (`data/db.ts`). Cada cambio se hace con una versión nueva y su migración.
 
+## Tecnología
+
+React 19 y TypeScript con Vite. Estado con Zustand (persistido), base de datos local con Dexie sobre IndexedDB, editor TipTap, animaciones con `motion`, service worker con Workbox y pruebas con Vitest.
+
 ## Desarrollo
 
 ```bash
@@ -81,7 +119,7 @@ npm run perf       # presupuesto de rendimiento con miles de notas (ver «Rendim
 
 ## Agenda
 
-Aspecto: agenda de anillas con tapa de piel cosida y broche, hojas envejecidas con marco y adornos, taco de hojas visible y seis anillas doradas sobre barra (`Notebook.tsx`, `Rings.tsx`). Las texturas de piel y papel son dos imágenes pequeñas y repetibles en `features/agenda/assets/`. La hora, la repetición y el día se eligen con selectores propios sobre el mismo papel (`features/agenda/pickers/`), nunca con los del sistema. En móvil, la barra inferior se aparta mientras se escribe para no subir con el teclado (`shell/useTyping.ts`).
+Aspecto: agenda de anillas con tapa de piel cosida y broche, hojas envejecidas con marco y adornos, taco de hojas visible y seis anillas doradas sobre barra (`Notebook.tsx`, `Rings.tsx`). Las texturas de piel y papel son dos imágenes pequeñas y repetibles en `src/ui/textures/` (`leather.webp` y `paper.webp`). La hora, la repetición y el día se eligen con selectores propios sobre el mismo papel (`features/agenda/pickers/`), nunca con los del sistema. En móvil, la barra inferior se aparta mientras se escribe para no subir con el teclado (`shell/useTyping.ts`).
 
 La agenda es una sección más del menú. Cada día es una **nota normal** con id estable `agenda-AAAA-MM-DD` (`Note.agenda` en `core/note.ts`), así que usa el mismo editor, etiquetas, color y sincronización, y aparece en Notas con la fecha. Solo se crea al escribir algo, y las actividades se fusionan una a una entre dispositivos (`noteMerge.ts`). Las rutinas son notas ocultas con `agenda.routine`; cada día muestra las que le tocan y se guardan en él al cambiarlas. La lógica de fechas, rutinas y estados es pura y vive en `core/agenda.ts`. Al pulsar un día se abre su hoja; en móvil, el + de la barra inferior añade a la agenda sin salir del mes.
 
@@ -94,7 +132,7 @@ Sección propia con el mismo cuaderno (`features/shopping/`, lógica pura en `co
 - **Pendiente**: lo que hay que comprar, en el orden en que se escribió. Al marcarlo sale de la lista con un tachado a tinta y se guarda en Productos.
 - **Productos**: la lista permanente, alfabética y por letras. Al marcar uno pasa a Pendiente y sigue en Productos; volver a tocarlo lo quita de Pendiente.
 - La cantidad se escribe con el nombre: «leche x2», «3 tomates», «arroz 1 kg».
-- La hoja tiene su propio scroll; la app no se desplaza. En escritorio las pestañas de índice van en el borde derecho, como en una agenda de anillas; en móvil, arriba, para que la hoja conserve todo el ancho.
+- La hoja tiene su propio scroll; la app no se desplaza. Las pestañas Pendiente y Productos van arriba, en escritorio y en móvil, para que la hoja conserve todo el ancho. El borde derecho queda para las secciones (`notebook/SectionTabs.tsx`).
 
 Para añadir otra sección: su tipo en `Section` (`features/notes/selectors.ts`), su entrada en `navigation.ts` y el menú, y una línea en `app/SectionView.tsx`.
 
@@ -151,7 +189,7 @@ Las 5 copias más recientes de la web anterior quedan en `/var/backups/cookyecat
 
 ### A mano
 
-En el servidor, para instalar o actualizar a la última versión:
+En el servidor, para instalar o actualizar a la última versión (por defecto instala en `/var/www/djl.com.es/notas`):
 
 ```bash
 curl -fSL -o /tmp/deploy.sh https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/deploy.sh && sudo bash /tmp/deploy.sh
