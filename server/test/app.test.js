@@ -34,7 +34,8 @@ test('API stores reminders and the loop delivers them', async () => {
   clock += 6000;
   await tick();
   await tick();
-  assert.deepEqual(sent, [['https://push.example/abc', { id: 'n1', title: 'Hola', body: 'Mundo' }]]);
+  // The words never stay on the server: the device fills them in.
+  assert.deepEqual(sent, [['https://push.example/abc', { id: 'n1', title: '', body: '' }]]);
 
   // Persisted across restarts.
   const reloaded = new Store(dir);

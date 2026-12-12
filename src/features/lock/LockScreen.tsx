@@ -11,10 +11,16 @@ import { spring } from '@/ui/motion';
 import { resolveStart, useLock } from './lockStore';
 import { AuthFailure, probeDetail, probeProblem, type AuthError } from './serverAuth';
 import { cancelChange, change, create, isChanging, isServerConfigured, remove, unlock, verifyCurrent } from './authFlow';
+import { syncAdapter } from '@/data';
 import { eraseDevice } from './password';
 import styles from './LockScreen.module.css';
 
-const MIN_LENGTH = 4;
+/**
+ * The password unlocks the sync code, and so every note: with a copy of the
+ * server's data, a short one falls to a GPU in minutes. Older, shorter
+ * passwords still open; the app asks to change them.
+ */
+const MIN_LENGTH = 12;
 const MAX_TRIES = 5;
 const COOLDOWN_S = 30;
 
@@ -39,6 +45,11 @@ export function LockScreen() {
   const [tries, setTries] = useState(0);
   const [cooldown, setCooldown] = useState(0);
   const [forgot, setForgot] = useState(false);
+  /** Changes on this device the server doesn't have yet: erasing would lose them. */
+  const [unsynced, setUnsynced] = useState(0);
+  useEffect(() => {
+    if (forgot) void syncAdapter.pendingCount().then(setUnsynced, () => setUnsynced(0));
+  }, [forgot]);
   const [eraseArmed, setEraseArmed] = useState(false);
   const [happy, setHappy] = useState(false);
   const [bio, setBio] = useState(false);
@@ -150,7 +161,11 @@ export function LockScreen() {
       }
       await unlock(pw);
       setTries(0);
-      succeed(() => useLock.getState().go('open'));
+      const weak = pw.length < MIN_LENGTH;
+      succeed(() => {
+        useLock.getState().go('open');
+        if (weak) useUi.getState().toast(t.lock.weak);
+      });
     } catch (err) {
       if (err instanceof AuthFailure) explain(err.reason);
       else {
@@ -370,6 +385,7 @@ export function LockScreen() {
                   transition={spring.smooth}
                 >
                   <p>{t.lock.forgotText}</p>
+                  {unsynced > 0 && <p role="alert">{fmt(t.lock.unsynced, { n: unsynced })}</p>}
                   <button
                     type="button"
                     className={styles.danger}

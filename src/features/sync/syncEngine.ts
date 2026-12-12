@@ -5,7 +5,7 @@ import type { SyncKey } from '@/data/db';
 import { sessionKeys } from '@/features/lock/serverAuth';
 import { useUi } from '@/features/shell/uiStore';
 import { t } from '@/i18n';
-import { deriveSpace, open, seal, type SyncSpace } from './crypto';
+import { deriveSpace, openRecord, sealRecord, type SyncSpace } from './crypto';
 import { normalizeSyncCode } from './syncCode';
 import { useSync } from './syncStore';
 
@@ -19,6 +19,8 @@ const PUSH_BATCH = 100;
 const MAX_BODY_CHARS = 700_000;
 const DEBOUNCE_MS = 1200;
 const POLL_MS = 30_000;
+/** Pull → push rounds in one run when the server keeps answering "I have newer". */
+const MAX_ROUNDS = 5;
 
 interface WireItem {
   key: SyncKey;
@@ -43,6 +45,8 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
   let debounce: ReturnType<typeof setTimeout> | null = null;
   /** Cancels the requests of the run in flight when the sync code changes. */
   let inflight: AbortController | null = null;
+  /** Records the server refused as too far in the future during this run. */
+  let invalid = 0;
 
   const url = (spaceId: string, q = ''): string => `${API}/sync/${spaceId}${q}`;
 
@@ -56,12 +60,18 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
     if (useSync.getState().code !== code) throw new SpaceChanged();
   };
 
-  /** Uploads the outbox; returns how many records were sent. */
+  /**
+   * Uploads the outbox; returns how many records were sent. Records the
+   * server refused because it holds a newer revision stay in the outbox and
+   * set `again`: the next pull merges them and they go up once more.
+   */
   async function push(s: SyncSpace, code: string, signal: AbortSignal): Promise<number> {
     let sent = 0;
+    /** Keys left in the outbox on purpose this run: never fetched twice. */
+    const held = new Set<string>();
     for (;;) {
       guard(code);
-      const changes = await adapter.pendingChanges(PUSH_BATCH);
+      const changes = (await adapter.pendingChanges(PUSH_BATCH + held.size)).filter((c) => !held.has(c.key));
       if (!changes.length) return sent;
       sent += changes.length;
       const byKey = new Map(changes.map((c) => [c.key, c]));
@@ -70,13 +80,14 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
           key: c.key,
           rev: c.rev,
           deleted: c.data === null,
-          blob: c.data === null ? null : await seal(s.key, c.key, c.data),
+          blob: await sealRecord(s.key, c.key, c.rev, c.data),
         })),
       );
       // Split by size so a few large notes never exceed the proxy limit.
       let chunk: WireItem[] = [];
       let size = 0;
-      // The server asks for the app password only to open a NEW space.
+      // The server asks for the app password only to open a NEW space (or to
+      // give a space from before 1.21 its write token).
       const authKey = (await sessionKeys())?.authKey;
       const send = async (): Promise<void> => {
         if (!chunk.length) return;
@@ -84,13 +95,21 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
         const res = await fetch(url(s.spaceId), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items: chunk, authKey }),
+          body: JSON.stringify({ items: chunk, authKey, token: s.writeToken }),
           signal,
         });
         if (!res.ok) throw new Error(`push ${res.status}`);
+        const answer = (await res.json().catch(() => ({}))) as { rejected?: string[]; invalid?: string[] };
+        const keep = new Set([...(answer.rejected ?? []), ...(answer.invalid ?? [])]);
+        if (answer.rejected?.length) again = true;
+        if (answer.invalid?.length) {
+          invalid += answer.invalid.length;
+          console.warn('[sync] revisions refused (is this device clock right?)', answer.invalid);
+        }
+        keep.forEach((k) => held.add(k));
         // Uploaded to the OLD space: these changes are still pending for the new one.
         guard(code);
-        await adapter.ackChanges(chunk.map((item) => byKey.get(item.key)!));
+        await adapter.ackChanges(chunk.filter((item) => !keep.has(item.key)).map((item) => byKey.get(item.key)!));
         chunk = [];
         size = 0;
       };
@@ -109,7 +128,9 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
    * Pulls everything after the cursor. A record that can't be decrypted is
    * not skipped for good: the cursor still moves on (so the rest arrives), but
    * `retryFrom` remembers where to read it again next run, and the run ends
-   * in "error" instead of "synced".
+   * in "error" instead of "synced". A deletion without a valid encrypted
+   * tombstone is never applied: whoever wrote it did not know the sync code.
+   * This device's copy is queued again so it wins back the server.
    */
   async function pull(s: SyncSpace, code: string, signal: AbortSignal): Promise<void> {
     for (;;) {
@@ -118,14 +139,17 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
       if (!res.ok) throw new Error(`pull ${res.status}`);
       const page = (await res.json()) as { seq: number; more: boolean; items: (WireItem & { seq?: number })[] };
       const changes: SyncChange[] = [];
+      const forged: { key: SyncKey; rev: number }[] = [];
       let failedFrom: number | null = null;
       let failed = 0;
       for (const item of page.items) {
-        try {
-          const data =
-            item.deleted || !item.blob ? null : await open<Note | Label | AssetPart>(s.key, item.key, item.blob);
-          changes.push({ key: item.key, rev: item.rev, data });
-        } catch {
+        const opened = await openRecord<Note | Label | AssetPart>(s.key, item);
+        if (opened.ok) {
+          changes.push({ key: item.key, rev: item.rev, data: opened.data });
+        } else if (opened.forged) {
+          console.warn('[sync] ignored a deletion that is not sealed with the sync code', item.key);
+          forged.push({ key: item.key, rev: item.rev });
+        } else {
           console.warn('[sync] could not decrypt record, will retry', item.key);
           failed += 1;
           // Older servers don't send seq: retry the whole page then.
@@ -135,6 +159,7 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
       }
       guard(code);
       await adapter.applyRemote(changes);
+      if (forged.length) await adapter.outbid(forged);
       guard(code);
       if (failed) {
         const st = useSync.getState();
@@ -157,6 +182,7 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
     inflight = ctrl;
     useSync.getState().setStatus('syncing');
     let switched = false;
+    invalid = 0;
     try {
       if (!space || spaceCode !== code) {
         space = await deriveSpace(code);
@@ -182,15 +208,18 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
         await adapter.markAllChanged();
         useSync.getState().fullUploadDone(code);
       }
+      let rounds = 0;
       do {
         again = false;
+        rounds += 1;
         // Pull before pushing, so remote edits are merged with local ones
         // instead of being overwritten by them.
         await pull(s, code, ctrl.signal);
         if (await push(s, code, ctrl.signal)) await pull(s, code, ctrl.signal);
-      } while (again && useSync.getState().code === code);
+      } while (again && rounds < MAX_ROUNDS && useSync.getState().code === code);
       guard(code);
-      useSync.getState().setStatus(useSync.getState().retryFrom === null ? 'synced' : 'error');
+      const clean = useSync.getState().retryFrom === null && !invalid && !again;
+      useSync.getState().setStatus(clean ? 'synced' : 'error');
     } catch (e) {
       if (e instanceof SpaceChanged || useSync.getState().code !== code) {
         switched = true;
@@ -290,14 +319,15 @@ export async function loadServerBackup(day: string): Promise<BackupFile> {
     const page = (await res.json()) as { seq: number; more: boolean; items: WireItem[] };
     for (const item of page.items) {
       if (!item.blob) continue;
-      try {
-        const data = await open<Note & Label & AssetPart>(s.key, item.key, item.blob);
-        if (item.key.startsWith('n:')) out.notes.push(data);
-        else if (item.key.startsWith('l:')) out.labels.push(data);
-        else out.mediaParts!.push(data);
-      } catch {
+      const opened = await openRecord<Note & Label & AssetPart>(s.key, { ...item, deleted: false });
+      if (!opened.ok || !opened.data) {
         console.warn('[backup] skipped undecryptable record', item.key);
+        continue;
       }
+      const data = opened.data;
+      if (item.key.startsWith('n:')) out.notes.push(data);
+      else if (item.key.startsWith('l:')) out.labels.push(data);
+      else out.mediaParts!.push(data);
     }
     if (!page.more || page.seq <= since) return out;
     since = page.seq;

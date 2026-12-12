@@ -208,7 +208,7 @@ Servidor:
   }
   ```
 
-- Hace falta HTTPS para el service worker y las notificaciones.
+- Hace falta HTTPS para el service worker y las notificaciones. Añade también `add_header Strict-Transport-Security "max-age=31536000" always;` para que el navegador no vuelva a abrirla nunca por HTTP.
 - Seguridad: la página ya lleva su propia Content-Security-Policy (en `index.html`). Las cabeceras que solo puede poner el servidor web conviene añadirlas dentro de `location /notas/` (así no afectan a otras apps del dominio): `add_header X-Content-Type-Options nosniff always; add_header X-Frame-Options DENY always; add_header Referrer-Policy no-referrer always;`. Ojo: en nginx, un `add_header` dentro de un `location` anula los del nivel superior, así que repite ahí los de caché.
 
 ## Recordatorios con la app cerrada (Web Push)

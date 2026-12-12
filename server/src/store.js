@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, open, readFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const SENT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -23,20 +23,41 @@ export class Store {
     this.writing = Promise.resolve();
   }
 
+  /** A damaged devices.json falls back to the copy kept by the previous save. */
   async load() {
     await mkdir(this.dir, { recursive: true });
-    try {
-      const data = JSON.parse(await readFile(this.file, 'utf8'));
-      for (const [k, v] of Object.entries(data)) this.devices.set(k, v);
-    } catch (e) {
-      if (e.code !== 'ENOENT') throw e;
+    for (const file of [this.file, `${this.file}.bak`]) {
+      try {
+        await this.#read(file);
+        return;
+      } catch (e) {
+        if (e.code !== 'ENOENT' && !(e instanceof SyntaxError)) throw e;
+      }
+    }
+  }
+
+  async #read(file) {
+    const data = JSON.parse(await readFile(file, 'utf8'));
+    for (const [k, v] of Object.entries(data)) {
+      // Words saved by versions before 1.21 are wiped on the next save.
+      for (const r of v.reminders ?? []) r.title = r.body = '';
+      this.devices.set(k, v);
     }
   }
 
   save() {
-    this.writing = this.writing.then(async () => {
+    // A failed write (disk full…) must not block every later one.
+    this.writing = this.writing.catch(() => {}).then(async () => {
+      // Flushed to disk before it replaces the old file, which stays as .bak.
       const tmp = `${this.file}.tmp`;
-      await writeFile(tmp, JSON.stringify(Object.fromEntries(this.devices)), { mode: 0o600 });
+      const fh = await open(tmp, 'w', 0o600);
+      try {
+        await fh.writeFile(JSON.stringify(Object.fromEntries(this.devices)));
+        await fh.sync();
+      } finally {
+        await fh.close();
+      }
+      await copyFile(this.file, `${this.file}.bak`).catch(() => {});
       await rename(tmp, this.file);
     });
     return this.writing;

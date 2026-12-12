@@ -6,11 +6,17 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Lo mínimo por defecto: solo el job que publica la release puede escribir.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -25,6 +25,16 @@ export interface RevEntry {
 }
 
 /**
+ * A note another device deleted, kept here for 30 days so it can be brought
+ * back (a mistake, a bug or a device gone wrong must not wipe notes for good).
+ */
+export interface GraveEntry {
+  id: string;
+  note: Note;
+  deletedAt: number;
+}
+
+/**
  * IndexedDB schema. Bump the version and add an `.upgrade()` step for any
  * future change; never edit an existing version in place.
  */
@@ -35,6 +45,7 @@ export class NotesDatabase extends Dexie {
   outbox!: EntityTable<OutboxEntry, 'key'>;
   revs!: EntityTable<RevEntry, 'key'>;
   bases!: EntityTable<BaseEntry, 'key'>;
+  graveyard!: EntityTable<GraveEntry, 'id'>;
 
   constructor(name = 'cookyecatnotes') {
     super(name);
@@ -50,5 +61,7 @@ export class NotesDatabase extends Dexie {
     this.version(3).stores({ mediaParts: 'id, assetId' });
     // v4: merge bases, so concurrent edits on two devices are merged, not overwritten.
     this.version(4).stores({ bases: 'key' });
+    // v5: notes deleted from another device, recoverable for 30 days.
+    this.version(5).stores({ graveyard: 'id, deletedAt' });
   }
 }

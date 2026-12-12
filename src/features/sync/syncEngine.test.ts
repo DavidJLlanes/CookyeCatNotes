@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SyncAdapter, SyncChange } from '@/data';
-import { deriveSpace, seal } from './crypto';
+import { deriveSpace, openRecord, seal, sealRecord } from './crypto';
 
 vi.stubEnv('VITE_PUSH_API', '/api');
 
@@ -24,6 +24,7 @@ function fakeAdapter() {
     },
     applyRemote: async (c) => void applied.push(c),
     markAllChanged: async () => void (adapter.marked += 1),
+    outbid: async () => {},
     pendingCount: async () => adapter.outbox.length,
     isEmpty: async () => false,
     onLocalChange: () => () => {},
@@ -135,5 +136,59 @@ describe('sync engine', () => {
     expect(adapter.marked).toBe(1); // the join upload happened for the new space
     expect(srv.pushed.map((p) => p.space)).toEqual([b.spaceId]); // pending change went to the NEW space
     expect(st.status).toBe('synced');
+  });
+
+  it('applies only deletions sealed with the sync code; a forged one is outbid, never applied', async () => {
+    const srv = fakeServer();
+    const s = await deriveSpace(CODE_A);
+    srv.spaces.set(s.spaceId, [
+      // Someone who only knows the space id: no tombstone, absurd revision.
+      { key: 'n:victim', rev: Number.MAX_SAFE_INTEGER, deleted: true, blob: null, seq: 1 },
+      // A tombstone sealed for another revision is forged too.
+      { key: 'n:moved', rev: 9, deleted: true, blob: await sealRecord(s.key, 'n:moved', 8, null), seq: 2 },
+      // A real deletion from one of David's devices.
+      { key: 'n:gone', rev: 5, deleted: true, blob: await sealRecord(s.key, 'n:gone', 5, null), seq: 3 },
+    ]);
+    m.store.useSync.setState({ code: CODE_A, cursor: 0, needsFullUpload: false });
+    const adapter = fakeAdapter();
+    const outbid: string[] = [];
+    adapter.outbid = async (items) => void outbid.push(...items.map((i) => i.key));
+    stop = m.engine.startSyncEngine(adapter);
+    await flush();
+    expect(adapter.applied.flat()).toEqual([{ key: 'n:gone', rev: 5, data: null }]);
+    expect(outbid).toEqual(['n:victim', 'n:moved']);
+  });
+
+  it('seals revisions: an old blob replayed under a newer revision does not open', async () => {
+    const s = await deriveSpace(CODE_A);
+    const blob = await sealRecord(s.key, 'n:x', 3, { id: 'x', title: 'old' });
+    expect(await openRecord(s.key, { key: 'n:x', rev: 3, deleted: false, blob })).toEqual({ ok: true, data: { id: 'x', title: 'old' } });
+    expect(await openRecord(s.key, { key: 'n:x', rev: 99, deleted: false, blob })).toEqual({ ok: false, forged: false });
+    expect(await openRecord(s.key, { key: 'n:x', rev: 3, deleted: true, blob })).toEqual({ ok: false, forged: true });
+  });
+
+  it('keeps a change the server refused (it holds a newer one) and sends it again after pulling', async () => {
+    const s = await deriveSpace(CODE_A);
+    const bodies: { items: { key: string; rev: number }[]; token?: string }[] = [];
+    let gets = 0;
+    vi.stubGlobal('fetch', async (_input: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        const body = JSON.parse(init.body as string) as (typeof bodies)[number];
+        bodies.push(body);
+        return new Response(JSON.stringify({ seq: 1, rejected: bodies.length === 1 ? ['n:list'] : [] }));
+      }
+      gets += 1;
+      return new Response(JSON.stringify({ seq: 0, more: false, items: [] }));
+    });
+    m.store.useSync.setState({ code: CODE_A, cursor: 0, needsFullUpload: false });
+    const adapter = fakeAdapter();
+    adapter.outbox = [{ key: 'n:list', rev: 7, data: { id: 'list' } as never }];
+    stop = m.engine.startSyncEngine(adapter);
+    await flush(100);
+    expect(bodies.map((b) => b.items.map((i) => i.key))).toEqual([['n:list'], ['n:list']]);
+    expect(bodies[0]!.token).toBe(s.writeToken);
+    expect(gets).toBeGreaterThanOrEqual(3); // pulled again before resending
+    expect(adapter.outbox).toEqual([]);
+    expect(m.store.useSync.getState().status).toBe('synced');
   });
 });

@@ -143,6 +143,12 @@ export function createApp({ config, store, sync, auth, backups, publicKey, send,
         if (!sub) return json(res, 400, { error: 'invalid subscription' });
         if (store.isExpired(sub.endpoint)) return json(res, 410, { error: 'subscription expired' });
         if (!store.devices.has(sub.endpoint)) {
+          // A new device takes the app password (when there is one), so a
+          // stranger can't fill the device list and keep David's phones out.
+          if (auth?.configured) {
+            if (typeof body.authKey !== 'string') return json(res, 401, { error: 'password required' });
+            await auth.verify(body.authKey, ip);
+          }
           store.prune(now());
           if (store.devices.size >= MAX_DEVICES) return json(res, 507, { error: 'too many devices' });
         }
@@ -245,14 +251,34 @@ export function createApp({ config, store, sync, auth, backups, publicKey, send,
           // Opening a new space takes the app password (when there is one), so
           // strangers can't fill the disk or use up the spaces. Existing
           // spaces only need their id, which only David's browsers know.
-          if (auth?.configured && body?.items?.length && !(await sync.has(space))) {
-            // No key at all isn't a guess: don't count it against the caller's IP.
-            if (typeof body.authKey !== 'string') return json(res, 401, { error: 'password required' });
-            await auth.verify(body.authKey, ip);
+          const out = {};
+          if (await sync.has(space)) {
+            // Writing to an existing space takes its write token (derived from
+            // the sync code) once the space has one: knowing the id, which
+            // shows up in URLs and logs, is no longer enough to change or
+            // delete notes. A space from before 1.21 gets its token from the
+            // first push that brings one, and the app password when there is one.
+            const check = await sync.checkWrite(space, body?.token);
+            if (check === 'denied') return json(res, 403, { error: 'write token required' });
+            if (check === 'missing' && typeof body?.token === 'string') {
+              if (!auth?.configured) out.claim = body.token;
+              else if (typeof body.authKey === 'string') {
+                await auth.verify(body.authKey, ip);
+                out.claim = body.token;
+              }
+            }
+          } else if (body?.items?.length) {
+            if (auth?.configured) {
+              // No key at all isn't a guess: don't count it against the caller's IP.
+              if (typeof body.authKey !== 'string') return json(res, 401, { error: 'password required' });
+              await auth.verify(body.authKey, ip);
+            }
+            if (typeof body.token === 'string') out.claim = body.token;
           }
           // The day's copy is taken BEFORE its first change lands.
           await backups?.maybe();
-          return json(res, 200, { seq: await sync.push(space, body?.items) });
+          const seq = await sync.push(space, body?.items, out);
+          return json(res, 200, { seq, rejected: out.rejected ?? [], invalid: out.invalid ?? [] });
         }
       }
       json(res, 404, { error: 'not found' });

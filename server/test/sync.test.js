@@ -57,3 +57,84 @@ test('a push whose write failed is not acknowledged by its retry until it reache
   const fresh = await new SyncStore(dir).pull(space, 0);
   assert.deepEqual(fresh.items.map((i) => i.key), ['n:one']);
 });
+
+test('sync answers which pushes it refused, refuses absurd revisions and lets honest ones beat old poisoned ones', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-sync-'));
+  const sync = new SyncStore(dir);
+  const space = 'c'.repeat(64);
+  const now = Date.now();
+  let out = {};
+  await sync.push(space, [{ key: 'n:list', rev: now + 10, deleted: false, blob: 'QQ==' }], out);
+  assert.deepEqual(out.rejected, []);
+  await sync.push(space, [{ key: 'n:list', rev: now + 5, deleted: false, blob: 'Qg==' }], (out = {}));
+  assert.deepEqual(out.rejected, ['n:list']); // a lost update is no longer silent
+  await sync.push(space, [{ key: 'n:list', rev: now + 10, deleted: false, blob: 'QQ==' }], (out = {}));
+  assert.deepEqual(out.rejected, []); // a plain retry of what is stored is fine
+  await sync.push(space, [{ key: 'n:x', rev: Number.MAX_SAFE_INTEGER, deleted: true }], (out = {}));
+  assert.deepEqual(out.invalid, ['n:x']);
+  // A revision written before 1.21 far in the future no longer blocks the note.
+  sync.cache.get(space).items['n:old'] = { key: 'n:old', rev: Number.MAX_SAFE_INTEGER, deleted: true, blob: null, seq: 99 };
+  await sync.push(space, [{ key: 'n:old', rev: now, deleted: false, blob: 'QQ==' }], (out = {}));
+  assert.deepEqual(out.rejected, []);
+  assert.equal((await sync.pull(space, 0)).items.find((i) => i.key === 'n:old').deleted, false);
+  // Encrypted tombstones are kept (small ones only).
+  await sync.push(space, [{ key: 'n:list', rev: now + 20, deleted: true, blob: 'VE9NQg==' }], (out = {}));
+  assert.equal((await sync.pull(space, 0)).items.find((i) => i.key === 'n:list').blob, 'VE9NQg==');
+  await assert.rejects(sync.push(space, [{ key: 'n:list', rev: now + 30, deleted: true, blob: 'A'.repeat(5000) }]), { status: 400 });
+});
+
+test('once a space has a write token, knowing its id is not enough to write', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-sync-'));
+  const store = new Store(dir);
+  await store.load();
+  const config = { basePath: '/notas-api', allowOrigin: 'https://djl.com.es', maxBodyBytes: 1024, maxSyncBodyBytes: 1024 * 1024 };
+  const sync = new SyncStore(dir);
+  const { server } = createApp({ config, store, sync, publicKey: 'P', send: async () => {} });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const space = 'd'.repeat(64);
+  const url = `http://127.0.0.1:${server.address().port}/notas-api/sync/${space}`;
+  const push = (body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const token = '1'.repeat(64);
+  const item = (rev, extra = {}) => ({ key: 'n:one', rev, deleted: false, blob: 'QUJD', ...extra });
+  // A space from before 1.21: no token yet, writes still work…
+  assert.equal((await push({ items: [item(1)] })).status, 200);
+  // …and the first push that brings one gives it its token.
+  assert.equal((await push({ items: [item(2)], token })).status, 200);
+  assert.equal((await push({ items: [{ key: 'n:one', rev: 3, deleted: true }] })).status, 403);
+  assert.equal((await push({ items: [{ key: 'n:one', rev: 3, deleted: true }], token: '2'.repeat(64) })).status, 403);
+  const ok = await push({ items: [item(3)], token });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { seq: 3, rejected: [], invalid: [] });
+  // The token never leaves the server's disk in a pull.
+  assert.equal(JSON.stringify(await (await fetch(url)).json()).includes('writeHash'), false);
+  server.close();
+});
+
+test('with an app password, giving an old space its write token takes the password', async () => {
+  const { AuthStore } = await import('../src/auth.js');
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-sync-'));
+  const store = new Store(dir);
+  await store.load();
+  const auth = new AuthStore(dir);
+  await auth.load();
+  const key = 'a'.repeat(64);
+  await auth.setup({ salt: 'c2FsdHNhbHQ=', authKey: key, vault: null });
+  const sync = new SyncStore(dir);
+  const space = 'e'.repeat(64);
+  await sync.push(space, [{ key: 'n:one', rev: 1, deleted: false, blob: 'QUJD' }]); // a space from before 1.21
+  const config = { basePath: '/notas-api', allowOrigin: 'https://djl.com.es', maxBodyBytes: 1024, maxSyncBodyBytes: 1024 * 1024 };
+  const { server } = createApp({ config, store, sync, auth, publicKey: 'P', send: async () => {} });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/notas-api/sync/${space}`;
+  const push = (body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const token = '3'.repeat(64);
+  // A stranger's token without the password is not taken…
+  assert.equal((await push({ items: [], token })).status, 200);
+  assert.equal(await sync.checkWrite(space, token), 'missing');
+  assert.equal((await push({ items: [], token, authKey: 'b'.repeat(64) })).status, 401);
+  assert.equal(await sync.checkWrite(space, token), 'missing');
+  // …David's is.
+  assert.equal((await push({ items: [], token, authKey: key })).status, 200);
+  assert.equal(await sync.checkWrite(space, token), 'ok');
+  server.close();
+});

@@ -52,7 +52,8 @@ Comprobación: `curl https://djl.com.es/notas-api/health` debe responder `ok`.
 ## API
 
 - `GET /notas-api/vapid-public-key`: clave pública VAPID (texto).
-- `PUT /notas-api/reminders` con `{ subscription, reminders: [{ id, at, repeat, title, body }] }`: sustituye los recordatorios pendientes de ese dispositivo.
+- `PUT /notas-api/reminders` con `{ subscription, reminders: [{ id, at, repeat }], authKey? }`: sustituye los recordatorios pendientes de ese dispositivo. El servidor no guarda el texto de las notas: el service worker lo lee del propio dispositivo al llegar el aviso. Dar de alta un dispositivo nuevo pide la contraseña (si hay).
+- `POST /notas-api/sync/:space` con `{ items, token, authKey? }`: sube cambios cifrados. Desde 1.21 cada espacio tiene un token de escritura derivado del código de sincronización; sin él no se puede escribir (ni borrar) aunque se conozca el id. Responde `{ seq, rejected, invalid }`: las claves de `rejected` ya tenían una versión más nueva y el cliente las vuelve a fusionar y subir.
 - `GET /notas-api/health`: `ok`.
 
 Cada aviso se envía una sola vez por ocurrencia. Los repetitivos avanzan solos y los que llevan más de 12 horas vencidos se descartan sin avisar. Si un dispositivo se da de baja (404/410), se borra.

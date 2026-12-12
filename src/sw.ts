@@ -30,6 +30,44 @@ interface PushPayload {
   test?: boolean;
 }
 
+interface StoredNote {
+  title?: string;
+  text?: string;
+  locked?: boolean;
+}
+
+/**
+ * Since 1.21 the push server only knows which note is due, not its words:
+ * title and text are read here, from this device's own copy of the notes.
+ */
+function readNote(id: string): Promise<StoredNote | null> {
+  return new Promise((resolve) => {
+    let req: IDBOpenDBRequest;
+    try {
+      req = indexedDB.open('cookyecatnotes');
+    } catch {
+      return resolve(null);
+    }
+    // No notes database on this device: don't create one.
+    req.onupgradeneeded = () => {
+      req.transaction?.abort();
+      resolve(null);
+    };
+    req.onerror = () => resolve(null);
+    req.onsuccess = () => {
+      const db = req.result;
+      try {
+        const get = db.transaction('notes', 'readonly').objectStore('notes').get(id);
+        get.onsuccess = () => (resolve((get.result as StoredNote | undefined) ?? null), db.close());
+        get.onerror = () => (resolve(null), db.close());
+      } catch {
+        resolve(null);
+        db.close();
+      }
+    };
+  });
+}
+
 self.addEventListener('push', (event) => {
   let data: PushPayload = {};
   try {
@@ -42,23 +80,32 @@ self.addEventListener('push', (event) => {
   const id = typeof data.id === 'string' && data.id ? data.id : 'reminder';
   const url = data.test || id === 'reminder' ? scope : `${scope}?note=${encodeURIComponent(id)}`;
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Recordatorio', {
-      body: data.body || (data.test ? 'Notificación de prueba: los avisos llegan bien.' : 'Tienes un recordatorio'),
-      tag: data.test ? 'push-test' : `reminder-${id}`,
-      icon: `${scope}icons/icon-192.png`,
-      badge: `${scope}icons/badge-96.png`,
-      requireInteraction: !data.test,
-      data: { noteId: id, url },
-      // `actions` is not in every lib.dom version yet.
-      ...(data.test
-        ? {}
-        : ({
-            actions: [
-              { action: 'snooze', title: 'Posponer 10 min' },
-              { action: 'done', title: 'Hecho' },
-            ],
-          } as object)),
-    }),
+    (async () => {
+      const note =
+        !data.test && id !== 'reminder' && !(data.title && data.body) ? await readNote(id).catch(() => null) : null;
+      const title = data.title || note?.title || 'Recordatorio';
+      const body =
+        data.body ||
+        (note ? (note.locked ? 'Nota privada' : (note.text ?? '').slice(0, 180)) : '') ||
+        (data.test ? 'Notificación de prueba: los avisos llegan bien.' : 'Tienes un recordatorio');
+      await self.registration.showNotification(title, {
+        body,
+        tag: data.test ? 'push-test' : `reminder-${id}`,
+        icon: `${scope}icons/icon-192.png`,
+        badge: `${scope}icons/badge-96.png`,
+        requireInteraction: !data.test,
+        data: { noteId: id, url },
+        // `actions` is not in every lib.dom version yet.
+        ...(data.test
+          ? {}
+          : ({
+              actions: [
+                { action: 'snooze', title: 'Posponer 10 min' },
+                { action: 'done', title: 'Hecho' },
+              ],
+            } as object)),
+      });
+    })(),
   );
 });
 

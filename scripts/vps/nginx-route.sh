@@ -53,6 +53,8 @@ location /notas-api/ {
   proxy_read_timeout 120s;
   proxy_request_buffering off;
   add_header Cache-Control "no-store" always;
+  # Sin registro: cada URL lleva el id del espacio de sincronización.
+  access_log off;
 }
 CONF
 echo "✓ Bloque escrito en $SNIPPET"

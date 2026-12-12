@@ -37,7 +37,11 @@ export function nextOccurrence(at, repeat) {
 
 const bad = (message) => Object.assign(new Error(message), { status: 400 });
 
-/** Validates and normalises a reminder list sent by a client. */
+/**
+ * Validates and normalises a reminder list sent by a client. Title and text
+ * are dropped (1.21): the server keeps only which note is due and when, and
+ * the device's service worker fills in the words from its own copy.
+ */
 export function sanitizeReminders(input) {
   if (!Array.isArray(input)) throw bad('reminders must be an array');
   return input.slice(0, 2000).map((r) => {
@@ -48,8 +52,8 @@ export function sanitizeReminders(input) {
       id: r.id,
       at,
       repeat: REPEATS.includes(r.repeat) ? r.repeat : 'none',
-      title: String(r.title ?? '').slice(0, 120),
-      body: String(r.body ?? '').slice(0, 240),
+      title: '',
+      body: '',
     };
   });
 }
