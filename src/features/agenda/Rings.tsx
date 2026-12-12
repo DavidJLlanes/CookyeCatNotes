@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import styles from './Rings.module.css';
 
 /** Distance between coils. */
-const PITCH = 24;
+const PITCH = 26;
 
 /**
  * Gold wire binding. Each coil comes out of a hole punched in the paper and
@@ -37,11 +37,15 @@ export function Rings({ spread }: { spread: boolean }) {
       {count > 0 && (
         <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className={styles.svg}>
           <defs>
+            {/* Polished gold across the wire's thickness: lit edge, bright band, warm body, deep shade, reflected light. */}
             <linearGradient id={gold} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#fff6d6" />
-              <stop offset="0.35" stopColor="#ecc56a" />
-              <stop offset="0.7" stopColor="#b98a32" />
-              <stop offset="1" stopColor="#7d5618" />
+              <stop offset="0" stopColor="#fffaf0" />
+              <stop offset="0.18" stopColor="#ffe9a8" />
+              <stop offset="0.36" stopColor="#f1c661" />
+              <stop offset="0.58" stopColor="#c99335" />
+              <stop offset="0.8" stopColor="#8a5c18" />
+              <stop offset="0.92" stopColor="#6b4410" />
+              <stop offset="1" stopColor="#a8782c" />
             </linearGradient>
             <radialGradient id={hole} cx="0.5" cy="0.38" r="0.62">
               <stop offset="0" stopColor="#2a1d12" stopOpacity="0.9" />
@@ -63,19 +67,25 @@ function Hole({ x, y, fill }: { x: number; y: number; fill: string }) {
   return (
     <>
       {/* Paper lit at the lower lip of the punch, then the hole itself. */}
-      <circle cx={x} cy={y + 0.9} r={3.1} fill="#fff" opacity="0.6" />
-      <circle cx={x} cy={y} r={2.9} fill={`url(#${fill})`} />
+      <circle cx={x} cy={y + 1} r={3.7} fill="#fff" opacity="0.6" />
+      <circle cx={x} cy={y} r={3.5} fill={`url(#${fill})`} />
     </>
   );
 }
 
-function Wire({ d, gold, width = 2.6 }: { d: string; gold: string; width?: number }) {
+/**
+ * One drawn wire: soft cast shadow on the paper, a dark rim that gives it an
+ * edge, the gold body, then a crisp specular line and a faint second glint.
+ */
+function Wire({ d, gold, width = 3.4 }: { d: string; gold: string; width?: number }) {
   return (
     <>
-      <path d={d} transform="translate(1.4 2.2)" stroke="#3c230a" strokeOpacity="0.13" strokeWidth={width + 1.6} />
-      <path d={d} transform="translate(0.7 1.1)" stroke="#3c230a" strokeOpacity="0.2" strokeWidth={width + 0.4} />
+      <path d={d} transform="translate(1.8 2.8)" stroke="#3c230a" strokeOpacity="0.12" strokeWidth={width + 2.4} />
+      <path d={d} transform="translate(0.9 1.5)" stroke="#3c230a" strokeOpacity="0.22" strokeWidth={width + 0.8} />
+      <path d={d} stroke="#5a3a0c" strokeOpacity="0.85" strokeWidth={width + 0.9} />
       <path d={d} stroke={`url(#${gold})`} strokeWidth={width} />
-      <path d={d} transform="translate(-0.25 -0.6)" stroke="#fffbea" strokeOpacity="0.8" strokeWidth="0.7" />
+      <path d={d} transform="translate(-0.2 -0.85)" stroke="#fffdf5" strokeOpacity="0.9" strokeWidth="0.9" />
+      <path d={d} transform="translate(0.2 0.9)" stroke="#ffe3a0" strokeOpacity="0.28" strokeWidth="0.6" />
     </>
   );
 }
@@ -90,10 +100,11 @@ function EdgeCoil({ gold, hole }: { gold: string; hole: string }) {
   return (
     <g fill="none" strokeLinecap="round">
       {/* Stops at the paper's edge: past it the wire is behind the page. */}
-      <path d="M4.2 9.5 C2.2 13.5 5.5 19.5 15.4 22.6" stroke="#5e3d10" strokeWidth="2.2" strokeLinecap="butt" />
-      <path d="M4.2 9.5 C2.2 13.5 5.5 19.5 15.4 22.6" stroke="#d6a957" strokeOpacity="0.4" strokeWidth="0.7" strokeLinecap="butt" transform="translate(-0.3 -0.4)" />
-      <Hole x={28} y={17} fill={hole} />
-      <Wire d="M28 16.4 C27 7.5 12 3.2 4.2 9.5" gold={gold} />
+      <path d="M4.4 10 C2 14.5 5.5 21 15.4 24.4" stroke="#4a2f08" strokeWidth="3.4" strokeLinecap="butt" />
+      <path d="M4.4 10 C2 14.5 5.5 21 15.4 24.4" stroke="#9a6c26" strokeWidth="2.4" strokeLinecap="butt" />
+      <path d="M4.4 10 C2 14.5 5.5 21 15.4 24.4" stroke="#e2b866" strokeOpacity="0.45" strokeWidth="0.7" strokeLinecap="butt" transform="translate(-0.4 -0.5)" />
+      <Hole x={28} y={18} fill={hole} />
+      <Wire d="M28 17.3 C27 7.6 12 3.2 4.4 10" gold={gold} />
     </g>
   );
 }
@@ -102,9 +113,9 @@ function EdgeCoil({ gold, hole }: { gold: string; hole: string }) {
 function SpreadCoil({ gold, hole }: { gold: string; hole: string }) {
   return (
     <g fill="none" strokeLinecap="round">
-      <Hole x={14} y={17} fill={hole} />
-      <Hole x={58} y={17} fill={hole} />
-      <Wire d="M14 16.4 C13 5 59 5 58 16.4" gold={gold} width={2.8} />
+      <Hole x={14} y={18} fill={hole} />
+      <Hole x={58} y={18} fill={hole} />
+      <Wire d="M14 17.3 C13 5 59 5 58 17.3" gold={gold} width={3.6} />
     </g>
   );
 }
