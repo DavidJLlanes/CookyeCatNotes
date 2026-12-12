@@ -18,7 +18,8 @@ const cache = new WeakMap<Note, Haystack>();
 function build(note: Note): Haystack {
   const media =
     note.media?.map((m) => (m.kind === 'photo' ? m.caption : m.segments.map((s) => s.text).join(' '))).join(' ') ?? '';
-  return { title: normalize(note.title), full: normalize([note.title, note.text, media].join('\n')) };
+  const plan = note.agenda?.activities?.map((a) => a.text).join(' ') ?? '';
+  return { title: normalize(note.title), full: normalize([note.title, note.text, media, plan].join('\n')) };
 }
 
 export function haystackOf(note: Note, unlocked: boolean): string {

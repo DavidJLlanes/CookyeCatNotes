@@ -66,14 +66,15 @@ function NavList({ collapsed, animated = false }: { collapsed: boolean; animated
     <motion.nav className={styles.nav} aria-label={t.nav.menu} initial={animated ? 'hidden' : false} animate="shown">
       <NavItem section={{ kind: 'notes' }} collapsed={collapsed} index={0} />
       <NavItem section={{ kind: 'reminders' }} collapsed={collapsed} index={1} />
+      <NavItem section={{ kind: 'agenda' }} collapsed={collapsed} index={2} />
       {labels.map((l, i) => (
-        <NavItem key={l.id} section={{ kind: 'label', labelId: l.id }} label={l.name} collapsed={collapsed} index={2 + i} />
+        <NavItem key={l.id} section={{ kind: 'label', labelId: l.id }} label={l.name} collapsed={collapsed} index={3 + i} />
       ))}
       <motion.button
         type="button"
         className={styles.item}
         variants={cascade}
-        custom={2 + n}
+        custom={3 + n}
         whileTap={{ scale: 0.96 }}
         title={collapsed ? t.nav.editLabels : undefined}
         onClick={() => {

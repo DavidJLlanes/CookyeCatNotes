@@ -1,0 +1,214 @@
+/* Rich-text look shared by the note editor and the agenda's day sheet. */
+
+.prose {
+  outline: none;
+  min-height: 120px;
+  font-size: 16.5px;
+  line-height: 1.68;
+  color: var(--text);
+  caret-color: var(--brand-2);
+  overflow-wrap: anywhere;
+}
+
+.prose :global(p) {
+  margin: 0 0 2px;
+}
+.prose :global(h1) {
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin: 14px 0 6px;
+}
+.prose :global(h2) {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  margin: 12px 0 4px;
+}
+.prose > :global(*:first-child) {
+  margin-top: 0;
+}
+
+.prose :global(ul),
+.prose :global(ol) {
+  padding-left: 24px;
+  margin: 4px 0;
+}
+
+.prose :global(blockquote) {
+  margin: 8px 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--brand-2);
+  color: var(--text-2);
+  font-style: italic;
+}
+
+.prose :global(mark) {
+  color: inherit;
+  background: linear-gradient(180deg, transparent 40%, color-mix(in oklab, #ffcf3f 75%, transparent) 40%);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.prose :global(code) {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--text) 9%, transparent);
+}
+
+.prose :global(pre) {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--text) 9%, transparent);
+  white-space: pre-wrap;
+}
+
+.prose :global(pre code) {
+  background: none;
+  padding: 0;
+}
+
+.prose :global(a) {
+  color: var(--brand-3);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.prose :global(hr) {
+  border: 0;
+  height: 1px;
+  background: var(--line-strong);
+  margin: 14px 0;
+}
+
+/* Checklists */
+.prose :global(ul[data-type='taskList']) {
+  list-style: none;
+  padding-left: 0;
+}
+
+.prose :global(ul[data-type='taskList'] li) {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.prose :global(ul[data-type='taskList'] li > label) {
+  flex: none;
+  margin-top: 3px;
+  user-select: none;
+}
+
+.prose :global(ul[data-type='taskList'] li > div) {
+  flex: 1;
+  min-width: 0;
+}
+
+.prose :global(ul[data-type='taskList'] li[data-checked='true'] > div) {
+  color: var(--text-3);
+  transition: color 0.3s;
+}
+
+/* Hand-drawn strike that draws itself across the task. */
+.prose :global(ul[data-type='taskList'] li[data-checked='true'] > div > p) {
+  width: fit-content;
+  background: var(--strike) repeat-y 0 0 / 100% 1lh;
+  animation: strike 0.45s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+@keyframes strike {
+  from {
+    background-size: 0% 1lh;
+  }
+  to {
+    background-size: 100% 1lh;
+  }
+}
+
+/* Live ink: each new letter soaks in. */
+.prose :global(.ink) {
+  animation: ink 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes ink {
+  from {
+    opacity: 0;
+    filter: blur(2.5px);
+    color: var(--brand-2);
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prose :global(.ink) {
+    animation: none;
+  }
+}
+
+.prose :global(ul[data-type='taskList'] input[type='checkbox']) {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border-radius: 7px;
+  border: 2px solid color-mix(in oklab, var(--text) 35%, transparent);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    transform 0.35s var(--ease-spring),
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.prose :global(ul[data-type='taskList'] input[type='checkbox']:active) {
+  transform: scale(0.8);
+}
+
+.prose :global(ul[data-type='taskList'] input[type='checkbox']:checked) {
+  background: var(--brand-grad);
+  border-color: transparent;
+  animation: check-pop 0.45s var(--ease-spring);
+}
+
+.prose :global(ul[data-type='taskList'] input[type='checkbox']:checked)::after {
+  content: '';
+  width: 10px;
+  height: 6px;
+  border-left: 2.5px solid #fff;
+  border-bottom: 2.5px solid #fff;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Placeholder */
+.prose :global(p.is-editor-empty:first-child)::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--text-3);
+}

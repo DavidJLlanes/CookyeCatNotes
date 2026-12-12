@@ -84,6 +84,13 @@ export function mergeNote(
     record[k] = useRemote ? remote[k] : local[k];
   }
 
+  // Activities of a day page: each side's additions and removals are kept, not one side's whole list.
+  if (merged.agenda && (local.agenda?.activities || remote.agenda?.activities)) {
+    merged.agenda = {
+      ...merged.agenda,
+      activities: mergeSet(base?.agenda?.activities, local.agenda?.activities, remote.agenda?.activities, (a) => a.id),
+    };
+  }
   merged.labels = mergeSet(base?.labels, local.labels, remote.labels, (v) => v);
   const media = mergeSet<Attachment>(base?.media, local.media, remote.media, (m) => m.id);
   if (media.length || local.media || remote.media) merged.media = media;

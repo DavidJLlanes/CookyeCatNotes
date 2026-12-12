@@ -1,3 +1,4 @@
+import type { AgendaMeta } from './agenda';
 /**
  * Domain model. Everything else in the app depends on these types, never the
  * other way round. Keep this file free of React, storage or browser APIs.
@@ -75,6 +76,8 @@ export interface Note {
   locked?: boolean;
   media?: Attachment[];
   stack?: NoteStack | null;
+  /** Day page or routine of the agenda (see core/agenda.ts). */
+  agenda?: AgendaMeta;
 }
 
 export interface Label {

@@ -7,6 +7,7 @@ import type { Photo } from '@/core/media';
 import { useNotes } from './notesStore';
 import { isReminderPending } from '@/core/reminder';
 import type { LayoutMode } from '@/features/board/layout';
+import { shortDate } from '@/features/agenda/format';
 import { formatRelative, formatWhen, t } from '@/i18n';
 import { IconButton } from '@/ui/IconButton';
 import { Icon } from '@/ui/icons/Icon';
@@ -126,12 +127,18 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
         !title && !note.media?.length && <p className={styles.placeholder}>{t.note.bodyPlaceholder}</p>
       )}
 
-      {(reminder || noteLabels.length > 0 || showTime) && (
+      {(reminder || note.agenda?.day || noteLabels.length > 0 || showTime) && (
         <div className={styles.meta}>
           {reminder && (
             <span className={styles.chip} data-state={overdue ? 'overdue' : reminder.firedAt ? 'done' : 'pending'}>
               <Icon name={reminder.repeat !== 'none' ? 'repeat' : 'bell'} size={12} strokeWidth={2.2} />
               {formatWhen(reminder.at)}
+            </span>
+          )}
+          {note.agenda?.day && (
+            <span className={styles.chip} data-state="pending">
+              <Icon name="calendar" size={12} strokeWidth={2.2} />
+              {shortDate(note.agenda.day)}
             </span>
           )}
           {noteLabels.map((l) => (

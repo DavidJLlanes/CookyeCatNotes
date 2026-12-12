@@ -47,6 +47,7 @@ src/
     board/     Motor de maquetación puro (masonry/grid/list), estimación de alturas y celdas con arrastre.
     notes/     Store, selectores, búsqueda (search/), tarjeta, vista y acciones con deshacer.
     editor/    Editor TipTap, barra de formato, selector de color y transición tarjeta ↔ editor (transition.ts).
+    agenda/    Libreta (mes/día, 1 o 2 hojas), actividades con estados, horario, rutinas y paso de notas a la agenda.
     reminders/ Planificador, permisos, notificaciones y puente Web Push.
     labels/    Selector y editor de etiquetas.
     settings/  Preferencias persistidas y diálogo de ajustes.
@@ -75,6 +76,10 @@ npm run build      # comprobación de tipos + build de producción en dist/
 npm run icons      # regenera los iconos PNG desde src/ui/brand/cookie-cat.svg
 npm run perf       # presupuesto de rendimiento con miles de notas (ver «Rendimiento»)
 ```
+
+## Agenda
+
+La agenda es una sección más del menú. Cada día es una **nota normal** con id estable `agenda-AAAA-MM-DD` (`Note.agenda` en `core/note.ts`), así que usa el mismo editor, etiquetas, color y sincronización, y aparece en Notas con la fecha. Solo se crea al escribir algo, y las actividades se fusionan una a una entre dispositivos (`noteMerge.ts`). Las rutinas son notas ocultas con `agenda.routine`; cada día muestra las que le tocan y se guardan en él al cambiarlas. La lógica de fechas, rutinas y estados es pura y vive en `core/agenda.ts`. No hizo falta migrar la base de datos: `agenda` es un campo opcional más de la nota.
 
 ## Rendimiento
 

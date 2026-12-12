@@ -63,3 +63,18 @@ describe('mergeNote (sin pérdida de datos entre dispositivos)', () => {
     expect(deepEqual({ a: 1 }, { a: 2 })).toBe(false);
   });
 });
+
+describe('agenda day pages', () => {
+  it('keeps activities added on two devices and honours a removal', () => {
+    const a1 = { id: 'a', text: 'uno', state: 'todo' as const };
+    const a2 = { id: 'b', text: 'dos', state: 'todo' as const };
+    const a3 = { id: 'c', text: 'tres', state: 'todo' as const };
+    const make = (list: (typeof a1)[], updatedAt: number) =>
+      createNote('agenda-2026-12-18', 1, { agenda: { day: '2026-12-18', activities: list }, updatedAt });
+    const base = make([a1, a2], 1);
+    const local = make([a1, a2, a3], 5);
+    const remote = make([a2], 6);
+    const { merged } = mergeNote(base, local, remote, { conflictId: 'x', now: 10 });
+    expect(merged.agenda?.activities?.map((x) => x.id).sort()).toEqual(['b', 'c']);
+  });
+});

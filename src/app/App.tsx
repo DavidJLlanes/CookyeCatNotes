@@ -4,6 +4,8 @@ import { LockScreen } from '@/features/lock/LockScreen';
 import { useLock } from '@/features/lock/lockStore';
 import { LabelsEditor } from '@/features/labels/LabelsEditor';
 import { Onboarding } from '@/features/onboarding/Onboarding';
+import { AgendaView } from '@/features/agenda/AgendaView';
+import { useUi } from '@/features/shell/uiStore';
 import { NotesView } from '@/features/notes/NotesView';
 import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { useSettings } from '@/features/settings/settingsStore';
@@ -24,6 +26,7 @@ export function App() {
   const reducedMotion = useSettings((s) => s.reducedMotion);
   // While locked, the notes are not rendered at all (nothing to peek at in the DOM).
   const open = useLock((s) => s.mode === 'open');
+  const section = useUi((s) => s.section.kind);
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
@@ -35,7 +38,7 @@ export function App() {
             <div className={styles.body}>
               <Sidebar />
               <main className={styles.main}>
-                <NotesView />
+                {section === 'agenda' ? <AgendaView /> : <NotesView />}
               </main>
             </div>
           </Stage>

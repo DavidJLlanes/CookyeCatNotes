@@ -1,0 +1,65 @@
+.list {
+  margin: 0;
+  padding: var(--space-2) var(--space-4) calc(var(--space-4) + var(--safe-bottom));
+  overflow-y: auto;
+  list-style: none;
+}
+
+.empty {
+  padding: var(--space-4) 0;
+  color: var(--text-3);
+  font-size: 15px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--brand-2) 15%, transparent);
+  color: var(--brand-3);
+  flex: none;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.text strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.text small {
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.remove {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.remove:hover {
+  color: var(--danger);
+}

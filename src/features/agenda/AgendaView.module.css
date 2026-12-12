@@ -1,0 +1,140 @@
+.view {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 12px 24px 120px;
+}
+
+@media (max-width: 720px) {
+  .view {
+    padding: 4px 14px calc(var(--safe-bottom) + 120px);
+  }
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin: 8px 4px 18px;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: var(--shadow-1);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s;
+}
+
+.pill:active {
+  transform: scale(0.95);
+}
+
+.pill:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--brand-grad);
+  color: #fff;
+  font-size: 11px;
+}
+
+/* One page on phones, two from the spread breakpoint up. */
+.spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  will-change: transform, opacity;
+}
+
+.spread[data-spread] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-column: 1 / -1;
+}
+
+/* The chosen day under the month, like the foot of the page. */
+.peek {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 var(--space-5) var(--space-4);
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.peekDay {
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.peekInfo {
+  color: var(--text-3);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.chev {
+  display: grid;
+  color: var(--brand-2);
+  transform: rotate(-90deg);
+}
+
+/* Keep the writing clear of the coils down the spine. */
+.spread[data-spread] > :first-child {
+  padding-right: 40px;
+}
+
+.spread[data-spread] > :last-child {
+  padding-left: 40px;
+}
+
+.pillLabel {
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .pill {
+    height: 36px;
+    padding: 0 12px;
+  }
+
+  .pillLabel[data-compact] {
+    display: none;
+  }
+}
