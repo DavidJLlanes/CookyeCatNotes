@@ -189,3 +189,32 @@
 :root {
   --editor-width: min(47vw, 600px);
 }
+
+/* Accent colours: only the brand ramp changes; everything else derives from it. */
+:root[data-accent='rose'] {
+  --brand-1: #ffa3b6;
+  --brand-2: #ec5373;
+  --brand-3: #b8304f;
+  --focus: #ec5373;
+}
+
+:root[data-accent='green'] {
+  --brand-1: #8fdba3;
+  --brand-2: #3fae6a;
+  --brand-3: #247a49;
+  --focus: #3fae6a;
+}
+
+:root[data-accent='blue'] {
+  --brand-1: #93c8ff;
+  --brand-2: #3d86e8;
+  --brand-3: #2559b5;
+  --focus: #3d86e8;
+}
+
+:root[data-accent='violet'] {
+  --brand-1: #c9aaff;
+  --brand-2: #8a5cf0;
+  --brand-3: #5f38bd;
+  --focus: #8a5cf0;
+}

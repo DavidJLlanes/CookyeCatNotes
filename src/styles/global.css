@@ -114,3 +114,13 @@ select {
     scrollbar-color: var(--line-strong) transparent;
   }
 }
+
+/* The in-app "reduced animations" setting stills CSS animations and transitions too. */
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}

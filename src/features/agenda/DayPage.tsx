@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import { dayItems, todayKey, type AgendaMeta, type DayKey } from '@/core/agenda';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
+import { CookieCat } from '@/ui/brand/CookieCat';
 import { AddActivity } from './AddActivity';
 import { ActivityRow } from './ActivityRow';
 import { DayBody } from './DayBody';
@@ -91,7 +92,10 @@ export const DayPage = memo(function DayPage({ day, meta: given, routines, onPre
             ))}
           </ul>
         ) : (
-          <p className={styles.none}>{t.agenda.none}</p>
+          <div className={styles.none}>
+            <CookieCat size={64} scene="clock" interactive={false} float={false} />
+            <p>{t.agenda.emptyDayHint}</p>
+          </div>
         )}
         <AddActivity day={day} />
       </div>

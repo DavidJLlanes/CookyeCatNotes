@@ -2,11 +2,15 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
+export type Accent = 'orange' | 'rose' | 'green' | 'blue' | 'violet';
+export const ACCENTS: readonly Accent[] = ['orange', 'rose', 'green', 'blue', 'violet'];
 export type ViewMode = 'masonry' | 'grid' | 'list' | 'timeline';
 export const VIEW_MODES: readonly ViewMode[] = ['masonry', 'grid', 'list', 'timeline'];
 
 interface SettingsState {
   theme: ThemePreference;
+  /** Brand colour the whole app is tinted with. */
+  accent: Accent;
   view: ViewMode;
   sounds: boolean;
   haptics: boolean;
@@ -31,6 +35,7 @@ export const useSettings = create<SettingsState & SettingsActions>()(
   persist(
     (set) => ({
       theme: 'system',
+      accent: 'orange',
       view: 'masonry',
       sounds: true,
       haptics: true,
@@ -46,7 +51,7 @@ export const useSettings = create<SettingsState & SettingsActions>()(
     }),
     {
       name: 'ccn.settings',
-      version: 5,
+      version: 6,
       migrate: (old, from) => {
         let state = old as Partial<SettingsState>;
         // v2: remember the unlock on this device by default (David's choice).
@@ -55,6 +60,8 @@ export const useSettings = create<SettingsState & SettingsActions>()(
         if (from < 4) state = { ...state, silentSounds: false };
         // v5: the gyroscope option was removed; drop its stored value.
         if (from < 5) delete (state as { tilt?: boolean }).tilt;
+        // v6: choice of accent colour.
+        if (from < 6) state = { ...state, accent: 'orange' };
         return state as SettingsState;
       },
     },

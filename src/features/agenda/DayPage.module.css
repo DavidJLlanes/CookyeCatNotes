@@ -145,10 +145,17 @@
 }
 
 .none {
-  margin: 0;
-  padding: var(--space-3) 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
   color: var(--text-3);
   font-size: 15px;
+  line-height: 1.4;
+}
+
+.none p {
+  margin: 0;
 }
 
 .arrow {

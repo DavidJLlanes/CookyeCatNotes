@@ -25,6 +25,15 @@ function syncThemeColor(theme: ResolvedTheme): void {
 /** Applies the resolved theme to <html> and the browser chrome colour. */
 export function useApplyTheme(): void {
   const theme = useResolvedTheme();
+  const accent = useSettings((s) => s.accent);
+  const reduced = useSettings((s) => s.reducedMotion);
+  useEffect(() => {
+    document.documentElement.dataset.accent = accent;
+  }, [accent]);
+  // The app's own "reduced animations" choice also stills the CSS animations (see global.css).
+  useEffect(() => {
+    document.documentElement.dataset.motion = reduced ? 'reduced' : 'full';
+  }, [reduced]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     syncThemeColor(theme);

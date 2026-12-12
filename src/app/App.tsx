@@ -38,7 +38,10 @@ export function App() {
             <div className={styles.body}>
               <Sidebar />
               <main className={styles.main}>
-                {section === 'agenda' ? <AgendaView /> : <NotesView />}
+                {/* Opacity only: a transform here would trap the board's fixed-position pieces while it runs. */}
+                <div key={section === 'agenda' ? 'agenda' : 'notes'} className={styles.fade}>
+                  {section === 'agenda' ? <AgendaView /> : <NotesView />}
+                </div>
               </main>
             </div>
           </Stage>

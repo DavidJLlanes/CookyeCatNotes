@@ -11,7 +11,7 @@ import { Sheet } from '@/ui/Sheet';
 import { DataSettings } from './DataSettings';
 import { PhotoSettings } from '@/features/media/PhotoSettings';
 import { FeedbackSettings } from './FeedbackSettings';
-import { useSettings, type ThemePreference } from './settingsStore';
+import { ACCENTS, useSettings, type ThemePreference } from './settingsStore';
 import styles from './SettingsDialog.module.css';
 
 function Row({ icon, tone, label, children }: { icon: GlyphName; tone: IconTone; label: string; children: ReactNode }) {
@@ -54,6 +54,23 @@ export function SettingsDialog() {
             onChange={(v) => switchTheme(v)}
             options={(['system', 'light', 'dark'] as const).map((v) => ({ value: v, label: t.settings.themes[v] }))}
           />
+        </Row>
+        <Row icon="palette" tone="amber" label={t.settings.accent}>
+          <div className={styles.accents} role="radiogroup" aria-label={t.settings.accent}>
+            {ACCENTS.map((a) => (
+              <button
+                key={a}
+                type="button"
+                role="radio"
+                aria-checked={s.accent === a}
+                aria-label={t.settings.accents[a]}
+                title={t.settings.accents[a]}
+                className={styles.swatch}
+                data-accent={a}
+                onClick={() => s.set('accent', a)}
+              />
+            ))}
+          </div>
         </Row>
         <Row icon="sparkle" tone="pink" label={t.settings.motion}>
           <Segmented
