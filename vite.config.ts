@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
 
 /**
- * The app is served from https://djl.com.es/notas/ — every asset, the service
+ * The app is served from the /notas/ sub-path — every asset, the service
  * worker scope and the manifest are resolved relative to this base.
  * Override with APP_BASE=/ for a root deployment.
  */

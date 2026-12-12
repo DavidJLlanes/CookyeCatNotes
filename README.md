@@ -2,8 +2,6 @@
 
 Notas, agenda, lista de la compra y recordatorios con un diseño cuidado al detalle: animaciones con física a 60 fps, sonidos de toque, vibración, modo claro y oscuro, texto enriquecido, avisos por notificación y sincronización cifrada entre dispositivos. Funciona sin conexión y se instala como app en PC, Android e iPhone.
 
-Producción: `https://djl.com.es/notas/` (carpeta del servidor `/var/www/djl.com.es/notas`).
-
 ## Capturas
 
 Agenda en escritorio, con el cuaderno abierto en mes y día:
@@ -189,13 +187,13 @@ Las 5 copias más recientes de la web anterior quedan en `/var/backups/cookyecat
 
 ### A mano
 
-En el servidor, para instalar o actualizar a la última versión (por defecto instala en `/var/www/djl.com.es/notas`):
+En el servidor, para instalar o actualizar a la última versión :
 
 ```bash
 curl -fSL -o /tmp/deploy.sh https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/deploy.sh && sudo bash /tmp/deploy.sh
 ```
 
-Desde la 1.7.5 hace lo mismo que la actualización automática: actualiza primero el servidor de sincronización (si está instalado; vuelve atrás si no arranca) y después la web en `/var/www/djl.com.es/notas`. Las copias de la web anterior se guardan en `/var/backups/cookyecatnotes/` (las de versiones antiguas, `notas.backup-FECHA`, estaban dentro de la carpeta pública y se mueven allí). Admite `VERSION=v1.0.0` para fijar una versión y `TARGET=` para otra ruta. Sin `git` en el VPS solo actualiza la web.
+Desde la 1.7.5 hace lo mismo que la actualización automática: actualiza primero el servidor de sincronización (si está instalado; vuelve atrás si no arranca) y después la web en la carpeta de destino. Las copias de la web anterior se guardan en `/var/backups/cookyecatnotes/` (las de versiones antiguas, `notas.backup-FECHA`, estaban dentro de la carpeta pública y se mueven allí). Admite `VERSION=v1.0.0` para fijar una versión y `TARGET=` para otra ruta. Sin `git` en el VPS solo actualiza la web.
 
 Servidor:
 
