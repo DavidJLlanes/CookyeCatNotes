@@ -20,6 +20,32 @@ interface SheetProps {
   paper?: boolean;
 }
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+
+/** Keeps Tab and Shift+Tab inside the open sheet, as a modal dialog must. */
+function trapFocus(e: KeyboardEvent, panel: HTMLElement | null): void {
+  if (!panel) return;
+  const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (el) => !el.closest('[inert]') && el.getClientRects().length > 0,
+  );
+  if (!items.length) {
+    e.preventDefault();
+    panel.focus();
+    return;
+  }
+  const first = items[0]!;
+  const last = items[items.length - 1]!;
+  const active = document.activeElement;
+  if (e.shiftKey && (active === first || active === panel || !panel.contains(active))) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (active === last || !panel.contains(active))) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
 /**
  * Responsive modal surface: a physical bottom sheet on phones (drag down to
  * dismiss, with velocity-aware release) and a springy dialog on larger screens.
@@ -38,7 +64,7 @@ export function Sheet({ open, onClose, title, children, tint, width = 420, paper
       if (e.key === 'Escape') {
         e.stopPropagation();
         closeRef.current();
-      }
+      } else if (e.key === 'Tab') trapFocus(e, panelRef.current);
     };
     window.addEventListener('keydown', onKey, true);
     const prevFocus = document.activeElement as HTMLElement | null;

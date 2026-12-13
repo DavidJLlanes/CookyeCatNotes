@@ -1,9 +1,11 @@
 import type { AssetPart, Attachment } from '@/core/media';
-import { liveQuery } from 'dexie';
+import Dexie, { liveQuery } from 'dexie';
 import type { Label, Note } from '@/core/note';
 import { newId } from '@/core/id';
 import { deepEqual, mergeNote } from '@/core/noteMerge';
-import { NotesDatabase, type SyncKey } from './db';
+import { NotesDatabase, type NoteVersion, type SyncKey } from './db';
+
+export type { NoteVersion } from './db';
 
 export interface Snapshot {
   notes: Note[];
@@ -45,6 +47,10 @@ export interface NotesRepository {
   countGraveyard(): Promise<number>;
   /** Brings those notes back (to the trash if they were there). Returns how many. */
   restoreGraveyard(): Promise<number>;
+  /** Earlier versions of a note kept on this device, newest first. */
+  listVersions(noteId: string): Promise<NoteVersion[]>;
+  /** Keeps the note's current words as a version right now (before a restore, so it can be undone). */
+  saveVersion(note: Note): Promise<void>;
 }
 
 /** One record as exchanged with the sync server (before encryption). */
@@ -89,6 +95,20 @@ const MAX_REV_AHEAD_MS = 365 * 24 * 60 * 60 * 1000;
 /** Notes deleted from another device stay recoverable this long. */
 const GRAVEYARD_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** A new version is kept only when the note was last copied longer ago than this (one per editing session). */
+export const VERSION_EVERY_MS = 10 * 60 * 1000;
+/** Versions kept per note, and for how long. */
+export const VERSIONS_PER_NOTE = 50;
+const VERSIONS_MS = 90 * 24 * 60 * 60 * 1000;
+
+function sameWords(a: Note, b: Note): boolean {
+  return a.title === b.title && a.text === b.text && deepEqual(a.doc, b.doc);
+}
+
+function worthKeeping(note: Note): boolean {
+  return !note.shop && (note.title.trim() !== '' || note.text.trim() !== '');
+}
+
 /** Next revision for a record: after the last known one, unless that one is absurdly far ahead. */
 function nextRev(known: number, now: number): number {
   return known > now + MAX_REV_AHEAD_MS ? now : Math.max(now, known + 1);
@@ -114,7 +134,16 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
   }
 
   private get tables() {
-    return [this.db.notes, this.db.labels, this.db.mediaParts, this.db.outbox, this.db.revs, this.db.bases, this.db.graveyard];
+    return [
+      this.db.notes,
+      this.db.labels,
+      this.db.mediaParts,
+      this.db.outbox,
+      this.db.revs,
+      this.db.bases,
+      this.db.graveyard,
+      this.db.versions,
+    ];
   }
 
   private tx<T>(fn: () => Promise<T>): Promise<T> {
@@ -122,6 +151,49 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
       this.changed();
       return r;
     });
+  }
+
+  /**
+   * Keeps what each note said before it is overwritten, at most once per
+   * editing session (see VERSION_EVERY_MS). Must run inside a transaction
+   * that includes `versions`.
+   */
+  private async keepVersions(changes: { before: Note; after: Note | null }[], force = false): Promise<void> {
+    const now = Date.now();
+    const kept = new Set<string>();
+    for (const { before, after } of changes) {
+      if (!worthKeeping(before) || (after && sameWords(before, after)) || kept.has(before.id)) continue;
+      // A fresh collection each time: Dexie collections are changed in place by last().
+      const range = () => this.versionsOf(before.id);
+      const last = await range().last();
+      if (last && sameWords(before, last as unknown as Note)) continue;
+      if (!force && last && now - last.at < VERSION_EVERY_MS) continue;
+      kept.add(before.id);
+      await this.db.versions.add({
+        noteId: before.id,
+        at: Math.max(now, (last?.at ?? 0) + 1),
+        editedAt: before.editedAt ?? before.updatedAt,
+        title: before.title,
+        doc: before.doc,
+        text: before.text,
+      });
+      const ids = await range().primaryKeys();
+      if (ids.length > VERSIONS_PER_NOTE) await this.db.versions.bulkDelete(ids.slice(0, ids.length - VERSIONS_PER_NOTE));
+    }
+    if (kept.size) await this.db.versions.where('at').below(now - VERSIONS_MS).delete();
+  }
+
+  private versionsOf(noteId: string) {
+    return this.db.versions.where('[noteId+at]').between([noteId, Dexie.minKey], [noteId, Dexie.maxKey]);
+  }
+
+  async listVersions(noteId: string): Promise<NoteVersion[]> {
+    const list = await this.versionsOf(noteId).toArray();
+    return list.reverse();
+  }
+
+  saveVersion(note: Note): Promise<void> {
+    return this.db.transaction('rw', this.db.versions, () => this.keepVersions([{ before: note, after: null }], true));
   }
 
   /**
@@ -186,6 +258,7 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
         return merged;
       });
       const written = [...toWrite, ...extra];
+      await this.keepVersions(toWrite.flatMap((after, i) => (old[i] ? [{ before: old[i]!, after }] : [])));
       await this.db.notes.bulkPut(written);
       if (parts.length) await this.db.mediaParts.bulkPut(parts);
       await this.track([...written.map((n) => `n:${n.id}` as const), ...parts.map((p) => `m:${p.id}` as const)]);
@@ -198,6 +271,8 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
     return this.tx(async () => {
       const removed = await this.db.notes.bulkGet(ids);
       await this.db.notes.bulkDelete(ids);
+      // Deleted for good means its old versions go too.
+      for (const id of ids) await this.versionsOf(id).delete();
       await this.cleanAssets(removed.flatMap((n) => n?.media ?? []));
       await this.track(ids.map((id) => `n:${id}` as const));
     });
@@ -339,6 +414,7 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
               conflictId: newId(),
               now: Date.now(),
             });
+            await this.keepVersions([{ before: local, after: merged }]);
             await this.db.notes.put(merged);
             if (conflict) conflicts.push(conflict);
           } else if (!local && remote) {
@@ -378,7 +454,13 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
             relabeled.push(`l:${twin.id}`, ...touched);
           }
           await this.db.labels.put(label);
-        } else if (c.data) await (table as typeof this.db.notes).put({ ...(c.data as Note), id });
+        } else if (c.data) {
+          if (isNote) {
+            const local = await this.db.notes.get(id);
+            if (local) await this.keepVersions([{ before: local, after: c.data as Note }]);
+          }
+          await (table as typeof this.db.notes).put({ ...(c.data as Note), id });
+        }
         else {
           if (isNote) {
             const local = await this.db.notes.get(id);

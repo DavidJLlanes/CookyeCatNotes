@@ -1,0 +1,55 @@
+.slot {
+  position: fixed;
+  left: 24px;
+  bottom: calc(var(--safe-bottom) + 24px);
+  z-index: var(--z-toast);
+  max-width: min(420px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 22px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-2);
+}
+.banner :global(svg) {
+  flex: none;
+  color: var(--text-2);
+}
+.banner[data-uploading] :global(svg) {
+  animation: spin 1.2s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Phones: above the bottom bar, centred; the toasts stack over it if both show. */
+@media (max-width: 720px) {
+  .slot {
+    left: 50%;
+    bottom: calc(var(--safe-bottom) + 104px);
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 32px);
+  }
+  :global(body:has([data-sheet][data-mobile])) .slot {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner[data-uploading] :global(svg) {
+    animation: none;
+  }
+}

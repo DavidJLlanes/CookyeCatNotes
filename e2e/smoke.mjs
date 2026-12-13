@@ -1,0 +1,225 @@
+/**
+ * Smoke test of the built app in a real browser, run by CI on every push and
+ * pull request. It covers what unit tests can't see: the app loads without
+ * errors, a note survives a reload, the version history, the command palette,
+ * the offline notice, and an accessibility scan (axe) of the main screens.
+ *
+ *   npm run build && npx vite preview --port 4173 --strictPort &
+ *   npm run e2e                 (BASE=http://localhost:4173/notas/, CHROME=/path)
+ *
+ * Exits 1 on any failure; serious or critical axe findings count as failures.
+ * Screenshots of failures go to e2e/out/.
+ */
+import { createRequire } from 'node:module';
+import { existsSync, mkdirSync } from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright-core');
+const AXE = require.resolve('axe-core/axe.min.js');
+const BASE = process.env.BASE ?? 'http://localhost:4173/notas/';
+const OUT = new URL('./out/', import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
+
+const CHROME =
+  process.env.CHROME ?? ['/usr/bin/google-chrome', '/opt/pw-browsers/chromium', '/usr/bin/chromium'].find((p) => existsSync(p));
+const executablePath = CHROME && existsSync(`${CHROME}/chrome-linux64/chrome`) ? `${CHROME}/chrome-linux64/chrome` : CHROME;
+
+let failures = 0;
+const check = (ok, what) => {
+  console.log((ok ? '  ✓ ' : '  ✗ ') + what);
+  if (!ok) failures++;
+  return ok;
+};
+
+async function dumpNotes(page) {
+  return page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const q = indexedDB.open('cookyecatnotes');
+        q.onsuccess = () => {
+          const db = q.result;
+          const get = db.transaction('notes').objectStore('notes').getAll();
+          get.onsuccess = () => {
+            db.close();
+            resolve(get.result);
+          };
+        };
+      }),
+  );
+}
+
+async function waitFor(page, fn, what, timeout = 8000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    const notes = await dumpNotes(page);
+    if (fn(notes)) return notes;
+    await page.waitForTimeout(200);
+  }
+  check(false, what + ' (tiempo agotado)');
+  return dumpNotes(page);
+}
+
+/** axe on the current screen: serious and critical findings fail, the rest are listed. */
+async function scan(page, where) {
+  await page.addScriptTag({ path: AXE });
+  const result = await page.evaluate(async () => {
+    // The ambient/decorative layers are aria-hidden; scan what people use.
+    const r = await window.axe.run(document, {
+      resultTypes: ['violations'],
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
+    });
+    return r.violations.map((v) => ({
+      id: v.id,
+      impact: v.impact,
+      help: v.help,
+      nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')),
+      count: v.nodes.length,
+    }));
+  });
+  const bad = result.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  for (const v of result)
+    console.log(
+      `    ${bad.includes(v) ? '!' : '·'} axe ${v.impact} ${v.id} (${v.count}): ${v.help} → ${v.nodes.join(' | ')}`,
+    );
+  check(bad.length === 0, `accesibilidad (axe) en ${where}: ${bad.length} problemas graves`);
+}
+
+async function openApp(browser, ctxOpts) {
+  const ctx = await browser.newContext({ ...ctxOpts, bypassCSP: true, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => check(false, 'error en la página: ' + e.message));
+  await page.addInitScript(() => {
+    localStorage.setItem('ccn.lock', JSON.stringify({ v: 1, disabled: true }));
+    if (!localStorage.getItem('ccn.settings'))
+      localStorage.setItem(
+        'ccn.settings',
+        JSON.stringify({ state: { onboarded: true, name: 'Prueba', sounds: false, haptics: false }, version: 5 }),
+      );
+  });
+  await page.goto(BASE);
+  await page.waitForSelector('main', { timeout: 20000 });
+  await page.waitForTimeout(1200);
+  return { ctx, page };
+}
+
+async function step(page, name, fn) {
+  try {
+    await fn();
+  } catch (e) {
+    check(false, `${name}: ${String(e.message).split('\n')[0]}`);
+    await page.screenshot({ path: `${OUT}${name.replace(/\W+/g, '-')}.png` }).catch(() => undefined);
+  }
+}
+
+const editor = (page) => page.locator('.ProseMirror').first();
+
+async function desktop(browser) {
+  console.log('escritorio');
+  const { ctx, page } = await openApp(browser, { viewport: { width: 1280, height: 800 } });
+  const t0 = Date.parse('2026-12-01T10:00:00Z');
+  await page.clock.setFixedTime(t0);
+
+  await step(page, 'muro', () => scan(page, 'el muro vacío'));
+
+  await step(page, 'crear nota', async () => {
+    await page.getByText('Escribe una nota…').first().click();
+    await editor(page).click();
+    await page.keyboard.type('Primera versión de la nota');
+    await waitFor(page, (n) => n.some((x) => x.text === 'Primera versión de la nota'), 'la nota se guarda');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(600);
+    await page.reload();
+    await page.waitForSelector('[data-note-card]', { timeout: 15000 });
+    check(
+      (await page.locator('[data-note-card]', { hasText: 'Primera versión de la nota' }).count()) === 1,
+      'la nota sigue ahí tras recargar',
+    );
+  });
+
+  await step(page, 'historial', async () => {
+    await page.locator('[data-note-card]', { hasText: 'Primera versión' }).first().click();
+    await editor(page).click();
+    await page.keyboard.press('ControlOrMeta+A');
+    // Eleven minutes later: a new editing session, so the old words are kept.
+    await page.clock.setFixedTime(t0 + 11 * 60_000);
+    await page.keyboard.type('Texto reescrito');
+    await waitFor(page, (n) => n.some((x) => x.text === 'Texto reescrito'), 'la edición se guarda');
+    await page.getByRole('button', { name: 'Más opciones' }).click();
+    await page.getByRole('button', { name: 'Versiones anteriores' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Versiones anteriores' });
+    await dialog.getByText('Primera versión de la nota').first().click();
+    await scan(page, 'el historial de versiones');
+    await dialog.getByRole('button', { name: 'Restaurar esta versión' }).click();
+    await waitFor(page, (n) => n.some((x) => x.text === 'Primera versión de la nota'), 'restaurar la versión');
+    check((await editor(page).innerText()).includes('Primera versión de la nota'), 'el editor muestra la versión restaurada');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(600);
+  });
+
+  await step(page, 'paleta', async () => {
+    await page.keyboard.press('ControlOrMeta+K');
+    const box = page.getByRole('combobox', { name: /comando/i });
+    await box.waitFor({ timeout: 4000 });
+    await scan(page, 'la paleta de comandos');
+    await box.fill('agenda');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(800);
+    check(
+      (await page.locator('[aria-current="page"]', { hasText: 'Agenda' }).count()) > 0,
+      'Ctrl+K → «agenda» abre la Agenda',
+    );
+    await scan(page, 'la agenda');
+    await page.keyboard.press('ControlOrMeta+K');
+    await box.fill('compra');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(800);
+    await scan(page, 'la lista de la compra');
+    await page.keyboard.press('ControlOrMeta+K');
+    await box.fill('primera');
+    check((await page.getByRole('option', { name: /Primera versión/ }).count()) === 1, 'la paleta encuentra la nota');
+    await page.keyboard.press('Escape');
+  });
+
+  await step(page, 'sin conexion', async () => {
+    await ctx.setOffline(true);
+    await page.getByRole('status').filter({ hasText: 'Sin conexión' }).waitFor({ timeout: 4000 });
+    check(true, 'aviso «Sin conexión» al perder la red');
+    await ctx.setOffline(false);
+    await page.getByRole('status').filter({ hasText: 'Sin conexión' }).waitFor({ state: 'detached', timeout: 4000 }).catch(() => undefined);
+    check((await page.getByText('Sin conexión ·').count()) === 0, 'el aviso se va al volver la red');
+  });
+
+  await step(page, 'ajustes', async () => {
+    await page.keyboard.press('ControlOrMeta+K');
+    await page.getByRole('combobox', { name: /comando/i }).fill('ajustes');
+    await page.keyboard.press('Enter');
+    await page.getByRole('dialog').first().waitFor({ timeout: 4000 });
+    await page.waitForTimeout(500);
+    await scan(page, 'los ajustes');
+  });
+  await ctx.close();
+}
+
+async function phone(browser) {
+  console.log('móvil');
+  const { ctx, page } = await openApp(browser, devices['iPhone 13']);
+  await step(page, 'movil muro', () => scan(page, 'el muro en el móvil'));
+  await step(page, 'movil nota', async () => {
+    await page.getByRole('button', { name: 'Nueva nota' }).first().click();
+    await editor(page).click();
+    await page.keyboard.type('Nota desde el móvil');
+    await waitFor(page, (n) => n.some((x) => x.text === 'Nota desde el móvil'), 'crear nota en el móvil');
+    await scan(page, 'el editor en el móvil');
+  });
+  await ctx.close();
+}
+
+const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+try {
+  await desktop(browser);
+  await phone(browser);
+} finally {
+  await browser.close();
+}
+console.log(failures ? `\n${failures} fallos` : '\nTodo bien');
+process.exit(failures ? 1 : 0);

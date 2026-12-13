@@ -28,6 +28,7 @@ import { Sheet } from '@/ui/Sheet';
 import { usePrivacy, useUnlocked } from '@/features/privacy/privacyStore';
 import { useIsMobile, useMediaQuery } from '@/ui/useMediaQuery';
 import { ColorPicker } from './ColorPicker';
+import { HistorySheet } from './HistorySheet';
 import { createExtensions } from './extensions';
 import { WritingBar } from './FormatBar';
 import { useEditorViewport } from './useEditorViewport';
@@ -37,7 +38,7 @@ import styles from './NoteEditor.module.css';
 import prose from './Prose.module.css';
 
 
-type Panel = 'color' | 'reminder' | 'labels' | 'more' | 'agenda' | null;
+type Panel = 'color' | 'reminder' | 'labels' | 'more' | 'agenda' | 'history' | null;
 
 export function NoteEditorHost() {
   const state = useUi((s) => s.editor);
@@ -116,7 +117,9 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     content: note?.doc,
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,
-    editorProps: { attributes: { class: prose.prose!, spellcheck: 'true' } },
+    editorProps: {
+      attributes: { class: prose.prose!, spellcheck: 'true', 'aria-label': t.note.bodyLabel, 'aria-multiline': 'true' },
+    },
     onUpdate: ({ editor: e }) => {
       const doc = documentSnapshot(e.state.doc);
       appliedDoc.current = doc;
@@ -507,7 +510,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
         }}
       >
         <div ref={innerRef} className={styles.inner}>
-          <header
+          <div
             className={styles.header}
             onPointerDown={mobile ? startDismiss : undefined}
             style={mobile ? { touchAction: 'none' } : undefined}
@@ -547,7 +550,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                 onClick={() => noteActions.togglePin(noteId)}
               />
             )}
-          </header>
+          </div>
 
           <div className={styles.scroll} data-lead={lead || undefined}>
             <textarea
@@ -722,6 +725,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
         <LabelPicker noteId={noteId} />
       </Sheet>
       <SendToAgenda noteId={noteId} open={panel === 'agenda'} onClose={() => setPanel(null)} tint={sheetTint} />
+      <HistorySheet noteId={noteId} open={panel === 'history'} onClose={() => setPanel(null)} tint={sheetTint} />
       <Sheet open={panel === 'more'} onClose={() => setPanel(null)} title={t.note.more} width={360} tint={sheetTint}>
         <div className={styles.menu}>
           <button
@@ -761,6 +765,9 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
             }}
           >
             <Icon name="download" /> Compartir o exportar
+          </button>
+          <button type="button" className={styles.menuItem} onClick={() => setPanel('history')}>
+            <Icon name="clock" /> {t.history.open}
           </button>
           <button
             type="button"

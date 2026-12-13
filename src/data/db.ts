@@ -35,6 +35,23 @@ export interface GraveEntry {
 }
 
 /**
+ * An earlier version of what a note said, kept on this device only so an
+ * edit (or a merge from another device) can be undone later. Media and
+ * settings are not part of it: restoring brings back the words.
+ */
+export interface NoteVersion {
+  id?: number;
+  noteId: string;
+  /** When this copy was taken (the throttle and the 90-day limit use it). */
+  at: number;
+  /** When the note last had this content (what the list shows). */
+  editedAt: number;
+  title: string;
+  doc: Note['doc'];
+  text: string;
+}
+
+/**
  * IndexedDB schema. Bump the version and add an `.upgrade()` step for any
  * future change; never edit an existing version in place.
  */
@@ -46,6 +63,7 @@ export class NotesDatabase extends Dexie {
   revs!: EntityTable<RevEntry, 'key'>;
   bases!: EntityTable<BaseEntry, 'key'>;
   graveyard!: EntityTable<GraveEntry, 'id'>;
+  versions!: EntityTable<NoteVersion, 'id'>;
 
   constructor(name = 'cookyecatnotes') {
     super(name);
@@ -63,5 +81,7 @@ export class NotesDatabase extends Dexie {
     this.version(4).stores({ bases: 'key' });
     // v5: notes deleted from another device, recoverable for 30 days.
     this.version(5).stores({ graveyard: 'id, deletedAt' });
+    // v6: earlier versions of each note, local only.
+    this.version(6).stores({ versions: '++id, [noteId+at], at' });
   }
 }

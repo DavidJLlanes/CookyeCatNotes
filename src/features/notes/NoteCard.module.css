@@ -39,12 +39,12 @@
 }
 
 @media (hover: hover) {
-  :global([role='button']):hover .card {
+  :global([data-tappable]):hover .card {
     transform: translate3d(0, -3px, 0);
   }
 
-  :global([role='button']):hover .card .actions,
-  :global([role='button']):focus-within .card .actions {
+  :global([data-tappable]):hover .card .actions,
+  :global([data-tappable]):focus-within .card .actions {
     opacity: 1;
     visibility: visible;
     transform: none;

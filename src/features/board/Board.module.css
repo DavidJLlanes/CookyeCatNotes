@@ -37,7 +37,7 @@
   transition: scale 0.12s var(--ease-out);
 }
 
-.cell[role='button']:not([data-dragging]):not([data-reduced]):active .inner {
+.cell[data-tappable]:not([data-dragging]):not([data-reduced]):active .inner {
   scale: 0.975;
 }
 

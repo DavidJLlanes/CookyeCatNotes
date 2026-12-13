@@ -30,6 +30,22 @@ jobs:
       - run: npm run build
         env:
           VITE_PUSH_API: /notas-api
+      # Prueba de humo en un navegador de verdad (el Chrome que ya trae el
+      # runner): carga, guardado, historial, paleta, aviso sin conexión y
+      # accesibilidad con axe. Usa el build de arriba, tal cual se publica.
+      - name: E2E (Chrome + axe)
+        run: |
+          npx vite preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:4173/notas/ >/dev/null && break; sleep 1; done
+          npm run e2e
+        env:
+          CHROME: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: e2e-screenshots
+          path: e2e/out
+          if-no-files-found: ignore
       - name: Test push server
         working-directory: server
         run: npm ci --ignore-scripts && npm test
