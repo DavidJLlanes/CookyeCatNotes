@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { feedback } from '@/features/sound/feedback';
 import { useReducedEffects } from '@/ui/useReducedEffects';
 import cat from './art/cat.webp';
+// Closed-eye art ships only as the strip the eyelid mask reveals (viewBox x112–400, y218–326).
 import asleep from './art/cat-sleep.webp';
 import delighted from './art/cat-happy.webp';
 import { CatAccessories } from './CatAccessories';
@@ -122,9 +123,9 @@ export function CookieCat({ size = 120, scene = 'idle', interactive = true, floa
         </motion.g>
         <image href={cat} width="512" height="468" y="22" mask={`url(#${id}-face)`} />
         <motion.g animate={eyes} initial={{ opacity: 0 }} mask={`url(#${id}-lids)`}>
-          <image href={asleep} width="512" height="468" y="22" />
+          <image href={asleep} x="112" y="218" width="288" height="108" />
         </motion.g>
-        {closed && <image href={cheerful ? delighted : asleep} width="512" height="468" y="22" mask={`url(#${id}-lids)`} />}
+        {closed && <image href={cheerful ? delighted : asleep} x="112" y="218" width="288" height="108" mask={`url(#${id}-lids)`} />}
         <CatAccessories scene={scene} running={running} id={id} />
       </motion.svg>
     </motion.div>
