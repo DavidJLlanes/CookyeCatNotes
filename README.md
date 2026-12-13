@@ -34,16 +34,19 @@ En móvil, el día de la agenda (modo oscuro) y los productos de la compra:
 - **Recordatorios** por fecha y hora, con repetición cada N días, semanas, meses o años, atajos rápidos, notificación del sistema con «Posponer 10 min» y «Hecho».
 - **Etiquetas**, fijar, archivar, papelera (se vacía sola tras 7 días) y deshacer en cada acción.
 - **Búsqueda** instantánea sin tener en cuenta acentos ni mayúsculas.
+- **Versiones anteriores** de cada nota, solo en el dispositivo: se guarda una al volver a editar tras 10 minutos de pausa y antes de juntar cambios de otro dispositivo (hasta 50 por nota, 90 días). Se restauran desde Más opciones y la restauración se puede deshacer.
+- **Sin conexión**: un aviso discreto dice que estás sin red (o que no se llega al servidor) y cuántos cambios quedan por subir.
 - **Copia de seguridad**: exportar e importar en JSON desde Ajustes.
-- **Atajos**: `c` o `n` crea una nota, `/` busca y `Esc` cierra.
+- **Atajos**: `c` o `n` crea una nota, `/` busca, `Ctrl+K` (`⌘K` en Mac) abre la paleta de comandos y `Esc` cierra.
 - **Agenda**: un cuaderno de anillas con vista de mes o de día (una o dos hojas según la pantalla). Cada día es una nota con su fecha; las actividades tienen estado (por hacer, en curso, hecho), hora, rutinas repetibles y se pueden aplazar o arrastrar a otro día. Una nota se puede enviar a la agenda y al revés.
 - **Lista de la compra**: una lista pendiente y otra de productos permanentes. Lo que se marca sale de Pendiente y queda en Productos; un producto se vuelve a añadir con un toque. Acepta cantidades («leche x2», «3 tomates»).
 - **Sincronización cifrada** entre dispositivos: el servidor solo guarda registros cifrados.
 
 ## Novedades
 
-Versión actual: **1.23.1**. El historial completo está en las [releases](https://github.com/DavidJLlanes/cookyecatnotes/releases).
+Versión actual: **1.24.0**. El historial completo está en las [releases](https://github.com/DavidJLlanes/cookyecatnotes/releases).
 
+- **1.24**: historial de versiones de cada nota (Más opciones → Versiones anteriores, con restaurar y deshacer), paleta de comandos con `Ctrl+K`, aviso «Sin conexión» con los cambios pendientes de subir, arreglos de accesibilidad (campo de texto con nombre, tarjetas sin botones anidados, foco atrapado en los diálogos), prueba de humo con navegador y axe en el CI, y vigilante del VPS que avisa si el servidor, la copia diaria, el disco o la web fallan.
 - **1.23.1**: más fluida y sin saltos: el cuaderno no se mueve ni cambia de tamaño al pasar de Agenda a Compra, el buscador del móvil mantiene su ancho en todas las secciones, la tapa del cuaderno no vuelve a abrirse si cambias de sección a mitad, la app no se desplaza de lado al aparecer o desaparecer la barra de desplazamiento y cada sección empieza arriba sin deslizarse.
 - **1.23**: recordatorios cada N días, semanas, meses o años. Acabado premium: barra superior según la sección, Agenda y Compra en la barra del móvil, la primera línea hace de título en el editor, formato solo al escribir, arranque más ligero, cuaderno a la luz de una lámpara en modo oscuro, iconos en tonos de pastelería y la agenda pasa a la compra sin cerrar el cuaderno.
 - **1.20**: el cuaderno como hogar de la app: separadores de sección, pasar página, apertura de la tapa, luz de escritorio y grabados en las hojas vacías.
@@ -115,7 +118,10 @@ npm test           # pruebas unitarias (Vitest)
 npm run build      # comprobación de tipos + build de producción en dist/
 npm run icons      # regenera los iconos PNG desde src/ui/brand/cookie-cat.svg
 npm run perf       # presupuesto de rendimiento con miles de notas (ver «Rendimiento»)
+npm run e2e        # prueba de humo en Chrome con axe (necesita `npx vite preview --port 4173` en marcha)
 ```
+
+El CI pasa `npm run e2e` en cada push y PR con el Chrome del runner: carga, guardado tras recargar, historial de versiones, paleta, aviso sin conexión y un análisis de accesibilidad (axe) del muro, la agenda, la compra, los ajustes y el editor en escritorio y móvil. Un problema grave o crítico de axe hace fallar el CI.
 
 ## Agenda
 
@@ -186,6 +192,23 @@ curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/sc
 - Desactivar: `sudo systemctl disable --now cookyecat-update.path`
 
 Las 5 copias más recientes de la web anterior quedan en `/var/backups/cookyecatnotes/`.
+
+### Vigilante del VPS
+
+Cada actualización instala `/usr/local/sbin/cookyecat-health` y un temporizador de systemd que lo ejecuta cada 15 minutos (tarda menos de un segundo y no deja nada en marcha). Comprueba que el servidor de sincronización responde, que la copia diaria se sigue haciendo, que queda disco y que la web está instalada. Avisa solo al fallar, cada 6 h mientras siga fallando y cuando se arregla.
+
+Para recibir los avisos en el móvil, instala la app [ntfy](https://ntfy.sh), suscríbete a un tema con un nombre largo y difícil de adivinar y añádelo a `/etc/cookyecatnotes.conf`:
+
+```bash
+HEALTH_NOTIFY=https://ntfy.sh/un-tema-largo-y-dificil-de-adivinar
+HEALTH_URL=https://tu-dominio/notas/     # opcional: comprueba también la web desde fuera y el certificado
+```
+
+Los avisos no llevan notas, ids ni rutas, solo qué falla. Sin `HEALTH_NOTIFY` el resultado queda en `journalctl -u cookyecat-health`.
+
+- Comprobar ahora: `sudo cookyecat-health`
+- Aviso de prueba: `sudo cookyecat-health --test`
+- Desactivar: `sudo systemctl disable --now cookyecat-health.timer`
 
 ### A mano
 

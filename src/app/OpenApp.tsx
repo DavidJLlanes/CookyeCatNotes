@@ -6,6 +6,8 @@ import { Sidebar } from '@/features/shell/Sidebar';
 import { Stage } from '@/features/shell/Stage';
 import { TabBar } from '@/features/shell/TabBar';
 import { TopBar } from '@/features/shell/TopBar';
+import { OfflineBanner } from '@/features/sync/OfflineBanner';
+import { CommandPalette } from '@/features/palette/CommandPalette';
 import { SectionView } from './SectionView';
 import styles from './App.module.css';
 
@@ -31,6 +33,8 @@ export default function OpenApp() {
       <SettingsDialog />
       <LabelsEditor />
       <Onboarding />
+      <OfflineBanner />
+      <CommandPalette />
     </>
   );
 }

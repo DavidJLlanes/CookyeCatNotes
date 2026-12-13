@@ -454,7 +454,11 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
       data-merge-target={mergeTarget || undefined}
       data-draggable={draggable || undefined}
       data-reduced={reduced || undefined}
-      role={isHeader ? undefined : 'button'}
+      // An article, not a button: the card holds its own controls (checkboxes,
+      // pin, menu) and buttons can't contain buttons. Enter or Space opens it.
+      role={isHeader ? undefined : 'article'}
+      data-tappable={isHeader ? undefined : ''}
+      aria-keyshortcuts={isHeader ? undefined : 'Enter'}
       tabIndex={isHeader ? undefined : 0}
       style={{ x, y, width: placement.width, height: fixedHeight, scale: lift, rotate: tilt }}
       initial={settled && !reduced && !leaving ? { opacity: 0 } : false}

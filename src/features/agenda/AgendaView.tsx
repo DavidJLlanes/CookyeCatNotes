@@ -248,9 +248,11 @@ export function AgendaView() {
                 <button
                   type="button"
                   className={styles.peek}
-                  aria-label={`${t.agenda.openDay}: ${longDate(selected)}`}
+                  title={`${t.agenda.openDay}: ${longDate(selected)}`}
                   onClick={(e) => openDay(selected, e.currentTarget)}
                 >
+                  {/* The name starts with what it does and keeps the visible words (WCAG 2.5.3). */}
+                  <span className="visually-hidden">{t.agenda.openDay}: </span>
                   <span className={styles.peekHead}>
                     <span className={styles.peekDay}>
                       {weekdayName(selected)} <em>{dayNumber(selected)}</em>

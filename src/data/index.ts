@@ -7,4 +7,4 @@ export const repository: NotesRepository = dexie;
 /** Change feed for the sync engine (same storage). */
 export const syncAdapter: SyncAdapter = dexie;
 
-export type { NotesRepository, Snapshot, BackupFile, SyncAdapter, SyncChange } from './repository';
+export type { NotesRepository, Snapshot, BackupFile, SyncAdapter, SyncChange, NoteVersion } from './repository';

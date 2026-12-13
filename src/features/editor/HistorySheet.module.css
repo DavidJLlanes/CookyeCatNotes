@@ -1,0 +1,77 @@
+.intro {
+  margin: 0 0 12px;
+  color: var(--text-2);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.empty {
+  margin: 20px 0;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--text) 4%, transparent);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+.row:hover {
+  background: color-mix(in oklab, var(--text) 5%, transparent);
+}
+
+.when {
+  font-weight: 700;
+}
+.size {
+  color: var(--text-2);
+  font-size: 0.85rem;
+  text-align: right;
+}
+.headline {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview {
+  padding: 0 12px 12px;
+}
+
+.text {
+  max-height: 40vh;
+  margin: 0 0 12px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.restore {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 700;
+}

@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# Vigilante de CookyeCat Notes. Lo ejecuta systemd cada 15 minutos
+# (cookyecat-health.timer, que instala scripts/vps/update.sh) y termina en
+# menos de un segundo: no deja ningún proceso en marcha.
+#
+# Comprueba:
+#   1. que el servidor de sincronización está en marcha y responde;
+#   2. que la copia diaria se sigue haciendo (no hay datos más nuevos que
+#      la última copia en más de 26 h);
+#   3. que queda espacio en disco;
+#   4. que la web está instalada y, si se indica HEALTH_URL, que se sirve
+#      por HTTPS y su certificado no caduca en menos de 14 días.
+#
+# Avisa solo cuando algo cambia (falla, sigue fallando cada 6 h, o se
+# arregla). En /etc/cookyecatnotes.conf:
+#   HEALTH_NOTIFY=https://ntfy.sh/un-tema-largo-y-dificil-de-adivinar
+#   HEALTH_URL=https://tu-dominio/notas/          (opcional)
+# Con la app ntfy en el móvil suscrita a ese tema, los avisos llegan como
+# notificación. Los mensajes no llevan notas, ids ni rutas: solo qué falla.
+#
+#   sudo cookyecat-health            # comprobar ahora y ver el resultado
+#   sudo cookyecat-health --test     # mandar un aviso de prueba
+set -uo pipefail
+
+CONF=/etc/cookyecatnotes.conf
+STATE_DIR=/var/lib/cookyecatnotes
+STATE="$STATE_DIR/health"
+SERVICE=cookyecat-push
+REPEAT_S=$((6 * 3600))
+STALE_S=$((26 * 3600))
+MIN_FREE_PCT=5
+MIN_FREE_MB=500
+
+# Solo las variables que nos interesan (el archivo es del VPS, de root).
+conf() { [ -f "$CONF" ] && (. "$CONF" >/dev/null 2>&1; eval "printf '%s' \"\${$1:-}\""); }
+HEALTH_NOTIFY="${HEALTH_NOTIFY:-$(conf HEALTH_NOTIFY)}"
+HEALTH_URL="${HEALTH_URL:-$(conf HEALTH_URL)}"
+WEB_DIR="${WEB_DIR:-$(conf WEB_DIR)}"
+
+notify() {
+  local title="$1" body="$2" prio="${3:-default}"
+  echo "[$title] $body"
+  [ -n "$HEALTH_NOTIFY" ] || return 0
+  curl -fsS --max-time 15 -o /dev/null \
+    -H "Title: $title" -H "Priority: $prio" -H "Tags: cookie,cat" \
+    --data-binary "$body" "$HEALTH_NOTIFY" || echo "! No se pudo enviar el aviso a HEALTH_NOTIFY"
+}
+
+if [ "${1:-}" = "--test" ]; then
+  [ -n "$HEALTH_NOTIFY" ] || { echo "✗ Falta HEALTH_NOTIFY en $CONF" >&2; exit 1; }
+  notify "CookyeCat Notes" "Aviso de prueba: el vigilante del VPS puede avisarte." && exit 0
+fi
+
+env_of() { systemctl show -p Environment "$SERVICE" 2>/dev/null | sed 's/^Environment=//' | tr ' ' '\n' | sed -n "s/^$1=//p" | head -1; }
+
+problems=()
+
+# --- 1. Servidor de sincronización ---------------------------------------
+if ! systemctl cat "$SERVICE" >/dev/null 2>&1; then
+  problems+=("El servicio de sincronización no está instalado")
+elif ! systemctl is-active --quiet "$SERVICE"; then
+  problems+=("El servicio de sincronización está parado")
+else
+  PORT="$(env_of PORT)"; BASE="$(env_of BASE_PATH)"
+  ok=false
+  for _ in 1 2 3; do
+    curl -fsS --noproxy "*" --max-time 5 "http://127.0.0.1:${PORT:-8787}${BASE:-/notas-api}/health" >/dev/null 2>&1 && { ok=true; break; }
+    sleep 2
+  done
+  $ok || problems+=("El servidor de sincronización no responde")
+fi
+
+# --- 2. Copia diaria ------------------------------------------------------
+DATA_DIR="$(env_of DATA_DIR)"; DATA_DIR="${DATA_DIR:-/var/lib/cookyecat-push}"
+BACKUP_DIR="$(env_of BACKUP_DIR)"
+newest() { find "$@" -maxdepth 1 -mindepth 1 -printf '%T@\n' 2>/dev/null | sort -n | tail -1 | cut -d. -f1; }
+data_at="$(newest "$DATA_DIR/sync" "$DATA_DIR/auth.json")"
+backup_at=""
+for dir in ${BACKUP_DIR:+"$BACKUP_DIR"} "$DATA_DIR/backups"; do
+  [ -d "$dir" ] || continue
+  at="$(find "$dir" -maxdepth 1 -mindepth 1 -type d -regex '.*/[0-9-]*' -printf '%T@\n' 2>/dev/null | sort -n | tail -1 | cut -d. -f1)"
+  [ -n "$at" ] && { [ -z "$backup_at" ] || [ "$at" -gt "$backup_at" ]; } && backup_at="$at"
+done
+if [ -n "$data_at" ]; then
+  if [ -z "$backup_at" ]; then
+    problems+=("No hay ninguna copia diaria de las notas")
+  elif [ $((data_at - backup_at)) -gt "$STALE_S" ]; then
+    problems+=("La copia diaria no se hace desde hace $(( (data_at - backup_at) / 3600 )) h")
+  fi
+fi
+
+# --- 3. Disco -------------------------------------------------------------
+for path in "$DATA_DIR" ${WEB_DIR:+"$WEB_DIR"}; do
+  [ -d "$path" ] || continue
+  read -r avail_kb pct <<<"$(df -Pk "$path" | awk 'NR==2 { gsub("%","",$5); print $4, 100-$5 }')"
+  if [ -n "${avail_kb:-}" ] && { [ "$pct" -lt "$MIN_FREE_PCT" ] || [ $((avail_kb / 1024)) -lt "$MIN_FREE_MB" ]; }; then
+    problems+=("Queda poco disco: $((avail_kb / 1024)) MB libres ($pct %)")
+    break
+  fi
+done
+
+# --- 4. Web ---------------------------------------------------------------
+if [ -n "$WEB_DIR" ] && [ ! -f "$WEB_DIR/index.html" ]; then
+  problems+=("La web no está instalada (falta index.html)")
+fi
+if [ -n "$HEALTH_URL" ]; then
+  code="$(curl -sS -o /dev/null --max-time 15 -w '%{http_code}' "$HEALTH_URL" 2>/dev/null || true)"
+  [ "$code" = "200" ] || problems+=("La web no carga desde fuera (HTTP ${code:-sin respuesta})")
+  host="$(printf '%s' "$HEALTH_URL" | sed -E 's#^https://([^/:]+).*#\1#')"
+  if [ "${HEALTH_URL#https://}" != "$HEALTH_URL" ] && command -v openssl >/dev/null; then
+    end="$(echo | timeout 10 openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"
+    if [ -n "$end" ]; then
+      days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+      [ "$days" -lt 14 ] && problems+=("El certificado HTTPS caduca en $days días")
+    fi
+  fi
+fi
+
+# --- Resultado y avisos ---------------------------------------------------
+now="$(date +%s)"
+mkdir -p "$STATE_DIR"
+last_status=ok; last_at=0; last_sig=""
+[ -f "$STATE" ] && read -r last_status last_at last_sig < "$STATE"
+
+if [ ${#problems[@]} -eq 0 ]; then
+  echo "✓ Todo en orden"
+  [ "$last_status" = "fail" ] && notify "CookyeCat Notes: arreglado" "Todo vuelve a funcionar." low
+  echo "ok $now -" > "$STATE"
+  exit 0
+fi
+
+body="$(printf '• %s\n' "${problems[@]}")"
+sig="$(printf '%s' "$body" | sha256sum | cut -c1-16)"
+echo "$body"
+if [ "$last_status" != "fail" ] || [ "$sig" != "$last_sig" ] || [ $((now - last_at)) -ge "$REPEAT_S" ]; then
+  notify "CookyeCat Notes: algo falla" "$body
+Detalles: sudo cookyecat-health y journalctl -u $SERVICE -n 50" high
+  echo "fail $now $sig" > "$STATE"
+fi
+exit 1
