@@ -91,3 +91,37 @@
 .tile[data-tone='slate'] { --c1: #ead8c6; --c2: #b39377; --c3: #7c5c43; --glow: rgba(120, 85, 55, 0.35); }
 .tile[data-tone='green'] { --c1: #e6e9b8; --c2: #b7bd6f; --c3: #828b3f; --glow: rgba(130, 140, 60, 0.35); }
 .tile[data-tone='pink'] { --c1: #f7d0d0; --c2: #dc9195; --c3: #ab5f66; --glow: rgba(175, 95, 100, 0.35); }
+
+/* Painted icons: the image already carries its frame, so only depth is added. */
+.art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+  filter: drop-shadow(0 3px 4px rgba(60, 35, 15, 0.28));
+  transition: filter 0.3s var(--ease-out), scale 0.3s var(--ease-out);
+}
+
+.art picture,
+.art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Active: a warm brass halo instead of the tile's coloured ring. */
+.art[data-active] {
+  scale: 1.06;
+  filter: drop-shadow(0 4px 8px rgba(60, 35, 15, 0.3)) drop-shadow(0 0 5px rgba(214, 160, 70, 0.55));
+}
+
+:global([data-theme='dark']) .art {
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
+}
+
+:global([data-theme='dark']) .art[data-active] {
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 6px rgba(230, 180, 90, 0.5));
+}
