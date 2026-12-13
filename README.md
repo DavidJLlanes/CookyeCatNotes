@@ -118,7 +118,7 @@ npm install
 npm run dev        # http://localhost:5173/notas/
 npm test           # pruebas unitarias (Vitest)
 npm run build      # comprobación de tipos + build de producción en dist/
-npm run icons      # regenera mascota, logo (AVIF/WebP), favicon e iconos PNG desde scripts/art/cat.webp
+npm run icons      # regenera mascota, logo (AVIF/WebP), favicon, iconos PWA y pantallas de arranque de iOS desde scripts/art/cat.webp
 npm run perf       # presupuesto de rendimiento con miles de notas (ver «Rendimiento»)
 npm run e2e        # prueba de humo en Chrome con axe (necesita `npx vite preview --port 4173` en marcha)
 ```

@@ -62,7 +62,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,avif,webp,ico,woff2,webmanifest}'],
         // Only Spanish-relevant font subsets are cached offline.
         // Store screenshots are only for the install sheet: never downloaded for offline use.
-        globIgnores: ['**/*-vietnamese-*.woff2', '**/*-cyrillic*.woff2', '**/*-greek*.woff2', 'screenshots/**'],
+        globIgnores: ['**/*-vietnamese-*.woff2', '**/*-cyrillic*.woff2', '**/*-greek*.woff2', 'screenshots/**', 'splash/**', 'icons/icon-1024.png'],
       },
       manifest: {
         id: base,
@@ -79,12 +79,29 @@ export default defineConfig({
         background_color: '#F6F2EC',
         theme_color: '#F6F2EC',
         categories: ['productivity'],
+        // any: every launcher size; maskable: Android adaptive icons (cat inside the safe circle);
+        // monochrome: Android 13+ themed icons.
         icons: [
-          { src: 'icons/icon-96.png', sizes: '96x96', type: 'image/png' },
-          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/icon-48.png', sizes: '48x48', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-72.png', sizes: '72x72', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-96.png', sizes: '96x96', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-128.png', sizes: '128x128', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-144.png', sizes: '144x144', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-152.png', sizes: '152x152', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-256.png', sizes: '256x256', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-384.png', sizes: '384x384', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-1024.png', sizes: '1024x1024', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-maskable-48.png', sizes: '48x48', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/icon-maskable-72.png', sizes: '72x72', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/icon-maskable-96.png', sizes: '96x96', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/icon-maskable-128.png', sizes: '128x128', type: 'image/png', purpose: 'maskable' },
           { src: 'icons/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/icon-maskable-384.png', sizes: '384x384', type: 'image/png', purpose: 'maskable' },
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/icon-monochrome-192.png', sizes: '192x192', type: 'image/png', purpose: 'monochrome' },
+          { src: 'icons/icon-monochrome-512.png', sizes: '512x512', type: 'image/png', purpose: 'monochrome' },
         ],
         shortcuts: [
           {
