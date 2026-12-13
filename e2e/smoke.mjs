@@ -74,12 +74,13 @@ async function scan(page, where) {
       help: v.help,
       nodes: v.nodes.slice(0, 3).map((n) => n.target.join(' ')),
       count: v.nodes.length,
+      why: v.nodes[0]?.failureSummary?.split('\n').slice(1, 2).join(' ').trim(),
     }));
   });
   const bad = result.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   for (const v of result)
     console.log(
-      `    ${bad.includes(v) ? '!' : '·'} axe ${v.impact} ${v.id} (${v.count}): ${v.help} → ${v.nodes.join(' | ')}`,
+      `    ${bad.includes(v) ? '!' : '·'} axe ${v.impact} ${v.id} (${v.count}): ${v.help} → ${v.nodes.join(' | ')}${bad.includes(v) && v.why ? ` (${v.why})` : ''}`,
     );
   check(bad.length === 0, `accesibilidad (axe) en ${where}: ${bad.length} problemas graves`);
 }
@@ -160,6 +161,8 @@ async function desktop(browser) {
     await page.keyboard.press('ControlOrMeta+K');
     const box = page.getByRole('combobox', { name: /comando/i });
     await box.waitFor({ timeout: 4000 });
+    // Let the backdrop finish fading in: mid-fade, axe measures the text behind it at half contrast.
+    await page.waitForTimeout(400);
     await scan(page, 'la paleta de comandos');
     await box.fill('agenda');
     await page.keyboard.press('Enter');
