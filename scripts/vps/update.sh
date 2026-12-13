@@ -3,6 +3,8 @@
 # Lo ejecuta /usr/local/sbin/cookyecat-update (como root) con la etiqueta ya
 # descargada en /opt/cookyecatnotes. No lo lances a mano.
 set -euo pipefail
+# Si algo se para, que se sepa dónde (antes un fallo podía salir sin decir nada).
+trap 'echo "✗ update.sh se paró en la línea $LINENO: $BASH_COMMAND" >&2' ERR
 
 TAG="$1"
 REPO="DavidJLlanes/CookyeCatNotes"
@@ -126,10 +128,15 @@ fi
 # si la copia diaria deja de hacerse, si falta disco o si la web no carga.
 # Los avisos van a HEALTH_NOTIFY de $CONF (p. ej. un tema de ntfy); sin él solo
 # deja constancia en el diario (journalctl -u cookyecat-health).
-if [ -f "$APP_DIR/scripts/vps/cookyecat-health" ] && command -v systemctl >/dev/null; then
-  install -o root -g root -m 755 "$APP_DIR/scripts/vps/cookyecat-health" /usr/local/sbin/cookyecat-health
-  UNITS_BEFORE="$(cat /etc/systemd/system/cookyecat-health.service /etc/systemd/system/cookyecat-health.timer 2>/dev/null | sha256sum)"
-  cat > /etc/systemd/system/cookyecat-health.service <<'UNIT'
+install_health() {
+  [ -f "$APP_DIR/scripts/vps/cookyecat-health" ] && command -v systemctl >/dev/null || return 0
+  local units=(/etc/systemd/system/cookyecat-health.service /etc/systemd/system/cookyecat-health.timer)
+  # La primera vez las unidades no existen: `cat` falla y, con pipefail, eso
+  # no puede tumbar el despliegue (1.24.0 se paraba aquí sin decir nada).
+  local before after
+  before="$( { cat "${units[@]}" 2>/dev/null || true; } | sha256sum)"
+  install -o root -g root -m 755 "$APP_DIR/scripts/vps/cookyecat-health" /usr/local/sbin/cookyecat-health || return 1
+  cat > "${units[0]}" <<'UNIT'
 [Unit]
 Description=CookyeCat Notes - comprobar que todo funciona (y avisar si no)
 After=network-online.target
@@ -139,7 +146,7 @@ Type=oneshot
 ExecStart=/usr/local/sbin/cookyecat-health
 Nice=10
 UNIT
-  cat > /etc/systemd/system/cookyecat-health.timer <<'UNIT'
+  cat > "${units[1]}" <<'UNIT'
 [Unit]
 Description=CookyeCat Notes - vigilante cada 15 minutos
 
@@ -151,14 +158,16 @@ RandomizedDelaySec=60
 [Install]
 WantedBy=timers.target
 UNIT
-  if [ "$UNITS_BEFORE" != "$(cat /etc/systemd/system/cookyecat-health.service /etc/systemd/system/cookyecat-health.timer | sha256sum)" ]; then
-    systemctl daemon-reload
-  fi
-  systemctl enable --now cookyecat-health.timer >/dev/null 2>&1 && echo "✓ Vigilante activo (cada 15 min)" || echo "! No pude activar el vigilante"
+  after="$(cat "${units[@]}" | sha256sum)"
+  [ "$before" = "$after" ] || systemctl daemon-reload
+  systemctl enable --now cookyecat-health.timer >/dev/null 2>&1 || return 1
+  echo "✓ Vigilante activo (cada 15 min)"
   if [ -f "$CONF" ] && ! grep -q '^HEALTH_NOTIFY=' "$CONF"; then
     echo "  Para recibir avisos en el móvil añade HEALTH_NOTIFY=https://ntfy.sh/<tema> a $CONF"
   fi
-fi
+}
+# Un fallo del vigilante nunca debe impedir instalar la web.
+install_health || echo "! No pude activar el vigilante; sigo con la web."
 
 # --- 2. Web ---------------------------------------------------------------
 TMP="$(mktemp -d)"
