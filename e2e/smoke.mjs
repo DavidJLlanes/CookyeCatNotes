@@ -160,6 +160,8 @@ async function desktop(browser) {
     await page.keyboard.press('ControlOrMeta+K');
     const box = page.getByRole('combobox', { name: /comando/i });
     await box.waitFor({ timeout: 4000 });
+    // Let the backdrop finish fading in: mid-fade, axe measures the text behind it at half contrast.
+    await page.waitForTimeout(400);
     await scan(page, 'la paleta de comandos');
     await box.fill('agenda');
     await page.keyboard.press('Enter');
