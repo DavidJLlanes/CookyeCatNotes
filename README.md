@@ -44,8 +44,9 @@ En móvil, el día de la agenda (modo oscuro) y los productos de la compra:
 
 ## Novedades
 
-Versión actual: **1.24.1**. El historial completo está en las [releases](https://github.com/DavidJLlanes/cookyecatnotes/releases).
+Versión actual: **1.25.0**. El historial completo está en las [releases](https://github.com/DavidJLlanes/cookyecatnotes/releases).
 
+- **1.25**: iconos nuevos del menú (notas, recordatorios, agenda, compra, editar etiquetas, archivo, papelera y ajustes) pintados en latón y cuero, con fondo transparente y bordes redondeados, en AVIF (con WebP de reserva) a 1x, 2x y 3x: unos 1–2 KB cada uno.
 - **1.24.1**: el despliegue de 1.24.0 se paraba sin decir nada al instalar el vigilante por primera vez; arreglado, y ahora un fallo de la actualización dice en qué línea se paró.
 - **1.24**: historial de versiones de cada nota (Más opciones → Versiones anteriores, con restaurar y deshacer), paleta de comandos con `Ctrl+K`, aviso «Sin conexión» con los cambios pendientes de subir, arreglos de accesibilidad (campo de texto con nombre, tarjetas sin botones anidados, foco atrapado en los diálogos), prueba de humo con navegador y axe en el CI, y vigilante del VPS que avisa si el servidor, la copia diaria, el disco o la web fallan.
 - **1.23.1**: más fluida y sin saltos: el cuaderno no se mueve ni cambia de tamaño al pasar de Agenda a Compra, el buscador del móvil mantiene su ancho en todas las secciones, la tapa del cuaderno no vuelve a abrirse si cambias de sección a mitad, la app no se desplaza de lado al aparecer o desaparecer la barra de desplazamiento y cada sección empieza arriba sin deslizarse.

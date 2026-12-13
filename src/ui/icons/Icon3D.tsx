@@ -1,6 +1,7 @@
 import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
 import { useId, type PointerEvent } from 'react';
 import { spring } from '@/ui/motion';
+import { artFor, type ArtSources } from './artIcons';
 import { glyphs, type GlyphName } from './glyphs';
 import styles from './Icon3D.module.css';
 
@@ -20,7 +21,53 @@ interface Icon3DProps {
  * highlight, an inner rim, a coloured contact shadow and a glyph that floats
  * above the surface (translateZ) so it parallaxes when the tile tilts.
  */
-export function Icon3D({ name, tone, size = 40, interactive = true, active = false }: Icon3DProps) {
+export function Icon3D(props: Icon3DProps) {
+  const art = artFor(props.name);
+  return art ? <ArtIcon art={art} {...props} /> : <GlossyIcon {...props} />;
+}
+
+/** Pointer tilt shared by both kinds of icon. */
+function useTilt(interactive: boolean) {
+  const px = useMotionValue(0);
+  const py = useMotionValue(0);
+  const rx = useSpring(useTransform(py, [-0.5, 0.5], [14, -14]), spring.snappy);
+  const ry = useSpring(useTransform(px, [-0.5, 0.5], [-14, 14]), spring.snappy);
+  const onMove = (e: PointerEvent<HTMLSpanElement>): void => {
+    if (!interactive || e.pointerType !== 'mouse') return;
+    const r = e.currentTarget.getBoundingClientRect();
+    px.set((e.clientX - r.left) / r.width - 0.5);
+    py.set((e.clientY - r.top) / r.height - 0.5);
+  };
+  const onLeave = (): void => {
+    px.set(0);
+    py.set(0);
+  };
+  return { rx, ry, onMove, onLeave };
+}
+
+/** A painted brass-and-leather icon (transparent outside its rounded frame). */
+function ArtIcon({ art, size = 40, interactive = true, active = false }: Icon3DProps & { art: ArtSources }) {
+  const { rx, ry, onMove, onLeave } = useTilt(interactive);
+  return (
+    <span
+      className={styles.stage}
+      style={{ width: size, height: size }}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+      aria-hidden="true"
+    >
+      <motion.span className={styles.art} data-active={active || undefined} style={{ rotateX: rx, rotateY: ry }}>
+        <picture>
+          <source type="image/avif" srcSet={art.avif} sizes={`${size}px`} />
+          <source type="image/webp" srcSet={art.webp} sizes={`${size}px`} />
+          <img src={art.src} alt="" width={size} height={size} decoding="async" draggable={false} />
+        </picture>
+      </motion.span>
+    </span>
+  );
+}
+
+function GlossyIcon({ name, tone, size = 40, interactive = true, active = false }: Icon3DProps) {
   const px = useMotionValue(0);
   const py = useMotionValue(0);
   const rx = useSpring(useTransform(py, [-0.5, 0.5], [14, -14]), spring.snappy);
@@ -56,10 +103,7 @@ export function Icon3D({ name, tone, size = 40, interactive = true, active = fal
         style={{ rotateX: rx, rotateY: ry, borderRadius: size * 0.3 }}
       >
         <span className={styles.body} />
-        <motion.span
-          className={styles.shine}
-          style={{ ['--sx' as string]: shineX, ['--sy' as string]: shineY }}
-        />
+        <motion.span className={styles.shine} style={{ ['--sx' as string]: shineX, ['--sy' as string]: shineY }} />
         <span className={styles.gloss} />
         <motion.span className={styles.glyph} style={{ x: glyphX, y: glyphY }}>
           <ModeledGlyph name={name} size={Math.round(size * 0.56)} />
@@ -78,7 +122,15 @@ function ModeledGlyph({ name, size }: { name: GlyphName; size: number }) {
   const gid = `g${useId().replace(/:/g, '')}`;
   const glyph = glyphs[name];
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0.4" y2="1">
           <stop offset="0" stopColor="#ffffff" />
@@ -86,7 +138,12 @@ function ModeledGlyph({ name, size }: { name: GlyphName; size: number }) {
         </linearGradient>
       </defs>
       {/* Extrusion / contact shadow */}
-      <g strokeWidth={2.6} style={{ stroke: 'var(--side)', color: 'var(--side)' }} transform="translate(0.55 0.9)" opacity={0.85}>
+      <g
+        strokeWidth={2.6}
+        style={{ stroke: 'var(--side)', color: 'var(--side)' }}
+        transform="translate(0.55 0.9)"
+        opacity={0.85}
+      >
         {glyph}
       </g>
       {/* Face */}
