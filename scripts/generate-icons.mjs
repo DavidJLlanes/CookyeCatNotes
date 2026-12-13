@@ -48,7 +48,13 @@ const icon = (name, data) => save(out, name, data);
 // Cream paper of the app (--bg / theme-color): iOS and most launchers show no transparency.
 for (const size of [48, 72, 96, 128, 144, 152, 192, 256, 384, 512, 1024]) icon(`icon-${size}.png`, await png(size, 0.9));
 // All portrait pixels fit inside the central 80%-diameter safe circle.
-for (const size of [192, 512]) icon(`icon-maskable-${size}.png`, await png(size, 0.62));
+for (const size of [48, 72, 96, 128, 192, 384, 512]) icon(`icon-maskable-${size}.png`, await png(size, 0.62));
+// Android 13+ themed icons (purpose "monochrome"): the silhouette, tinted by the launcher.
+const silhouette = async (size, fraction) => {
+  const mask = await sharp(await png(size, fraction, false)).extractChannel('alpha').threshold(80).toBuffer();
+  return sharp({ create: { width: size, height: size, channels: 3, background: '#ffffff' } }).joinChannel(mask).png({ compressionLevel: 9 }).toBuffer();
+};
+for (const size of [192, 512]) icon(`icon-monochrome-${size}.png`, await silhouette(size, 0.62));
 // iOS rounds ~22% of the corners: keep the ear tips clear of them.
 for (const size of [120, 152, 167, 180]) icon(size === 180 ? 'apple-touch-icon.png' : `apple-touch-icon-${size}.png`, await png(size, 0.88));
 for (const size of [16, 32, 48, 64]) icon(`favicon-${size}.png`, await png(size, 1, false));
@@ -69,6 +75,18 @@ entries.forEach((data, i) => {
 });
 icon('favicon.ico', Buffer.concat([header, ...entries]));
 // Android notification badges require a white silhouette on transparency.
-const alpha = await sharp(await png(96, 0.94, false)).extractChannel('alpha').threshold(80).toBuffer();
-icon('badge-96.png', await sharp({ create: { width: 96, height: 96, channels: 3, background: '#ffffff' } }).joinChannel(alpha).png().toBuffer());
+icon('badge-96.png', await silhouette(96, 0.94));
+// iOS launch screens (apple-touch-startup-image): one per device, light and dark paper.
+// Listed in index.html by scripts/splash-devices.json; kept out of the offline precache.
+const splashDir = new URL('../public/splash/', import.meta.url);
+mkdirSync(splashDir, { recursive: true });
+const devices = JSON.parse(readFileSync(new URL('./splash-devices.json', import.meta.url), 'utf8'));
+for (const [w, h, dpr] of devices) {
+  const [pw, ph] = [w * dpr, h * dpr];
+  const width = Math.round(Math.min(w, 400) * 0.42 * dpr);
+  const cat = await sharp(source).resize({ width }).png().toBuffer();
+  for (const [theme, background] of [['light', '#F6F2EC'], ['dark', '#14110F']])
+    save(splashDir, `splash-${pw}x${ph}-${theme}.png`, await sharp({ create: { width: pw, height: ph, channels: 3, background } })
+      .composite([{ input: cat, gravity: 'centre' }]).png({ compressionLevel: 9, palette: true, quality: 90, effort: 10, dither: 0.6 }).toBuffer());
+}
 console.log('Generated mascot art, logo set, installation icons, maskable variants, favicons and notification badge.');
