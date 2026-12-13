@@ -1,55 +1,39 @@
-// Renders the PWA / favicon icon set from src/ui/brand/cookie-cat.svg.
-// Usage: npm run icons
+// Reproducible favicon / PWA / Apple set from the approved portrait.
+// npm run icons — transparent app art, opaque installation backgrounds.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { Resvg } from '@resvg/resvg-js';
-
-const root = new URL('..', import.meta.url);
-const out = new URL('public/icons/', root);
+import sharp from 'sharp';
+const out = new URL('../public/icons/', import.meta.url);
+const source = readFileSync(new URL('../src/ui/brand/art/cat.webp', import.meta.url));
 mkdirSync(out, { recursive: true });
-
-const cat = readFileSync(new URL('src/ui/brand/cookie-cat.svg', root), 'utf8');
-const inner = cat.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-
-const background = (rounded) => `
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFF4E4"/>
-      <stop offset="1" stop-color="#FFD9B0"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.38" r="0.6">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.9"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="512" height="512" rx="${rounded ? 112 : 0}" fill="url(#bg)"/>
-  <rect width="512" height="512" rx="${rounded ? 112 : 0}" fill="url(#glow)"/>`;
-
-const icon = ({ rounded, scale }) => {
-  const offset = (512 - 512 * scale) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${background(rounded)}
-    <g transform="translate(${offset} ${offset + 10 * scale}) scale(${scale})">${inner}</g></svg>`;
+const png = async (size, fraction = 0.96, opaque = true) => {
+  const width = Math.round(size * fraction);
+  const cat = await sharp(source).resize({ width, height: width, fit: 'inside' }).png().toBuffer();
+  return sharp({ create: { width: size, height: size, channels: 4, background: opaque ? '#F6F2EC' : '#00000000' } })
+    .composite([{ input: cat, gravity: 'centre' }]).png().toBuffer();
 };
-
-const render = (svg, size, file) => {
-  const png = new Resvg(svg, { fitTo: { mode: 'width', value: size } }).render().asPng();
-  writeFileSync(new URL(file, out), png);
-  console.log('✓', file);
-};
-
-render(icon({ rounded: true, scale: 0.86 }), 192, 'icon-192.png');
-render(icon({ rounded: true, scale: 0.86 }), 512, 'icon-512.png');
-render(icon({ rounded: false, scale: 0.64 }), 512, 'icon-maskable-512.png');
-render(icon({ rounded: false, scale: 0.8 }), 180, 'apple-touch-icon.png');
-render(icon({ rounded: true, scale: 0.9 }), 64, 'favicon-64.png');
-
-// Monochrome silhouette for the Android status-bar badge.
-const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <g fill="#fff" stroke="#fff" stroke-width="34" stroke-linejoin="round">
-    <path d="M100 222 L122 128 L204 168 Z"/><path d="M412 222 L390 128 L308 168 Z"/><ellipse cx="256" cy="290" rx="170" ry="148"/>
-  </g></svg>`;
-render(badge, 96, 'badge-96.png');
-
-// Same art, plus a soft halo that only shows on dark browser chrome.
-const halo = `$&\n  ${'<style>.halo{display:none}@media (prefers-color-scheme: dark){.halo{display:inline}}</style>'}\n  <circle class="halo" cx="256" cy="280" r="236" fill="#FFE2B0" fill-opacity="0.16"/>`;
-writeFileSync(new URL('favicon.svg', out), cat.replace(/<svg[^>]*>/, halo));
-console.log('✓ favicon.svg');
+const save = (name, data) => writeFileSync(new URL(name, out), data);
+for (const size of [48, 72, 96, 128, 144, 152, 192, 256, 384, 512, 1024]) save(`icon-${size}.png`, await png(size));
+// All portrait pixels fit inside the central 80%-diameter safe circle.
+for (const size of [192, 512]) save(`icon-maskable-${size}.png`, await png(size, 0.57));
+for (const size of [120, 152, 167, 180]) save(size === 180 ? 'apple-touch-icon.png' : `apple-touch-icon-${size}.png`, await png(size, 0.94));
+for (const size of [16, 32, 48, 64]) save(`favicon-${size}.png`, await png(size, 1, false));
+const embedded = (await png(128, 1, false)).toString('base64');
+save('favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><image width="128" height="128" href="data:image/png;base64,${embedded}"/></svg>`);
+// Modern ICO containers accept lossless PNG entries.
+const sizes = [16, 32, 48];
+const entries = await Promise.all(sizes.map(size => png(size, 1, false)));
+const header = Buffer.alloc(6 + 16 * sizes.length);
+header.writeUInt16LE(1, 2); header.writeUInt16LE(sizes.length, 4);
+let offset = header.length;
+entries.forEach((data, i) => {
+  const pos = 6 + i * 16;
+  header[pos] = sizes[i]; header[pos + 1] = sizes[i];
+  header.writeUInt16LE(1, pos + 4); header.writeUInt16LE(32, pos + 6);
+  header.writeUInt32LE(data.length, pos + 8); header.writeUInt32LE(offset, pos + 12);
+  offset += data.length;
+});
+save('favicon.ico', Buffer.concat([header, ...entries]));
+// Android notification badges require a white silhouette on transparency.
+const alpha = await sharp(await png(96, 0.94, false)).extractChannel('alpha').threshold(80).toBuffer();
+save('badge-96.png', await sharp({ create: { width: 96, height: 96, channels: 3, background: '#ffffff' } }).joinChannel(alpha).png().toBuffer());
+console.log('Generated installation icons, safe maskable variants, favicons and notification badge.');

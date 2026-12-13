@@ -59,7 +59,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false,
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,avif,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,avif,webp,ico,woff2,webmanifest}'],
         // Only Spanish-relevant font subsets are cached offline.
         // Store screenshots are only for the install sheet: never downloaded for offline use.
         globIgnores: ['**/*-vietnamese-*.woff2', '**/*-cyrillic*.woff2', '**/*-greek*.woff2', 'screenshots/**'],
@@ -80,8 +80,10 @@ export default defineConfig({
         theme_color: '#F6F2EC',
         categories: ['productivity'],
         icons: [
+          { src: 'icons/icon-96.png', sizes: '96x96', type: 'image/png' },
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
         shortcuts: [
