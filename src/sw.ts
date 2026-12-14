@@ -34,6 +34,40 @@ interface StoredNote {
   title?: string;
   text?: string;
   locked?: boolean;
+  agenda?: {
+    activities?: { id: string; text: string; time?: string; alert?: number; state?: string }[];
+    routine?: { text: string; time?: string; alert?: number };
+  };
+}
+
+/**
+ * An agenda alert (`ag:<day>:<activity id>`): the activity's words come from
+ * the day's page, or from its routine when it was never touched on that day.
+ */
+async function readAgendaAlert(id: string): Promise<{ title: string; body: string; url: string } | null> {
+  const m = /^ag:(\d{4}-\d{2}-\d{2}):(.+)$/.exec(id);
+  if (!m) return null;
+  const [, day, activityId] = m as unknown as [string, string, string];
+  const url = `${scope}?section=agenda&day=${day}&activity=${encodeURIComponent(activityId)}`;
+  const page = await readNote(`agenda-${day}`).catch(() => null);
+  let item: { text: string; time?: string; alert?: number } | undefined = page?.agenda?.activities?.find(
+    (a) => a.id === activityId,
+  );
+  if (!item && activityId.startsWith('routine:')) {
+    item = (await readNote(activityId.slice('routine:'.length)).catch(() => null))?.agenda?.routine;
+  }
+  if (!item) return { title: 'Agenda', body: 'Tienes una actividad', url };
+  const time = item.time ?? '';
+  const alert = item.alert ?? 0;
+  const lead = alert >= 60 ? `${alert / 60} h` : `${alert} min`;
+  const body = !time
+    ? 'Tienes una actividad'
+    : alert === 0
+      ? `Ahora · ${time}`
+      : alert >= 1440
+        ? `Mañana a las ${time}`
+        : `A las ${time} (en ${lead})`;
+  return { title: item.text || 'Agenda', body, url };
 }
 
 /**
@@ -81,6 +115,19 @@ self.addEventListener('push', (event) => {
   const url = data.test || id === 'reminder' ? scope : `${scope}?note=${encodeURIComponent(id)}`;
   event.waitUntil(
     (async () => {
+      if (id.startsWith('ag:')) {
+        const a = await readAgendaAlert(id).catch(() => null);
+        await self.registration.showNotification(a?.title ?? 'Agenda', {
+          body: a?.body ?? 'Tienes una actividad',
+          tag: `reminder-${id}`,
+          icon: `${scope}icons/icon-192.png`,
+          badge: `${scope}icons/badge-96.png`,
+          requireInteraction: true,
+          data: { url: a?.url ?? scope },
+          ...({ actions: [{ action: 'done', title: 'Hecho' }] } as object),
+        });
+        return;
+      }
       const note =
         !data.test && id !== 'reminder' && !(data.title && data.body) ? await readNote(id).catch(() => null) : null;
       const title = data.title || note?.title || 'Recordatorio';

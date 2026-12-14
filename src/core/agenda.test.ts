@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDays,
+  agendaAlerts,
+  alertAt,
+  dayNoteId,
+  type Activity,
   addMonths,
   dayItems,
   hasContent,
@@ -91,5 +95,42 @@ describe('day items', () => {
     expect(hasContent({ text: ' hola ', trashedAt: null })).toBe(true);
     expect(hasContent({ text: '', trashedAt: null, agenda: { activities: [{ id: '1', text: 'a', state: 'todo' }] } })).toBe(true);
     expect(hasContent({ text: 'x', trashedAt: 5 })).toBe(false);
+  });
+});
+
+describe('agendaAlerts', () => {
+  const at = (day: string, time: string): number => alertAt(day, time, 0);
+  const page = (day: string, activities: Activity[], skipped?: string[]) => ({
+    id: dayNoteId(day),
+    trashedAt: null,
+    agenda: { day, activities, ...(skipped && { skipped }) },
+  });
+
+  it('warns the chosen minutes before a timed activity, never for untimed or done ones', () => {
+    const notes = [
+      page('2026-12-14', [
+        { id: 'a', text: 'Dentista', time: '10:30', state: 'todo', alert: 15 },
+        { id: 'b', text: 'Sin hora', state: 'todo', alert: 0 },
+        { id: 'c', text: 'Hecha', time: '11:00', state: 'done', alert: 0 },
+        { id: 'd', text: 'Sin aviso', time: '12:00', state: 'todo' },
+      ]),
+    ];
+    const list = agendaAlerts(notes, at('2026-12-14', '00:00'), at('2026-12-15', '00:00'));
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id: 'ag:2026-12-14:a', text: 'Dentista', time: '10:30', alert: 15 });
+    expect(list[0]!.at).toBe(at('2026-12-14', '10:15'));
+  });
+
+  it('includes routines on the days they happen, unless skipped or already saved', () => {
+    const routine = { id: 'r1', trashedAt: null, agenda: { routine: { text: 'Pastilla', repeat: 'daily' as const, from: '2026-12-14', time: '09:00', alert: 0 } } };
+    const notes = [routine, page('2026-12-15', [], ['r1'])];
+    const list = agendaAlerts(notes, at('2026-12-14', '00:00'), at('2026-12-17', '00:00'));
+    expect(list.map((a) => a.id)).toEqual(['ag:2026-12-14:routine:r1', 'ag:2026-12-16:routine:r1']);
+  });
+
+  it('an alert a day ahead falls on the previous day', () => {
+    const notes = [page('2026-12-15', [{ id: 'a', text: 'Viaje', time: '08:00', state: 'todo', alert: 1440 }])];
+    const list = agendaAlerts(notes, at('2026-12-14', '00:00'), at('2026-12-15', '00:00'));
+    expect(list[0]?.at).toBe(at('2026-12-14', '08:00'));
   });
 });

@@ -1,4 +1,4 @@
-import type { RoutineRepeat } from '@/core/agenda';
+import { ALERT_OPTIONS, type RoutineRepeat } from '@/core/agenda';
 import { feedback } from '@/features/sound/feedback';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
@@ -42,6 +42,41 @@ export function RepeatPicker({ value, onChange }: { value: Repeat; onChange(valu
             </span>
             <span className={styles.mark} aria-hidden="true">
               {value === r.value && <Icon name="check" size={14} strokeWidth={3} />}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** When to be warned before an activity: none, at the time, or some minutes before. */
+export function AlertPicker({ value, onChange }: { value: number | undefined; onChange(value: number | undefined): void }) {
+  const options: (number | undefined)[] = [undefined, ...ALERT_OPTIONS];
+  return (
+    <div>
+      <div className={shared.head}>
+        <span className={shared.kicker}>{t.agenda.alert}</span>
+      </div>
+      <div className={styles.list} role="radiogroup" aria-label={t.agenda.alert}>
+        {options.map((o) => (
+          <button
+            key={o ?? 'none'}
+            type="button"
+            role="radio"
+            aria-checked={value === o}
+            className={styles.option}
+            data-active={value === o || undefined}
+            onClick={() => {
+              feedback('pick');
+              onChange(o);
+            }}
+          >
+            <span className={styles.text}>
+              <span className={styles.label}>{o === undefined ? t.agenda.alertNone : t.agenda.alertOptions[o]}</span>
+            </span>
+            <span className={styles.mark} aria-hidden="true">
+              {value === o && <Icon name="check" size={14} strokeWidth={3} />}
             </span>
           </button>
         ))}
