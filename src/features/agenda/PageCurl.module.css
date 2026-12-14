@@ -1,0 +1,212 @@
+/*
+ * The pages of the agenda, stacked in one grid cell: the one shown, and while
+ * a page turns, the one under it. Nothing here is measured while turning.
+ */
+.deck {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  /* Swipes across the page turn it; vertical scroll stays native. */
+  touch-action: pan-y;
+}
+
+.deck > .sheet {
+  grid-area: 1 / 1;
+}
+
+.sheet,
+.clip,
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.inner {
+  position: relative;
+  isolation: isolate;
+}
+
+.sheet[data-role='under'] {
+  z-index: 1;
+}
+
+.sheet[data-role='top'] {
+  z-index: 3;
+}
+
+/* The sheet in hand: cut along the fold, everything on its own layer. */
+.sheet[data-role='top'] > .clip {
+  overflow: clip;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.sheet[data-role='top'] .inner {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/*
+ * The paper of a sheet that turns, so what moves is a sheet and not floating
+ * ink: aged texture, the curve into the rings, its printed frame and corners.
+ */
+.paper {
+  --frame-in: 14px;
+  --frame-bind: 30px;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 3px 8px 8px 3px;
+  background:
+    linear-gradient(90deg, rgba(70, 40, 12, 0.24), rgba(70, 40, 12, 0.1) 10px, rgba(255, 250, 235, 0.32) 30px, rgba(255, 250, 235, 0) 60px, transparent),
+    radial-gradient(140% 110% at 50% 45%, transparent 58%, rgba(130, 85, 30, 0.2) 100%),
+    url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
+    var(--paper-solid);
+  box-shadow: inset 0 0 0 0.5px rgba(110, 75, 30, 0.35);
+}
+
+.paper::before {
+  content: '';
+  position: absolute;
+  inset: var(--frame-in) var(--frame-in) var(--frame-in) var(--frame-bind);
+  border: 0.9px solid rgba(120, 85, 40, 0.55);
+  outline: 0.6px solid rgba(120, 85, 40, 0.4);
+  outline-offset: -4px;
+}
+
+.paper::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--frame-in) + 5px) calc(var(--frame-in) + 5px) calc(var(--frame-in) + 5px) calc(var(--frame-bind) + 5px);
+  opacity: 0.85;
+  background: var(--flourishes);
+}
+
+/* The left page of a spread: the binding on its right. */
+.paper[data-side='left'] {
+  right: calc(50% + 24px);
+  border-radius: 8px 3px 3px 8px;
+  background:
+    linear-gradient(270deg, rgba(70, 40, 12, 0.24), rgba(70, 40, 12, 0.1) 10px, rgba(255, 250, 235, 0.32) 30px, rgba(255, 250, 235, 0) 60px, transparent),
+    radial-gradient(140% 110% at 50% 45%, transparent 58%, rgba(130, 85, 30, 0.2) 100%),
+    url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
+    var(--paper-solid);
+}
+
+.paper[data-side='left']::before {
+  inset: var(--frame-in) var(--frame-bind) var(--frame-in) var(--frame-in);
+}
+
+.paper[data-side='left']::after {
+  inset: calc(var(--frame-in) + 5px) calc(var(--frame-bind) + 5px) calc(var(--frame-in) + 5px) calc(var(--frame-in) + 5px);
+}
+
+.paper[data-side='right'] {
+  left: calc(50% + 24px);
+}
+
+/* The back of a single sheet: blank but for the frame printed through, a touch brighter. */
+.paper[data-back] {
+  background:
+    linear-gradient(90deg, rgba(70, 40, 12, 0.18), rgba(255, 250, 235, 0.2) 30px, transparent 60px),
+    linear-gradient(rgba(255, 252, 242, 0.16), rgba(255, 252, 242, 0.16)),
+    url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
+    var(--paper-solid);
+}
+
+.paper[data-back]::before,
+.paper[data-back]::after {
+  opacity: 0.35;
+}
+
+/* On a single page the turned part folds into the rings, never past them. */
+.flapBound {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.deck[data-spread] .flapBound {
+  overflow: visible;
+}
+
+/* The back of the sheet in hand, mirrored across the fold, casting a soft shadow on what it covers. */
+.flap {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  transform-origin: 0 0;
+  will-change: transform;
+  visibility: hidden;
+  border-radius: 3px 8px 8px 3px;
+  box-shadow:
+    0 0 2px rgba(60, 35, 10, 0.25),
+    0 0 26px rgba(25, 12, 2, 0.32);
+}
+
+.deck[data-spread] .flap {
+  left: calc(50% + 24px);
+}
+
+/* On a spread the back of the right page is the next left page, read the right way round once down. */
+.mirror {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(-1);
+}
+
+.backPage {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(200% + 48px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Light on the curve of the turned part: shade at the fold, a bright band, shade again at its edge. */
+.flapShade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100px;
+  transform-origin: 0 0;
+  will-change: transform;
+  background: linear-gradient(
+    to left,
+    rgba(60, 35, 10, 0.3) 0%,
+    rgba(60, 35, 10, 0.08) 7%,
+    rgba(255, 252, 240, 0.42) 20%,
+    rgba(255, 252, 240, 0.1) 42%,
+    rgba(60, 35, 10, 0.04) 72%,
+    rgba(60, 35, 10, 0.16) 100%
+  );
+}
+
+/* The shadow the curling sheet casts on the page underneath, darkest right at the fold. */
+.cast {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 100px;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+  background: linear-gradient(to left, rgba(25, 12, 2, 0.45), rgba(25, 12, 2, 0.16) 30%, rgba(25, 12, 2, 0.04) 70%, transparent);
+}
+
+@media (max-width: 720px) {
+  .paper {
+    --frame-in: 10px;
+    --frame-bind: 26px;
+  }
+}
+
+:global(:root[data-theme='dark']) .paper {
+  filter: brightness(0.8) saturate(1.05);
+}

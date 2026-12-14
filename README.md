@@ -46,6 +46,7 @@ En móvil, el día de la agenda (modo oscuro) y los productos de la compra:
 
 Versión actual: **1.25.0**. El historial completo está en las [releases](https://github.com/DavidJLlanes/cookyecatnotes/releases).
 
+- **1.26**: pasar las hojas de la agenda como papel de verdad: la hoja se dobla desde la esquina con su sombra y su reverso, sigue al dedo (o al ratón desde el borde, con la esquina que se levanta al acercarse) y se queda donde la dejes si no pasa de la mitad; con dos hojas, la derecha cae sobre la izquierda. La hoja del día tiene su propio scroll dentro del marco cuando hay muchas tareas.
 - **1.25**: iconos nuevos del menú (notas, recordatorios, agenda, compra, editar etiquetas, archivo, papelera y ajustes) pintados en latón y cuero, con fondo transparente y bordes redondeados, en AVIF (con WebP de reserva) a 1x, 2x y 3x: unos 1–2 KB cada uno.
 - **1.24.1**: el despliegue de 1.24.0 se paraba sin decir nada al instalar el vigilante por primera vez; arreglado, y ahora un fallo de la actualización dice en qué línea se paró.
 - **1.24**: historial de versiones de cada nota (Más opciones → Versiones anteriores, con restaurar y deshacer), paleta de comandos con `Ctrl+K`, aviso «Sin conexión» con los cambios pendientes de subir, arreglos de accesibilidad (campo de texto con nombre, tarjetas sin botones anidados, foco atrapado en los diálogos), prueba de humo con navegador y axe en el CI, y vigilante del VPS que avisa si el servidor, la copia diaria, el disco o la web fallan.
@@ -131,7 +132,7 @@ Aspecto: agenda de anillas con tapa de piel cosida y broche, hojas envejecidas c
 
 La agenda es una sección más del menú. Cada día es una **nota normal** con id estable `agenda-AAAA-MM-DD` (`Note.agenda` en `core/note.ts`), así que usa el mismo editor, etiquetas, color y sincronización, y aparece en Notas con la fecha. Solo se crea al escribir algo, y las actividades se fusionan una a una entre dispositivos (`noteMerge.ts`). Las rutinas son notas ocultas con `agenda.routine`; cada día muestra las que le tocan y se guardan en él al cambiarlas. La lógica de fechas, rutinas y estados es pura y vive en `core/agenda.ts`. Al pulsar un día se abre su hoja; en móvil, el + de la barra inferior añade a la agenda sin salir del mes.
 
-Rendimiento de la agenda: el índice de días se actualiza solo con las notas que cambian (`useAgenda.ts`), escribir en una hoja no vuelve a renderizar la vista, el papel, las anillas y las líneas están en capas propias que no se repintan al escribir, y el paso de páginas solo anima `transform` y `opacity` sin medir el layout. `npm run perf` incluye escenarios de agenda. No hizo falta migrar la base de datos: `agenda` es un campo opcional más de la nota.
+Rendimiento de la agenda: el índice de días se actualiza solo con las notas que cambian (`useAgenda.ts`), escribir en una hoja no vuelve a renderizar la vista, el papel, las anillas y las líneas están en capas propias que no se repintan al escribir, y el paso de páginas solo anima `transform` y `opacity` sin medir el layout (mide el cuaderno una vez al empezar a pasar la hoja). `npm run perf` incluye escenarios de agenda. No hizo falta migrar la base de datos: `agenda` es un campo opcional más de la nota.
 
 ## Lista de la compra
 
@@ -147,7 +148,7 @@ Para añadir otra sección: su tipo en `Section` (`features/notes/selectors.ts`)
 ## Acabado del cuaderno
 
 - **Separadores de sección**: en pantallas anchas, Agenda, Compra, Avisos y Notas son pestañas en el borde derecho del cuaderno (`notebook/SectionTabs.tsx`).
-- **Pasar página**: con una sola hoja, la página gira sobre las anillas con su papel detrás; con dos hojas, se desliza.
+- **Pasar página** (`agenda/PageCurl.tsx`): la hoja se dobla por una línea que sigue a la esquina o al dedo; lo doblado muestra el reverso y proyecta sombra sobre la hoja de debajo. Solo se animan transformaciones: al pulsar, todo el recorrido va al compositor como fotogramas clave; al arrastrar, cada movimiento escribe unas pocas transformaciones. Con «reducir animaciones» la hoja cambia sin doblarse.
 - **Primera apertura**: la primera vez en cada dispositivo, el broche cede y la tapa se abre (no se repite, y no ocurre con animaciones reducidas).
 - **Escritorio**: luz cálida de lámpara alrededor del cuaderno y su sombra sobre la mesa; las anillas reciben un brillo al aparecer.
 - **Grabados** para las hojas vacías (`notebook/Engravings.tsx`) y **ajustes impresos** en papel (`<Sheet paper>`).
