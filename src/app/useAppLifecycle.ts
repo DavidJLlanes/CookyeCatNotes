@@ -4,6 +4,9 @@ import { startSyncEngine } from '@/features/sync/syncEngine';
 import { createAndOpen } from '@/features/notes/Composer';
 import { useNotes } from '@/features/notes/notesStore';
 import { startPushSync } from '@/features/reminders/pushSync';
+import { markDoneById } from '@/features/agenda/agendaActions';
+import { isDayKey } from '@/core/agenda';
+import { openAgendaDay, startAgendaAlerts } from '@/features/reminders/agendaAlerts';
 import { startReminderScheduler } from '@/features/reminders/scheduler';
 import { useUi } from '@/features/shell/uiStore';
 import { useSettings } from '@/features/settings/settingsStore';
@@ -11,13 +14,19 @@ import { armAudioUnlock, setPlayInSilentMode } from '@/features/sound/soundEngin
 
 const SNOOZE_MS = 10 * 60 * 1000;
 
-/** Handles links like ?note=<id>, ?note=<id>&action=snooze|done, ?new=1|list and ?section=agenda|shopping. */
+/** Handles links like ?note=<id>, ?note=<id>&action=snooze|done, ?new=1|list, ?section=agenda|shopping and ?section=agenda&day=<day>&activity=<id>[&action=done]. */
 function handleDeepLink(params: URLSearchParams): void {
   const noteId = params.get('note');
   const action = params.get('action');
   const create = params.get('new');
   const section = params.get('section');
-  if (section === 'agenda' || section === 'shopping') {
+  const day = params.get('day');
+  if (section === 'agenda' && isDayKey(day)) {
+    // An activity's notification: "Hecho" ticks it off without opening anything.
+    const activity = params.get('activity');
+    if (action === 'done' && activity) markDoneById(day, activity);
+    else openAgendaDay(day);
+  } else if (section === 'agenda' || section === 'shopping') {
     useUi.getState().setSection({ kind: section });
   } else if (create === '1' || create === 'list') {
     createAndOpen(null, { checklist: create === 'list' });
@@ -44,6 +53,7 @@ export function useAppLifecycle(): void {
   useEffect(() => {
     const disconnect = useNotes.getState().connect(repository);
     const stopScheduler = startReminderScheduler();
+    const stopAlerts = startAgendaAlerts();
     const stopPush = startPushSync();
     const stopSync = startSyncEngine(syncAdapter);
     // Ask the browser not to evict notes under storage pressure.
@@ -89,6 +99,7 @@ export function useAppLifecycle(): void {
     return () => {
       disconnect();
       stopScheduler();
+      stopAlerts();
       stopPush();
       stopSync();
       unsubHydrate();

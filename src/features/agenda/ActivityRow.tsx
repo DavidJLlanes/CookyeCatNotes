@@ -4,9 +4,10 @@ import { useUi } from '@/features/shell/uiStore';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
 import { Sheet } from '@/ui/Sheet';
-import { activityToNote, cycleState, editActivity, moveActivity, removeActivity, setState } from './agendaActions';
+import { ensureAlertPermission } from '@/features/reminders/agendaAlerts';
+import { activityToNote, cycleState, editActivity, moveActivity, removeActivity, setAlert, setState } from './agendaActions';
 import { startDrag } from './drag';
-import { DateField, TimeField } from './pickers/Fields';
+import { AlertField, DateField, TimeField } from './pickers/Fields';
 import { STATE_LABEL } from './states';
 import styles from './ActivityRow.module.css';
 
@@ -26,6 +27,11 @@ export const ActivityRow = memo(function ActivityRow({ day, item }: ActivityRowP
   const commit = (): void => {
     setEditing(false);
     if (draft.trim() !== item.text || draftTime !== (item.time ?? '')) editActivity(day, item, draft, draftTime);
+  };
+
+  const pickAlert = (v: number | undefined): void => {
+    setAlert(day, item, v);
+    if (v !== undefined) void ensureAlertPermission();
   };
 
   const openNote = (): void => {
@@ -76,6 +82,16 @@ export const ActivityRow = memo(function ActivityRow({ day, item }: ActivityRowP
               window.setTimeout(() => textRef.current?.focus({ preventScroll: true }), 0);
             }}
           />
+          {draftTime && (
+            <AlertField
+              className={styles.time}
+              value={item.alert}
+              onChange={(v) => {
+                pickAlert(v);
+                window.setTimeout(() => textRef.current?.focus({ preventScroll: true }), 0);
+              }}
+            />
+          )}
           <input
             ref={textRef}
             className={styles.input}
@@ -103,6 +119,12 @@ export const ActivityRow = memo(function ActivityRow({ day, item }: ActivityRowP
         >
           {item.time && <span className={styles.at}>{item.time}</span>}
           <span className={styles.text}>{item.text}</span>
+          {item.time && item.alert !== undefined && (
+            <span className={styles.bell} title={`${t.agenda.alert}: ${t.agenda.alertOptions[item.alert] ?? ''}`}>
+              <Icon name="bell" size={13} strokeWidth={2.2} />
+              <span className="visually-hidden">{`${t.agenda.alert}: ${t.agenda.alertOptions[item.alert] ?? ''}`}</span>
+            </span>
+          )}
           {item.routineId && <Icon name="repeat" size={13} strokeWidth={2.2} />}
         </button>
       )}
@@ -137,6 +159,12 @@ export const ActivityRow = memo(function ActivityRow({ day, item }: ActivityRowP
               </button>
             ))}
           </div>
+          <p className={styles.group}>{t.agenda.alert}</p>
+          {item.time ? (
+            <AlertField className={styles.option} long value={item.alert} onChange={pickAlert} />
+          ) : (
+            <p className={styles.hint}>{t.agenda.alertNeedsTime}</p>
+          )}
           <p className={styles.group}>{t.agenda.move}</p>
           <div className={styles.moves}>
             <button

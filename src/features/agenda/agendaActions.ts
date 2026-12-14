@@ -90,6 +90,24 @@ export function editActivity(day: DayKey, item: DayItem, text: string, time?: st
   patchActivity(day, item, { text: clean, time: time || undefined });
 }
 
+/** Sets or clears (undefined) the notification of an activity. */
+export function setAlert(day: DayKey, item: DayItem, alert: number | undefined): void {
+  feedback('pick');
+  patchActivity(day, item, { alert });
+}
+
+/** Marks an activity done from its notification, even one that only exists through a routine. */
+export function markDoneById(day: DayKey, activityId: string): void {
+  const page = pageOf(day);
+  const saved = page?.agenda?.activities?.find((a) => a.id === activityId);
+  if (saved) return patchActivity(day, saved, { state: 'done' });
+  const routineId = activityId.startsWith('routine:') ? activityId.slice('routine:'.length) : null;
+  const routine = routineId ? notes().notes[routineId]?.agenda?.routine : undefined;
+  if (!routine || !routineId) return;
+  if (page?.agenda?.activities?.some((a) => a.routineId === routineId)) return;
+  patchActivity(day, { id: activityId, text: routine.text, time: routine.time, state: 'todo', routineId, virtual: true, ...(routine.alert !== undefined && { alert: routine.alert }) }, { state: 'done' });
+}
+
 export function removeActivity(day: DayKey, item: DayItem): void {
   feedback('whoosh');
   if (item.virtual) {

@@ -2,7 +2,7 @@ import type { Note } from '@/core/note';
 
 /**
  * True when something a reminder depends on (its time, the note's title or
- * lock, being trashed, existing at all) changed between two note maps.
+ * lock, the agenda's activities and their alerts, being trashed, existing at all) changed between two note maps.
  *
  * Reminder watchers used to rebuild a signature of every note on every store
  * update, i.e. on every keystroke. Comparing references is O(notes) too, but
@@ -34,5 +34,5 @@ export function reminderRelevantChange(
 function touched(a: Note | undefined, b: Note | undefined): boolean {
   if (a === b) return false;
   if (!a || !b) return true;
-  return a.reminder !== b.reminder || a.trashedAt !== b.trashedAt || a.title !== b.title || a.locked !== b.locked;
+  return a.reminder !== b.reminder || a.trashedAt !== b.trashedAt || a.title !== b.title || a.locked !== b.locked || a.agenda !== b.agenda;
 }

@@ -237,3 +237,21 @@
   width: 100%;
   cursor: pointer;
 }
+
+.bell {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  color: var(--brand-3);
+}
+
+.row[data-state='done'] .bell {
+  color: var(--text-3);
+}
+
+.hint {
+  margin: 0;
+  padding: 4px 2px 2px;
+  font-size: 14px;
+  color: var(--text-3);
+}

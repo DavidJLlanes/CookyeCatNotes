@@ -44,8 +44,9 @@ En móvil, el día de la agenda (modo oscuro) y los productos de la compra:
 
 ## Novedades
 
-Versión actual: **1.25.0**. El historial completo está en las [releases](https://github.com/DavidJLlanes/cookyecatnotes/releases).
+Versión actual: **1.27.0**. El historial completo está en las [releases](https://github.com/DavidJLlanes/cookyecatnotes/releases).
 
+- **1.27**: avisos con hora en la agenda: al añadir una actividad con hora (o desde su menú) eliges la campanita (a la hora, 5, 15 o 30 min antes, 1 hora antes o el día antes) y te llega una notificación, también con la app cerrada gracias al servidor de avisos. Funciona en las rutinas, no avisa de lo ya hecho y la notificación trae «Hecho» para tacharla sin abrir la app.
 - **1.26**: pasar las hojas de la agenda como papel de verdad: la hoja se dobla desde la esquina con su sombra y su reverso, sigue al dedo (o al ratón desde el borde, con la esquina que se levanta al acercarse) y se queda donde la dejes si no pasa de la mitad; con dos hojas, la derecha cae sobre la izquierda. La hoja del día tiene su propio scroll dentro del marco cuando hay muchas tareas.
 - **1.25**: iconos nuevos del menú (notas, recordatorios, agenda, compra, editar etiquetas, archivo, papelera y ajustes) pintados en latón y cuero, con fondo transparente y bordes redondeados, en AVIF (con WebP de reserva) a 1x, 2x y 3x: unos 1–2 KB cada uno.
 - **1.24.1**: el despliegue de 1.24.0 se paraba sin decir nada al instalar el vigilante por primera vez; arreglado, y ahora un fallo de la actualización dice en qué línea se paró.

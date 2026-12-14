@@ -20,6 +20,8 @@ export interface Activity {
   noteId?: string;
   /** The routine this activity came from, once it was touched on its day. */
   routineId?: string;
+  /** Notify this many minutes before `time` (0 = at the time). Needs a time. */
+  alert?: number;
 }
 
 export interface Routine {
@@ -29,6 +31,8 @@ export interface Routine {
   from: DayKey;
   until?: DayKey;
   time?: string;
+  /** Like Activity.alert, for every day the routine happens. */
+  alert?: number;
 }
 
 /**
@@ -159,7 +163,15 @@ export function dayItems(
   const taken = new Set([...skipped, ...list.flatMap((a) => (a.routineId ? [a.routineId] : []))]);
   for (const { id, routine } of routines) {
     if (taken.has(id) || !occursOn(routine, key)) continue;
-    list.push({ id: `routine:${id}`, text: routine.text, time: routine.time, state: 'todo', routineId: id, virtual: true });
+    list.push({
+      id: `routine:${id}`,
+      text: routine.text,
+      time: routine.time,
+      state: 'todo',
+      routineId: id,
+      virtual: true,
+      ...(routine.time && isAlert(routine.alert) && { alert: routine.alert }),
+    });
   }
   return sortActivities(list);
 }
@@ -167,4 +179,71 @@ export function dayItems(
 /** A day page worth a dot on the calendar: it has activities or something written. */
 export function hasContent(note: { text: string; agenda?: AgendaMeta; trashedAt: number | null }): boolean {
   return note.trashedAt === null && Boolean(note.text.trim() || note.agenda?.activities?.length);
+}
+
+/** Minutes before the time an activity can warn: at the time, 5, 15, 30 min, 1 h or a day before. */
+export const ALERT_OPTIONS = [0, 5, 15, 30, 60, 1440] as const;
+
+export function isAlert(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 1440;
+}
+
+/** Epoch ms when an activity of `day` at `time` warns `alert` minutes earlier. */
+export function alertAt(day: DayKey, time: string, alert: number): number {
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
+  const [hh, mm] = time.split(':').map(Number) as [number, number];
+  return new Date(y, m - 1, d, hh, mm).getTime() - alert * 60_000;
+}
+
+/** One notification due for an activity of the agenda. */
+export interface AgendaAlert {
+  /** `ag:<day>:<activity id>`: stable, short (the push server takes 64 characters) and readable back. */
+  id: string;
+  at: number;
+  day: DayKey;
+  activityId: string;
+  text: string;
+  time: string;
+  alert: number;
+}
+
+export const ALERT_PREFIX = 'ag:';
+
+interface AgendaNote {
+  id: string;
+  trashedAt: number | null;
+  agenda?: AgendaMeta;
+}
+
+/**
+ * Every alert of activities not done yet whose time falls in `[from, to)`:
+ * the ones saved on day pages and those of routines on the days they happen.
+ */
+export function agendaAlerts(notes: Iterable<AgendaNote>, from: number, to: number): AgendaAlert[] {
+  const pages = new Map<DayKey, AgendaMeta>();
+  const routines: { id: string; routine: Routine }[] = [];
+  for (const n of notes) {
+    if (n.trashedAt !== null || !n.agenda) continue;
+    if (n.agenda.day) pages.set(n.agenda.day, n.agenda);
+    else if (n.agenda.routine) routines.push({ id: n.id, routine: n.agenda.routine });
+  }
+  const timedRoutines = routines.filter((r) => r.routine.time && isAlert(r.routine.alert));
+  // A day earlier than `from` can still warn inside the window (an alert a day ahead), one later cannot.
+  const first = addDays(toKey(new Date(from)), -1);
+  const last = addDays(toKey(new Date(to)), 1);
+  const days = new Set<DayKey>();
+  for (const day of pages.keys()) if (day >= first && day <= last) days.add(day);
+  if (timedRoutines.length) for (let d = first; d <= last; d = addDays(d, 1)) days.add(d);
+
+  const out: AgendaAlert[] = [];
+  for (const day of days) {
+    const page = pages.get(day);
+    for (const item of dayItems(page?.activities, timedRoutines, day, page?.skipped)) {
+      if (item.state === 'done' || !isTime(item.time) || !isAlert(item.alert)) continue;
+      const at = alertAt(day, item.time, item.alert);
+      if (at < from || at >= to) continue;
+      out.push({ id: `${ALERT_PREFIX}${day}:${item.id}`, at, day, activityId: item.id, text: item.text, time: item.time, alert: item.alert });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
 }

@@ -3,6 +3,7 @@ import { isReminderPending, normalizeEvery } from '@/core/reminder';
 import { useNotes } from '@/features/notes/notesStore';
 import { reminderRelevantChange } from '@/features/notes/reminderDiff';
 import { sessionKeys } from '@/features/lock/serverAuth';
+import { upcomingAlerts } from './agendaAlerts';
 import { PERMISSION_GRANTED_EVENT } from './notifications';
 
 /**
@@ -115,14 +116,16 @@ export async function ensureSubscription(fresh = false): Promise<PushSubscriptio
 }
 
 /**
- * What the push server stores: only when, and which note. Title and text stay
+ * What the push server stores: only when, and which note (or which agenda
+ * activity, as `ag:<day>:<activity>`). Title and text stay
  * on this device (the server and its copies would otherwise hold them in the
  * clear): the service worker reads them from IndexedDB when the push arrives.
  */
 export function pendingReminders(): { id: string; at: number; repeat: string; every: number; title: string; body: string }[] {
   return Object.values(useNotes.getState().notes)
     .filter((n) => n.trashedAt === null && isReminderPending(n.reminder))
-    .map((n) => ({ id: n.id, at: n.reminder!.at, repeat: n.reminder!.repeat, every: normalizeEvery(n.reminder!.every), title: '', body: '' }));
+    .map((n) => ({ id: n.id, at: n.reminder!.at, repeat: n.reminder!.repeat, every: normalizeEvery(n.reminder!.every), title: '', body: '' }))
+    .concat(upcomingAlerts().map((a) => ({ id: a.id, at: a.at, repeat: 'none', every: 1, title: '', body: '' })));
 }
 
 async function put(sub: PushSubscription, keepalive: boolean): Promise<Response> {
@@ -241,6 +244,7 @@ export function startPushSync(): () => void {
     const sig = Object.values(s.notes)
       .filter((n) => n.trashedAt === null && isReminderPending(n.reminder))
       .map((n) => `${n.id}:${n.reminder!.at}:${n.reminder!.repeat}:${normalizeEvery(n.reminder!.every)}`)
+      .concat(upcomingAlerts().map((a) => `${a.id}:${a.at}`))
       .join('|');
     if (sig === last) return;
     last = sig;

@@ -6,7 +6,7 @@ import type { GlyphName } from '@/ui/icons/glyphs';
 import { shortDate } from '../format';
 import { DatePicker } from './DatePicker';
 import { Popover } from '@/features/notebook/popover/Popover';
-import { REPEATS, RepeatPicker, type Repeat } from './RepeatPicker';
+import { AlertPicker, REPEATS, RepeatPicker, type Repeat } from './RepeatPicker';
 import { TimePicker } from './TimePicker';
 
 interface TriggerProps {
@@ -61,6 +61,40 @@ export function RepeatField({ value, onChange, className }: { value: Repeat; onC
     <Trigger className={className} icon="repeat" text={label} set={value !== 'none'} label={t.agenda.repeat} width={284}>
       {(close) => (
         <RepeatPicker
+          value={value}
+          onChange={(v) => {
+            onChange(v);
+            close();
+          }}
+        />
+      )}
+    </Trigger>
+  );
+}
+
+export function AlertField({
+  value,
+  onChange,
+  className,
+  long = false,
+}: {
+  value: number | undefined;
+  onChange(v: number | undefined): void;
+  className?: string;
+  /** Spell it out ("15 min antes", "Sin aviso"), for menus with room. */
+  long?: boolean;
+}) {
+  const text = long
+    ? value === undefined
+      ? t.agenda.alertNone
+      : (t.agenda.alertOptions[value] ?? '')
+    : value === undefined
+      ? ''
+      : (t.agenda.alertShort[value] ?? '');
+  return (
+    <Trigger className={className} icon="bell" text={text} set={value !== undefined} label={t.agenda.alert} width={260}>
+      {(close) => (
+        <AlertPicker
           value={value}
           onChange={(v) => {
             onChange(v);
