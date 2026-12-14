@@ -38,7 +38,7 @@
 
 .bar {
   position: sticky;
-  top: calc(var(--topbar-h) + var(--safe-top) + 4px);
+  top: var(--sticky-top, calc(var(--topbar-h) + var(--safe-top) + 4px));
   z-index: 2;
   margin-bottom: var(--space-2);
   border-radius: var(--radius-md);
