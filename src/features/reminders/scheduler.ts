@@ -1,6 +1,7 @@
 import type { Note } from '@/core/note';
 import { afterFired, dueNotes, nextDueAt } from '@/core/reminder';
 import { fmt, formatWhen, t } from '@/i18n';
+import { useLock } from '@/features/lock/lockStore';
 import { useNotes } from '@/features/notes/notesStore';
 import { reminderRelevantChange } from '@/features/notes/reminderDiff';
 import { feedback } from '@/features/sound/feedback';
@@ -21,9 +22,11 @@ function deliver(notes: Note[], now: number): void {
     const fresh = now - reminder.at < STALE_MS;
     if (fresh) {
       showReminderNotification(note).catch((e: unknown) => console.warn('[reminder] notification failed', e));
-      if (document.visibilityState === 'visible') {
+      // Not over the lock screen; and a private note never shows its text.
+      if (document.visibilityState === 'visible' && useLock.getState().mode === 'open') {
         feedback('chime');
-        useUi.getState().toast(`⏰ ${note.title.trim() || note.text.trim().slice(0, 40) || t.reminder.title}`, {
+        const label = note.title.trim() || (note.locked ? '' : note.text.trim().slice(0, 40)) || t.reminder.title;
+        useUi.getState().toast(`⏰ ${label}`, {
           label: t.reminder.view,
           run: () => useUi.getState().openEditor(note.id, null),
         });

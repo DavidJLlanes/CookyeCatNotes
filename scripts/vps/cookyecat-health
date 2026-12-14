@@ -74,7 +74,12 @@ fi
 DATA_DIR="$(env_of DATA_DIR)"; DATA_DIR="${DATA_DIR:-/var/lib/cookyecat-push}"
 BACKUP_DIR="$(env_of BACKUP_DIR)"
 newest() { find "$@" -maxdepth 1 -mindepth 1 -printf '%T@\n' 2>/dev/null | sort -n | tail -1 | cut -d. -f1; }
-data_at="$(newest "$DATA_DIR/sync" "$DATA_DIR/auth.json")"
+data_at="$(newest "$DATA_DIR/sync")"
+# auth.json es un archivo, no una carpeta: con -mindepth 1 nunca contaba.
+if [ -f "$DATA_DIR/auth.json" ]; then
+  auth_at="$(stat -c %Y "$DATA_DIR/auth.json" 2>/dev/null || true)"
+  [ -n "$auth_at" ] && { [ -z "$data_at" ] || [ "$auth_at" -gt "$data_at" ]; } && data_at="$auth_at"
+fi
 backup_at=""
 for dir in ${BACKUP_DIR:+"$BACKUP_DIR"} "$DATA_DIR/backups"; do
   [ -d "$dir" ] || continue

@@ -1,6 +1,7 @@
 import { agendaAlerts, type AgendaAlert } from '@/core/agenda';
 import { fmt, t } from '@/i18n';
 import { useAgendaView } from '@/features/agenda/viewStore';
+import { useLock } from '@/features/lock/lockStore';
 import { useNotes } from '@/features/notes/notesStore';
 import { reminderRelevantChange } from '@/features/notes/reminderDiff';
 import { useUi } from '@/features/shell/uiStore';
@@ -89,7 +90,8 @@ function check(): void {
   saveChecked(now);
   for (const alert of due) {
     show(alert).catch((e: unknown) => console.warn('[agenda] notification failed', e));
-    if (document.visibilityState === 'visible') {
+    // Not over the lock screen: the agenda stays out of sight until it is unlocked.
+    if (document.visibilityState === 'visible' && useLock.getState().mode === 'open') {
       feedback('chime');
       useUi.getState().toast(`⏰ ${alert.text} · ${alert.time}`, {
         label: t.agenda.alertView,

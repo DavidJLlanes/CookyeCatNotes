@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { dayItems, dayNoteId } from '@/core/agenda';
 import { createNote } from '@/core/note';
 import { useNotes } from '@/features/notes/notesStore';
-import { addActivity, addRoutine, cycleState, moveActivity, noteIntoPage, noteToActivity, removeActivity } from './agendaActions';
+import { addActivity, addRoutine, cycleState, markDoneById, moveActivity, noteIntoPage, noteToActivity, removeActivity } from './agendaActions';
 import { indexAgenda } from './useAgenda';
 
 const D1 = '2026-12-18';
@@ -53,6 +53,15 @@ describe('agenda actions', () => {
     expect(items(D2)).toHaveLength(1);
     expect(items(D2)[0]).toMatchObject({ state: 'doing', routineId: expect.any(String) });
     expect(items(D2)[0]!.virtual).toBeUndefined();
+  });
+
+  it('«Hecho» on a routine notification ticks the copy already written on that day', () => {
+    addRoutine({ text: 'Estirar', repeat: 'daily', from: D1 });
+    const virtualId = items(D2)[0]!.id;
+    cycleState(D2, items(D2)[0]!); // written on the day with its own id
+    markDoneById(D2, virtualId);
+    expect(items(D2)).toHaveLength(1);
+    expect(items(D2)[0]!.state).toBe('done');
   });
 
   it('moving or removing a routine occurrence leaves the other days alone', () => {
