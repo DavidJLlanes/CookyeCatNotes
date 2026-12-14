@@ -104,7 +104,9 @@ export function markDoneById(day: DayKey, activityId: string): void {
   const routineId = activityId.startsWith('routine:') ? activityId.slice('routine:'.length) : null;
   const routine = routineId ? notes().notes[routineId]?.agenda?.routine : undefined;
   if (!routine || !routineId) return;
-  if (page?.agenda?.activities?.some((a) => a.routineId === routineId)) return;
+  // Already written on the day under its own id (edited here or on another device): tick that one.
+  const copy = page?.agenda?.activities?.find((a) => a.routineId === routineId);
+  if (copy) return copy.state === 'done' ? undefined : patchActivity(day, copy, { state: 'done' });
   patchActivity(day, { id: activityId, text: routine.text, time: routine.time, state: 'todo', routineId, virtual: true, ...(routine.alert !== undefined && { alert: routine.alert }) }, { state: 'done' });
 }
 

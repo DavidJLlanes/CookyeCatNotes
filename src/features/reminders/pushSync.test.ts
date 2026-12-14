@@ -89,6 +89,19 @@ describe('push reminders bridge', () => {
     expect(usePushSync.getState().lastSyncAt).not.toBeNull();
   });
 
+  it('leaves out an id too long for the server instead of losing every reminder', async () => {
+    const { pendingReminders } = await load();
+    const { useNotes } = await import('@/features/notes/notesStore');
+    const long = 'x'.repeat(80);
+    useNotes.setState((s) => ({
+      notes: {
+        ...s.notes,
+        [long]: { ...s.notes.n1!, id: long } as never,
+      },
+    }));
+    expect(pendingReminders().map((r) => r.id)).toEqual(['n1']);
+  });
+
   it('replaces a subscription made with an old server key', async () => {
     current = fakeSub('https://web.push.apple.com/old', new Uint8Array([7, 7, 7]));
     const old = current;
@@ -125,7 +138,8 @@ describe('push reminders bridge', () => {
     const { syncReminders } = await import('./pushSync');
     useNotes.setState({ hydrated: false, notes: {} });
     await syncReminders();
-    expect(calls).toEqual([]);
+    // (The lock's own check of /auth on load is not an upload.)
+    expect(calls.filter((c) => c.url !== '/auth')).toEqual([]);
   });
 
   it('uploads at once when the app is hidden right after a change', async () => {

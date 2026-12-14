@@ -115,6 +115,9 @@ export async function ensureSubscription(fresh = false): Promise<PushSubscriptio
   );
 }
 
+/** Longest reminder id the push server takes (server/src/schedule.js). */
+export const MAX_ID_LENGTH = 64;
+
 /**
  * What the push server stores: only when, and which note (or which agenda
  * activity, as `ag:<day>:<activity>`). Title and text stay
@@ -125,7 +128,11 @@ export function pendingReminders(): { id: string; at: number; repeat: string; ev
   return Object.values(useNotes.getState().notes)
     .filter((n) => n.trashedAt === null && isReminderPending(n.reminder))
     .map((n) => ({ id: n.id, at: n.reminder!.at, repeat: n.reminder!.repeat, every: normalizeEvery(n.reminder!.every), title: '', body: '' }))
-    .concat(upcomingAlerts().map((a) => ({ id: a.id, at: a.at, repeat: 'none', every: 1, title: '', body: '' })));
+    .concat(upcomingAlerts().map((a) => ({ id: a.id, at: a.at, repeat: 'none', every: 1, title: '', body: '' })))
+    // The server refuses the WHOLE list if one id is longer than it accepts
+    // (an activity id from an import or another device): leave that one out
+    // so every other reminder still arrives with the app closed.
+    .filter((r) => r.id.length <= MAX_ID_LENGTH);
 }
 
 async function put(sub: PushSubscription, keepalive: boolean): Promise<Response> {

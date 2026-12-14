@@ -26,10 +26,12 @@ NEW="$(git_ rev-parse "$TAG^{commit}")"
 # --- 1. Servidor de sincronización (antes que la web: la web nueva puede
 #        necesitar el servidor nuevo) ----------------------------------------
 health() {
-  local port
+  local port base
   port="$(systemctl show -p Environment "$SERVICE" | grep -o 'PORT=[0-9]*' | head -1 | cut -d= -f2 || true)"
+  # Con una BASE_PATH propia, /notas-api/health daba 404 y cada actualización se deshacía.
+  base="$(systemctl show -p Environment "$SERVICE" | grep -o 'BASE_PATH=[^ ]*' | head -1 | cut -d= -f2 || true)"
   for _ in $(seq 1 15); do
-    curl -fsS "http://127.0.0.1:${port:-8787}/notas-api/health" >/dev/null 2>&1 && return 0
+    curl -fsS --noproxy '*' --max-time 5 "http://127.0.0.1:${port:-8787}${base:-/notas-api}/health" >/dev/null 2>&1 && return 0
     sleep 1
   done
   return 1
