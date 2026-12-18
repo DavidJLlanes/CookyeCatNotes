@@ -162,7 +162,11 @@ async function desktop(browser) {
     const box = page.getByRole('combobox', { name: /comando/i });
     await box.waitFor({ timeout: 4000 });
     // Let the backdrop finish fading in: mid-fade, axe measures the text behind it at half contrast.
+    // A fixed wait wasn't always enough on a busy CI runner: wait for the fade itself to end.
     await page.waitForTimeout(400);
+    await page
+      .waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 3000 })
+      .catch(() => {});
     await scan(page, 'la paleta de comandos');
     await box.fill('agenda');
     await page.keyboard.press('Enter');
