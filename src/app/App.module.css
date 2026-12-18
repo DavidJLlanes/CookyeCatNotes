@@ -4,6 +4,14 @@
   min-height: calc(100dvh - var(--topbar-h));
 }
 
+/* Phones: the floating search bar is taller than --topbar-h and sits under the
+   notch, so that floor always left a few pixels of scroll on a screen that fits. */
+@media (max-width: 720px) {
+  .body {
+    min-height: 0;
+  }
+}
+
 .main {
   flex: 1;
   min-width: 0;
