@@ -134,3 +134,12 @@ input[type='time'],
 input[type='date'] {
   font-variant-numeric: tabular-nums;
 }
+
+/* Agenda and shopping fit the phone's screen: no rubber-band bounce of the whole page
+   (lists still scroll, and bounce, inside their own page of the binder). */
+@media (max-width: 720px) {
+  :root[data-fit],
+  :root[data-fit] body {
+    overscroll-behavior-y: none;
+  }
+}
