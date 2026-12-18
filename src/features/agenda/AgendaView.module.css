@@ -7,7 +7,7 @@
 
 @media (max-width: 720px) {
   .view {
-    padding: 4px 12px calc(var(--safe-bottom) + 128px);
+    padding: 4px 12px calc(var(--safe-bottom) + 74px);
   }
 }
 

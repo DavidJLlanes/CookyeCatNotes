@@ -359,8 +359,15 @@
 @media (max-width: 720px) {
   .book {
     margin-right: 24px;
+    /*
+     * The whole binder fits between the search bar and the floating tab bar,
+     * so the screen never scrolls (lists scroll inside their page). 262px =
+     * search bar and index tabs above the cover (144), the cover's own padding
+     * (26), its shadow margin (18) and the tab bar with a little air (74).
+     * Tiny phones keep a usable page and scroll a little.
+     */
+    --book-h: clamp(380px, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 262px), 700px);
   }
-
 
   .cover {
     padding: 12px 12px 14px 38px;

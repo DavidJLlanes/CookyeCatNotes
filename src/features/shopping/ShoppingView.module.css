@@ -40,7 +40,7 @@
 @media (max-width: 720px) {
   .view {
     /* As in the agenda: the binder's top where the agenda's is, and room below for the floating bar. */
-    padding: 40px 12px calc(var(--safe-bottom) + 128px);
+    padding: 40px 12px calc(var(--safe-bottom) + 74px);
   }
 
   .spread > section {
