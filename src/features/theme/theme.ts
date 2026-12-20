@@ -13,13 +13,34 @@ export function useResolvedTheme(): ResolvedTheme {
   return pref === 'system' ? (systemDark ? 'dark' : 'light') : pref;
 }
 
-function syncThemeColor(theme: ResolvedTheme): void {
-  const color = THEME_COLOR[theme];
+/** Note colour the browser/status bar takes while that note is open (null = the page's paper). */
+let noteTint: string | null = null;
+
+function currentTheme(): ResolvedTheme {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+}
+
+/**
+ * Paints the browser/status bar. Always derived from the current theme (and the
+ * open note's colour, read from the current theme's tokens), never from a value
+ * remembered earlier: a stale light colour used to stay on top of the dark app.
+ */
+function syncThemeColor(theme: ResolvedTheme = currentTheme()): void {
+  const tint = noteTint
+    ? getComputedStyle(document.documentElement).getPropertyValue(`--note-${noteTint}`).trim()
+    : '';
+  const color = tint || THEME_COLOR[theme];
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove());
   const meta = document.createElement('meta');
   meta.name = 'theme-color';
   meta.content = color;
   document.head.appendChild(meta);
+}
+
+/** The open note asks for its colour on the browser/status bar; null gives it back. */
+export function setNoteTint(color: string | null): void {
+  noteTint = color || null;
+  syncThemeColor();
 }
 
 /** Applies the resolved theme to <html> and the browser chrome colour. */
