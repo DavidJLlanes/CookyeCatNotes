@@ -67,3 +67,25 @@
 :global(:root[data-daypart='afternoon']) { --sun-x: 0.4; --sun-len: 0.85; }
 :global(:root[data-daypart='evening']) { --sun-x: 1; --sun-len: 1.35; }
 :global(:root[data-daypart='night']) { --sun-x: 0; --sun-len: 0.7; }
+
+/*
+ * Behind the phone's status bar in dark mode: a solid strip of the dark paper.
+ * iOS (26+, Safari and the home-screen app) tints the status bar from what sits
+ * at the top of the page and did not resample after switching to dark, so it
+ * kept the light dusk glow (a pink band over the dark app). A fixed element
+ * with a solid colour that appears/disappears with the theme makes it resample.
+ */
+.statusCap {
+  display: none;
+}
+:global(:root[data-theme='dark']) .statusCap {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  z-index: calc(var(--z-sticky) + 1);
+  background-color: var(--bg);
+  pointer-events: none;
+}

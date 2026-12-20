@@ -31,9 +31,12 @@ export function Ambient() {
     };
   }, []);
   return (
-    <div className={styles.ambient} aria-hidden="true">
-      <div className={styles.blobA} />
-      <div className={styles.blobB} />
-    </div>
+    <>
+      <div className={styles.ambient} aria-hidden="true">
+        <div className={styles.blobA} />
+        <div className={styles.blobB} />
+      </div>
+      <div className={styles.statusCap} aria-hidden="true" />
+    </>
   );
 }
