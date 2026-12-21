@@ -1,0 +1,88 @@
+/* ---- Badge beside the greeting ------------------------------------------ */
+
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  margin: 0;
+  color: var(--text-2);
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.now {
+  display: inline-flex;
+  /* The number gives the badge its baseline (the greeting lines up on it). */
+  align-items: baseline;
+  gap: 6px;
+  color: var(--text);
+}
+
+.temp {
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 480;
+  font-variation-settings:
+    'opsz' 144,
+    'SOFT' 100;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.deg {
+  margin-left: 0.02em;
+  font-weight: 380;
+  color: color-mix(in oklab, var(--text) 55%, transparent);
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-3);
+}
+
+/* ---- Icon ----------------------------------------------------------------- */
+
+.icon {
+  flex: none;
+  align-self: center;
+  overflow: visible;
+  color: color-mix(in oklab, var(--text) 70%, transparent);
+}
+
+.warm {
+  color: var(--brand-2);
+}
+
+.sunDisc {
+  fill: color-mix(in oklab, var(--brand-2) 22%, transparent);
+}
+
+.rays {
+  stroke-width: 1.6;
+}
+
+.moon {
+  fill: color-mix(in oklab, var(--brand-2) 18%, transparent);
+}
+
+.cloudFill {
+  fill: var(--bg);
+}
+
+.drops {
+  stroke-width: 1.8;
+  color: color-mix(in oklab, var(--text) 50%, transparent);
+}
+
+.bolt {
+  stroke-width: 1.8;
+}
+
+:root[data-theme='dark'] .warm {
+  color: var(--brand-1);
+}

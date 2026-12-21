@@ -7,6 +7,7 @@ import { useDaypart } from '@/features/shell/daypart';
 import { useUi } from '@/features/shell/uiStore';
 import { feedback } from '@/features/sound/feedback';
 import { fmt, t } from '@/i18n';
+import { WeatherBadge } from '@/features/weather/WeatherBadge';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
 import { useWallNotes } from './useWallNotes';
@@ -57,29 +58,34 @@ export function Greeting({ aside }: { aside?: ReactNode }) {
 
   return (
     <header className={styles.greeting}>
-      <h1 className={styles.title} aria-label={fullLabel}>
-        {salutationWords.map((w, i) => (
-          <motion.span
-            key={`${w}-${i}`}
-            className={styles.word}
-            initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ ...spring.smooth, delay: 0.08 + i * 0.07 }}
-          >
-            {w}
-          </motion.span>
-        ))}
-        {name && (
-          <motion.em
-            className={`${styles.word} ${styles.name}`}
-            initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'none' }}
-            transition={{ ...spring.smooth, delay: 0.08 + salutationWords.length * 0.07 }}
-          >
-            {name}
-          </motion.em>
-        )}
-      </h1>
+      <div className={styles.top}>
+        <h1 className={styles.title} aria-label={fullLabel}>
+          {salutationWords.map((w, i) => (
+            <motion.span
+              key={`${w}-${i}`}
+              className={styles.word}
+              initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              transition={{ ...spring.smooth, delay: 0.08 + i * 0.07 }}
+            >
+              {w}
+            </motion.span>
+          ))}
+          {name && (
+            <motion.em
+              className={`${styles.word} ${styles.name}`}
+              initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'none' }}
+              transition={{ ...spring.smooth, delay: 0.08 + salutationWords.length * 0.07 }}
+            >
+              {name}
+            </motion.em>
+          )}
+        </h1>
+        <div className={styles.weather}>
+          <WeatherBadge />
+        </div>
+      </div>
       <div className={styles.line}>
         <motion.div
           className={styles.metaRow}

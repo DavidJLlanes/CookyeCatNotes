@@ -4,6 +4,30 @@
   text-align: center;
 }
 
+/* Title centred on wide screens with the weather in the free space on its right;
+   on phones the title sits left and the weather takes the right corner. */
+.top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  /* The temperature shares the title's baseline; the condition hangs below it. */
+  align-items: baseline;
+  column-gap: 16px;
+}
+
+.top > .title {
+  grid-column: 2;
+}
+
+.weather {
+  grid-column: 3;
+  justify-self: end;
+  min-width: 0;
+}
+
+.weather:empty {
+  display: none;
+}
+
 .title {
   margin: 0;
   font-family: var(--font-display);
@@ -126,5 +150,17 @@
   }
   .metaRow {
     justify-content: flex-start;
+  }
+  .top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .top > .title {
+    min-width: 0;
+  }
+  .weather {
+    flex: none;
   }
 }

@@ -41,6 +41,7 @@ En móvil, el día de la agenda (modo oscuro) y los productos de la compra:
 - **Agenda**: un cuaderno de anillas con vista de mes o de día (una o dos hojas según la pantalla). Cada día es una nota con su fecha; las actividades tienen estado (por hacer, en curso, hecho), hora, rutinas repetibles y se pueden aplazar o arrastrar a otro día. Una nota se puede enviar a la agenda y al revés.
 - **Lista de la compra**: una lista pendiente y otra de productos permanentes. Lo que se marca sale de Pendiente y queda en Productos; un producto se vuelve a añadir con un toque. Acepta cantidades («leche x2», «3 tomates»).
 - **Sincronización cifrada** entre dispositivos: el servidor solo guarda registros cifrados.
+- **El tiempo junto al saludo**: temperatura y estado del cielo a la derecha de «Buenas tardes». En Ajustes › El tiempo se elige una ciudad (sugerencias al escribir: «Le» → León, Lérida, Lepe…) o la ubicación del dispositivo. Datos de [Open-Meteo](https://open-meteo.com) y nombres de lugares de [Photon](https://photon.komoot.io) (OpenStreetMap), sin claves ni cuentas; se actualiza cada 20 minutos como mucho.
 
 ## Novedades
 
