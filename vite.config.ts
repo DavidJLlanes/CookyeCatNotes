@@ -56,7 +56,10 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      registerType: 'autoUpdate',
+      // Not 'autoUpdate': with our own sw.ts that mode never calls onNeedRefresh
+      // and turns update() into a no-op, so a new version waited until the app
+      // was closed. registerServiceWorker.ts decides when to switch.
+      registerType: 'prompt',
       injectRegister: false,
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,avif,webp,mp3,ico,woff2,webmanifest}'],
