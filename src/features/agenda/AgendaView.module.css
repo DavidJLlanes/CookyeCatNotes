@@ -321,3 +321,11 @@
   .actions .pill { padding-inline: 6px; }
   .actions .badge { display: none; }
 }
+
+:root[data-liquid] :is(.pill) {
+  background: var(--crystal-button);
+  box-shadow: var(--crystal-line);
+}
+:root[data-liquid] :is(:is(.pill):active) {
+  box-shadow: var(--crystal-line), inset 0 0 15px var(--crystal-press);
+}

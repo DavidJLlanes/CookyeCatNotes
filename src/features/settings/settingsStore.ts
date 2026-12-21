@@ -20,6 +20,8 @@ interface SettingsState {
   /** iPhone: tap sounds play even with the silent switch on (pauses other apps' music). */
   silentSounds: boolean;
   reducedMotion: boolean;
+  liquidGlass: boolean;
+  glassTilt: boolean;
   sort: 'recent' | 'manual';
   sidebarCollapsed: boolean;
   /** Optional first name for the greeting. */
@@ -49,6 +51,8 @@ export const useSettings = create<SettingsState & SettingsActions>()(
       haptics: true,
       silentSounds: false,
       reducedMotion: false,
+      liquidGlass: false,
+      glassTilt: false,
       sort: 'recent',
       sidebarCollapsed: false,
       name: '',

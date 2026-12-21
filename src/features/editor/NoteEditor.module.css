@@ -424,3 +424,21 @@
 
 /* Clear the drag handle and keep the stamped header above the scrolling title. */
 .header:has([data-place='editor'][data-wax]) { min-height: 96px; }
+
+:root[data-liquid] :is(.bars) {
+  background: var(--crystal);
+  -webkit-backdrop-filter: var(--crystal-blur);
+  backdrop-filter: var(--crystal-blur);
+  box-shadow: var(--crystal-depth);
+}
+:root[data-liquid] :is(.backButton) {
+  background: var(--crystal-button);
+  box-shadow: var(--crystal-line);
+}
+:root[data-liquid] :is(.saveAndHome) {
+  background: var(--crystal-glaze), var(--brand-grad);
+  box-shadow: var(--crystal-depth);
+}
+:root[data-liquid] :is(:is(.backButton, .saveAndHome, .menuItem):active) {
+  box-shadow: var(--crystal-line), inset 0 0 15px var(--crystal-press);
+}

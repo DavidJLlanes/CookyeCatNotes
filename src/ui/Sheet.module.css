@@ -187,3 +187,45 @@
   border-bottom: 0;
   border-radius: calc(var(--radius-xl) - 6px) calc(var(--radius-xl) - 6px) 0 0;
 }
+
+:root[data-liquid] :is(.panel) {
+  background: var(--crystal-panel);
+  -webkit-backdrop-filter: var(--crystal-panel-blur);
+  backdrop-filter: var(--crystal-panel-blur);
+  box-shadow: var(--crystal-depth);
+}
+
+:root[data-liquid] .panel[data-paper] {
+  --text: inherit;
+  --text-2: inherit;
+  --text-3: inherit;
+  --surface: inherit;
+  --surface-2: inherit;
+  --surface-3: inherit;
+  --line: inherit;
+  --line-strong: inherit;
+  --bg-elevated: inherit;
+  color-scheme: inherit;
+  color: var(--text);
+}
+
+:root[data-liquid] .panel::before {
+  box-shadow: var(--crystal-line);
+  animation: catchLight 460ms ease-out;
+}
+
+@keyframes catchLight {
+  from { opacity: 0.1; }
+  to { opacity: 1; }
+}
+
+:root[data-liquid] .panel[data-paper] .frame {
+  border-color: var(--crystal-gold);
+}
+:root[data-liquid] :is(.close) {
+  background: var(--crystal-button);
+  box-shadow: var(--crystal-line);
+}
+:root[data-liquid] :is(:is(.close):active) {
+  box-shadow: var(--crystal-line), inset 0 0 15px var(--crystal-press);
+}

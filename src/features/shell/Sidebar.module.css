@@ -169,3 +169,20 @@
   font-weight: 650;
   letter-spacing: -0.01em;
 }
+
+:root[data-liquid] :is(.rail, .drawer) {
+  background: var(--crystal-panel);
+  -webkit-backdrop-filter: var(--crystal-panel-blur);
+  backdrop-filter: var(--crystal-panel-blur);
+  box-shadow: var(--crystal-depth);
+}
+:root[data-liquid] :is(.activeBg, .close) {
+  background: var(--crystal-button);
+  box-shadow: var(--crystal-line);
+}
+:root[data-liquid] :is(.sheen) {
+  background: var(--crystal-glaze);
+}
+:root[data-liquid] :is(:is(.item, .close):active) {
+  box-shadow: var(--crystal-line), inset 0 0 15px var(--crystal-press);
+}

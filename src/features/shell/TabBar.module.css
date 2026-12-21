@@ -196,3 +196,21 @@
   opacity: 0 !important;
   transition: opacity 0s linear 0.22s;
 }
+
+:root[data-liquid] :is(.bar, .quick) {
+  background: var(--crystal);
+  -webkit-backdrop-filter: var(--crystal-blur);
+  backdrop-filter: var(--crystal-blur);
+  box-shadow: var(--crystal-depth);
+}
+:root[data-liquid] :is(.indicator) {
+  background: var(--crystal-button);
+  box-shadow: var(--crystal-line);
+}
+:root[data-liquid] :is(.create) {
+  background: var(--crystal-glaze), var(--brand-grad);
+  box-shadow: var(--crystal-depth);
+}
+:root[data-liquid] :is(:is(.tab, .quick, .create):active) {
+  box-shadow: var(--crystal-line), inset 0 0 15px var(--crystal-press);
+}

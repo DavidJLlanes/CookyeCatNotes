@@ -65,3 +65,7 @@
 .result { margin: 2px 0 0; font-size: 13px; line-height: 1.45; font-weight: 600; color: var(--text-2); }
 .result[data-level='bad'] { color: #dc2626; }
 
+
+:root[data-liquid][data-theme='dark'] .result[data-level='bad'] {
+  color: #ffaba0;
+}

@@ -140,3 +140,8 @@
 .installHelp ol { padding-left: 20px; margin: 0; }
 .installHelp li + li { margin-top: 6px; }
 .installHelp p { margin: 0; }
+
+:root[data-liquid] :is(.install, .input:not(:focus)) {
+  background: var(--crystal-button);
+  box-shadow: var(--crystal-line);
+}

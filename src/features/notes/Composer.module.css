@@ -74,3 +74,13 @@
 .quick:hover {
   background: color-mix(in oklab, var(--text) 7%, transparent);
 }
+
+:root[data-liquid] :is(.composer:not(:focus-within)) {
+  background: var(--crystal);
+  -webkit-backdrop-filter: var(--crystal-blur);
+  backdrop-filter: var(--crystal-blur);
+  box-shadow: var(--crystal-depth);
+}
+:root[data-liquid] :is(.composer:focus-within) {
+  background: var(--crystal-panel);
+}

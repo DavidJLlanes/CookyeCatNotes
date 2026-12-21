@@ -4,7 +4,8 @@ import { useUi } from '@/features/shell/uiStore';
 import { lockEnabled, useLock } from '@/features/lock/lockStore';
 import { switchTheme } from '@/features/theme/theme';
 import { fmt, t } from '@/i18n';
-import { Button, Segmented } from '@/ui/Controls';
+import { GlassTilt } from '@/features/theme/GlassEffects';
+import { Button, Segmented, Switch } from '@/ui/Controls';
 import { Icon3D, type IconTone } from '@/ui/icons/Icon3D';
 import type { GlyphName } from '@/ui/icons/glyphs';
 import { Sheet } from '@/ui/Sheet';
@@ -64,6 +65,10 @@ export function SettingsDialog() {
             options={(['system', 'light', 'dark'] as const).map((v) => ({ value: v, label: t.settings.themes[v] }))}
           />
         </Row>
+        <Row icon="sparkle" tone="gold" label="Cristal líquido">
+          <Switch label="Cristal líquido" checked={s.liquidGlass} onChange={(on) => s.set('liquidGlass', on)} />
+        </Row>
+        {s.liquidGlass && <GlassTilt />}
         <Row icon="palette" tone="amber" label={t.settings.accent}>
           <div className={styles.accents} role="radiogroup" aria-label={t.settings.accent}>
             {ACCENTS.map((a) => (

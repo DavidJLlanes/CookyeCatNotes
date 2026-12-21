@@ -5,6 +5,7 @@ import { useLock } from '@/features/lock/lockStore';
 import { useSettings } from '@/features/settings/settingsStore';
 import { Ambient } from '@/features/shell/Ambient';
 import { Splash } from '@/features/shell/Splash';
+import { GlassEffects } from '@/features/theme/GlassEffects';
 import { useApplyTheme } from '@/features/theme/theme';
 import { Toaster } from '@/ui/Toaster';
 import { useAppLifecycle } from './useAppLifecycle';
@@ -23,6 +24,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
+      <GlassEffects />
       <Ambient />
       {open && (
         <Suspense fallback={null}>

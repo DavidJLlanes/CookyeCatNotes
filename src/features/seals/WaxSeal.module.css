@@ -90,3 +90,7 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+:root[data-liquid][data-theme='dark'] .remove {
+  color: #ffaba0;
+}

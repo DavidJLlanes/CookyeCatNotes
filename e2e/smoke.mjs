@@ -203,6 +203,16 @@ async function desktop(browser) {
     await page.getByRole('dialog').first().waitFor({ timeout: 4000 });
     await page.waitForTimeout(500);
     await scan(page, 'los ajustes');
+    const glass = page.getByRole('switch', { name: 'Cristal líquido', exact: true });
+    const finish = () => glass.evaluate(el => getComputedStyle(el.closest('[role="dialog"]')).backgroundImage);
+    const original = await finish();
+    await glass.click();
+    await page.waitForSelector('html[data-liquid]');
+    check(await page.evaluate(() => JSON.parse(localStorage.getItem('ccn.settings')).state.liquidGlass), 'guarda el cristal');
+    check(await finish() !== original, 'cambia el acabado de los ajustes');
+    await glass.click();
+    await page.waitForSelector('html:not([data-liquid])');
+    check(await finish() === original, 'recupera el acabado clásico');
   });
   await ctx.close();
 }

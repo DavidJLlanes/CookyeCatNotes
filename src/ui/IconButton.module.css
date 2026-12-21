@@ -35,3 +35,15 @@
 :root[data-theme='dark'] .button[data-active] { color: var(--brand-1); }
 
 .button:disabled { opacity: 0.35; pointer-events: none; }
+
+:root[data-liquid] :is(.button[data-variant='soft']:not([data-active])) {
+  background: var(--crystal-button);
+  box-shadow: var(--crystal-line);
+}
+:root[data-liquid] :is(.button[data-variant='solid']:not([data-active])) {
+  background: var(--crystal-glaze), var(--brand-grad);
+  box-shadow: var(--crystal-depth);
+}
+:root[data-liquid] :is(:is(.button[data-variant]):active) {
+  box-shadow: var(--crystal-line), inset 0 0 15px var(--crystal-press);
+}

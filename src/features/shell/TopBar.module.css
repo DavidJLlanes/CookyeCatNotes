@@ -162,3 +162,17 @@
   visibility: hidden;
   transition: opacity 0.2s, visibility 0s 0.2s;
 }
+
+:root[data-liquid] :is(.pill, .bar) {
+  background: var(--crystal);
+  -webkit-backdrop-filter: var(--crystal-blur);
+  backdrop-filter: var(--crystal-blur);
+  box-shadow: var(--crystal-depth);
+}
+:root[data-liquid] :is(.bar .search) {
+  background: var(--crystal-button);
+  box-shadow: var(--crystal-line);
+}
+:root[data-liquid] :is(.bar .search:focus-within, .pill:focus-within) {
+  box-shadow: var(--crystal-depth), 0 0 0 2px var(--brand-2);
+}

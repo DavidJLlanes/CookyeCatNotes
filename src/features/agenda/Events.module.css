@@ -113,3 +113,7 @@
 }
 .save:disabled { opacity: .55; cursor: default; }
 .delete { color: #772e27; font-weight: 700; }
+
+:root[data-liquid][data-theme='dark'] .delete {
+  color: #ffaba0;
+}

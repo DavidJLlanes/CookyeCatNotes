@@ -1,0 +1,78 @@
+/* Material tokens only exist while the optional appearance is active. */
+:root[data-liquid] {
+  --crystal-base: #fff3da;
+  --crystal-edge: #fffef4ed;
+  --crystal-light: #fffdf5a8;
+  --crystal-gold: #f0bf6b66;
+  --crystal-low: #82471940;
+  --crystal-shadow: #59280b30;
+  --crystal-press: #fff7dbb8;
+  --crystal-strength: 100%;
+  --crystal-panel-strength: 100%;
+  --crystal-blur: none;
+  --crystal-panel-blur: none;
+  --crystal-film:
+    radial-gradient(ellipse 42% 72% at var(--glint-x, 29%) 0%, var(--crystal-light), transparent 94%),
+    radial-gradient(ellipse 40% 90% at calc(100% - var(--glint-x, 29%)) 110%, var(--crystal-gold), transparent 80%),
+    linear-gradient(155deg, var(--crystal-light), transparent 26% 74%, var(--crystal-low));
+  --crystal-glaze:
+    radial-gradient(ellipse 65% 80% at var(--glint-x, 29%) -18%, var(--crystal-light), transparent 90%),
+    linear-gradient(170deg, #fff2, transparent 53%, #602b0812);
+  --crystal-line: inset 0 1.4px 0 var(--crystal-edge), inset 1px 0 1px var(--crystal-light),
+    inset -1px -1px 1px var(--crystal-gold), inset 0 -2px 3px var(--crystal-low);
+  --crystal-depth: var(--crystal-line), inset 0 0 0 1px var(--crystal-low),
+    0 2px 4px var(--crystal-low), 0 14px 32px -10px var(--crystal-shadow);
+}
+:root[data-liquid][data-theme='dark'] {
+  --crystal-base: #2b1b14;
+  --crystal-edge: #ffe2af80;
+  --crystal-light: #ffdfad27;
+  --crystal-gold: #e89d462e;
+  --crystal-low: #12080265;
+  --crystal-shadow: #080301bb;
+  --crystal-press: #ffe3b763;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :root[data-liquid] {
+    --crystal-strength: 69%;
+    --crystal-panel-strength: 81%;
+    --crystal-blur: blur(21px) saturate(145%);
+    --crystal-panel-blur: blur(30px) saturate(130%);
+  }
+  :root[data-liquid][data-theme='dark'] {
+    --crystal-strength: 79%;
+    --crystal-panel-strength: 87%;
+  }
+}
+/* URL filters are an enhancement; WebKit keeps the bevel and native blur. */
+@supports (backdrop-filter: url("#cookye-glass-rim")) and (not (-webkit-touch-callout: none)) {
+  :root[data-liquid] {
+    --crystal-blur: blur(17px) saturate(145%) url("#cookye-glass-rim");
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root[data-liquid], :root[data-liquid][data-theme='dark'] {
+    --crystal-strength: 100%;
+    --crystal-panel-strength: 100%;
+    --crystal-blur: none;
+    --crystal-panel-blur: none;
+  }
+}
+:root[data-liquid] {
+  --crystal: var(--crystal-film), color-mix(in srgb, var(--crystal-base) var(--crystal-strength), transparent);
+  --crystal-panel:
+    radial-gradient(ellipse 70% 33% at var(--glint-x, 23%) 0%, var(--crystal-light), transparent 85%),
+    radial-gradient(ellipse 85% 50% at 110% var(--glint-y, 78%), var(--crystal-gold), transparent 82%),
+    color-mix(in srgb, var(--crystal-base) var(--crystal-panel-strength), transparent);
+  --crystal-button: var(--crystal-glaze), color-mix(in srgb, var(--surface) 64%, transparent);
+}
+.glass-tilt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px 46px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.glass-hint { display: block; margin: 0 0 8px 46px; color: var(--text-2); }
