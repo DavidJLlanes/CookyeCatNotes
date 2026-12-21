@@ -11,11 +11,11 @@ export function InstallApp() {
   const [help, setHelp] = useState(false);
   const [busy, setBusy] = useState(false);
   const instructions = useId();
-  if (state === 'installed' || isStandalone()) return null;
+  const installed = state === 'installed' || isStandalone();
 
   const install = async () => {
     feedback('soft');
-    if (state !== 'ready') {
+    if (installed || state !== 'ready') {
       setHelp(!help);
       return;
     }
@@ -28,17 +28,19 @@ export function InstallApp() {
   return (
     <div className={styles.install}>
       <button type="button" className={styles.installButton} disabled={busy}
-        aria-expanded={state === 'manual' ? help : undefined}
+        aria-expanded={installed || state === 'manual' ? help : undefined}
         aria-controls={instructions} onClick={install}>
         <span className={styles.installMark} aria-hidden="true">
           <img src={cat} width="42" height="42" alt="" />
-          <span><Icon name="download" size={15} strokeWidth={2.5} /></span>
+          <span><Icon name={installed ? 'check' : 'download'} size={15} strokeWidth={2.5} /></span>
         </span>
-        <span className={styles.installTitle}>Instalar CookyeCat Notes</span>
+        <span className={styles.installTitle}>{installed ? 'Web app instalada' : 'Instalar CookyeCat Notes'}</span>
         <Icon name="arrowRight" size={18} />
       </button>
       <div id={instructions} hidden={!help} className={styles.installHelp}>
-        {isIos() ? (
+        {installed ? (
+          <p>CookyeCat Notes ya está instalada. Puedes abrirla desde el icono de la aplicación en tu dispositivo.</p>
+        ) : isIos() ? (
           <ol>
             <li>Abre esta página en Safari y toca <b>Compartir</b>. Si no aparece, toca primero los tres puntos.</li>
             <li>Elige <b>Añadir a pantalla de inicio</b>.</li>
