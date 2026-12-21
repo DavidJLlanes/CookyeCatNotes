@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { hasContent, type AgendaMeta, type CalendarEvent, type DayKey, type Routine } from '@/core/agenda';
+import { hasContent, isDayPage, type AgendaMeta, type CalendarEvent, type DayKey, type Routine } from '@/core/agenda';
 import type { Note } from '@/core/note';
 import { useNotes } from '@/features/notes/notesStore';
 
@@ -30,7 +30,7 @@ export function indexAgenda(all: Record<string, Note>): AgendaIndex {
     if (!a || n.trashedAt !== null) continue;
     if (a.event) events.set(id, a.event);
     if (a.routine) routines.push({ id: n.id, routine: a.routine });
-    else if (a.day) {
+    else if (a.day && isDayPage(n)) {
       pages.set(a.day, a);
       if (hasContent(n)) filled.add(a.day);
     }
@@ -69,7 +69,7 @@ export function updateIndex(prev: AgendaIndex, all: Record<string, Note>, ids: r
       }
     } else if (had >= 0) routines = routines.filter((r) => r.id !== id);
     // Day pages: their id is `agenda-<day>`.
-    const day = live?.day ?? (id.startsWith('agenda-') ? id.slice(7) : undefined);
+    const day = id.startsWith('agenda-') ? id.slice(7) : undefined;
     if (!day) continue;
     if (live?.day) {
       if (pages.get(day) !== live) pagesOwn().set(day, live);

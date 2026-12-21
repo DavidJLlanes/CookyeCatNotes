@@ -540,6 +540,11 @@ export const useNotes = create<NotesStore>()((set, get) => {
     renameLabel(id, name) {
       const label = get().labels.find((l) => l.id === id);
       if (!label || !name.trim()) return;
+      // Names are unique in storage: a repeated one would show here and be lost on reload.
+      if (get().labels.some((l) => l.id !== id && l.name.toLowerCase() === name.trim().toLowerCase())) {
+        useUi.getState().toast('Ya hay una etiqueta con ese nombre.');
+        return;
+      }
       const next = { ...label, name: name.trim() };
       set((s) => ({ labels: s.labels.map((l) => (l.id === id ? next : l)) }));
       void repo?.putLabel(next);

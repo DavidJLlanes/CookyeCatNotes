@@ -73,6 +73,7 @@ export class AuthStore {
     this.byIp = new Map();
     /** No password now, but this server clearly had one (backup copy or synced notes). */
     this.lost = false;
+    this.changing = Promise.resolve();
   }
 
   /**
@@ -168,13 +169,31 @@ export class AuthStore {
     throw httpError(401, 'wrong password');
   }
 
+  /** Stores new data; if the disk refuses it, memory keeps saying what the disk says. */
+  async #replace(data) {
+    const before = this.data;
+    this.data = data;
+    try {
+      await this.save();
+    } catch (e) {
+      this.data = before;
+      throw e;
+    }
+  }
+
+  /** One change at a time: two at once would mix their files (and two setups could both win). */
+  #exclusive(fn) {
+    const next = this.changing.then(fn);
+    this.changing = next.catch(() => {});
+    return next;
+  }
+
   async #write(salt, authKey, vault) {
     if (!B64.test(salt ?? '') || !HEX_KEY.test(authKey ?? '')) throw httpError(400, 'invalid key');
     if (vault != null && !B64.test(vault)) throw httpError(400, 'invalid vault');
     const hashSalt = randomBytes(16).toString('base64');
-    this.data = { salt, hashSalt, hash: await this.#hash(authKey, hashSalt), vault: vault ?? null };
+    await this.#replace({ salt, hashSalt, hash: await this.#hash(authKey, hashSalt), vault: vault ?? null });
     this.lost = false;
-    await this.save();
     await rm(join(this.file, '..', 'auth.removed'), { force: true });
   }
 
@@ -187,7 +206,11 @@ export class AuthStore {
    * `prove(space, token)` is SyncStore.checkWrite. A space from before 1.21
    * that has no token yet is still accepted on its id alone.
    */
-  async setup({ salt, authKey, vault, space, token }, prove) {
+  setup(body, prove) {
+    return this.#exclusive(() => this.#setup(body, prove));
+  }
+
+  async #setup({ salt, authKey, vault, space, token }, prove) {
     if (this.data) throw httpError(409, 'already configured');
     const dir = join(this.file, '..');
     const removed = await stat(join(dir, 'auth.removed')).then(() => true, () => false);
@@ -212,19 +235,30 @@ export class AuthStore {
     return { vault: this.data.vault };
   }
 
-  async change({ authKey, salt, newAuthKey, vault }, ip) {
+  change(body, ip) {
+    return this.#exclusive(() => this.#change(body, ip));
+  }
+
+  async #change({ authKey, salt, newAuthKey, vault }, ip) {
     await this.verify(authKey, ip);
     await this.#write(salt, newAuthKey, vault);
   }
 
-  async setVault({ authKey, vault }, ip) {
-    await this.verify(authKey, ip);
-    if (vault != null && !B64.test(vault)) throw httpError(400, 'invalid vault');
-    this.data.vault = vault ?? null;
-    await this.save();
+  setVault(body, ip) {
+    return this.#exclusive(() => this.#setVault(body, ip));
   }
 
-  async remove({ authKey }, ip) {
+  async #setVault({ authKey, vault }, ip) {
+    await this.verify(authKey, ip);
+    if (vault != null && !B64.test(vault)) throw httpError(400, 'invalid vault');
+    await this.#replace({ ...this.data, vault: vault ?? null });
+  }
+
+  remove(body, ip) {
+    return this.#exclusive(() => this.#remove(body, ip));
+  }
+
+  async #remove({ authKey }, ip) {
     await this.verify(authKey, ip);
     this.data = null;
     await rm(this.file, { force: true });

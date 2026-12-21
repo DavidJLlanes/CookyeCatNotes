@@ -157,15 +157,17 @@ export function DataSettings() {
         ? { value: b.serverOff, level: 'bad' as const }
         : sync.retryFrom !== null && sync.unreadable > 0
           ? { value: fmt(b.serverUnreadable, { n: sync.unreadable }), level: 'warn' as const }
-          : sync.status === 'error'
-            ? { value: b.serverError, level: 'warn' as const }
-            : sync.status === 'offline'
-              ? { value: b.serverOffline, level: 'warn' as const }
-              : local?.pending
-                ? { value: fmt(b.serverPending, { n: local.pending }), level: 'warn' as const }
-                : sync.lastSyncedAt
-                  ? { value: fmt(b.serverSynced, { when: ago(sync.lastSyncedAt) }), level: 'ok' as const }
-                  : { value: b.serverSyncing, level: 'warn' as const }),
+          : sync.status === 'error' && sync.refused > 0
+            ? { value: fmt(b.serverRefused, { n: sync.refused }), level: 'warn' as const }
+            : sync.status === 'error'
+              ? { value: b.serverError, level: 'warn' as const }
+              : sync.status === 'offline'
+                ? { value: b.serverOffline, level: 'warn' as const }
+                : local?.pending
+                  ? { value: fmt(b.serverPending, { n: local.pending }), level: 'warn' as const }
+                  : sync.lastSyncedAt
+                    ? { value: fmt(b.serverSynced, { when: ago(sync.lastSyncedAt) }), level: 'ok' as const }
+                    : { value: b.serverSyncing, level: 'warn' as const }),
     },
     {
       label: b.daily,

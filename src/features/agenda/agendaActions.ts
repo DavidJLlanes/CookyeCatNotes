@@ -117,11 +117,11 @@ export function removeActivity(day: DayKey, item: DayItem): void {
     edit(day, (m) => ({ ...m, skipped: [...(m.skipped ?? []), item.routineId!] }));
     return;
   }
-  const before = pageOf(day)?.agenda?.activities ?? [];
+  const { virtual: _virtual, ...removed } = item;
   edit(day, (m) => withActivities(m, (m.activities ?? []).filter((a) => a.id !== item.id)));
   useUi.getState().toast(t.agenda.removed, {
     label: t.toast.undo,
-    run: () => edit(day, (m) => withActivities(m, before)),
+    run: () => edit(day, (m) => withActivities(m, [...(m.activities ?? []).filter((a) => a.id !== item.id), removed])),
   });
 }
 
@@ -202,6 +202,8 @@ export function removeRoutine(id: string): void {
 /** Turns an activity into a full note, linked both ways, and opens it. */
 export function activityToNote(day: DayKey, item: DayItem, origin: Element | null): void {
   const note = notes().create({ title: item.text });
+  // New notes stay in memory until their first edit: save it now, or the activity could point to a note that never existed.
+  notes().update(note.id, { title: item.text });
   patchActivity(day, item, { noteId: note.id });
   feedback('pop');
   const r = origin?.getBoundingClientRect();

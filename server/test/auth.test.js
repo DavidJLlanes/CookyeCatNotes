@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -96,4 +96,23 @@ test('auth: a server that lost its password says so, so browsers never offer to 
   await after.load();
   assert.deepEqual(after.status(), { configured: false });
   await rm(dir, { recursive: true, force: true });
+});
+
+test('a password change the disk refuses leaves the old password working', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-auth-'));
+  const auth = new AuthStore(dir);
+  await auth.load();
+  const [old, next] = ['a'.repeat(64), 'b'.repeat(64)];
+  await auth.setup({ salt: 'c2FsdHNhbHQ=', authKey: old, vault: 'QUJDREVGRw==' });
+  await mkdir(join(dir, 'auth.json.tmp')); // makes the write fail
+  await assert.rejects(auth.change({ authKey: old, salt: 'bmV3c2FsdA==', newAuthKey: next, vault: null }));
+  assert.equal((await auth.login({ authKey: old })).vault, 'QUJDREVGRw==');
+});
+
+test('two setups at once: only one wins', async () => {
+  const auth = new AuthStore(await mkdtemp(join(tmpdir(), 'ccn-auth-')));
+  await auth.load();
+  const setup = (k) => auth.setup({ salt: 'c2FsdHNhbHQ=', authKey: k.repeat(64), vault: null });
+  const done = await Promise.allSettled([setup('a'), setup('b')]);
+  assert.deepEqual(done.map((d) => d.status), ['fulfilled', 'rejected']);
 });

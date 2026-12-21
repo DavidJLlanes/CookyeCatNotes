@@ -492,6 +492,7 @@ export const es = {
     serverPending: '{n} cambios esperando para subir',
     serverOffline: 'Sin conexión: se subirán al volver',
     serverError: 'El servidor no responde; tus notas siguen aquí',
+    serverRefused: '{n} no caben en el servidor (nota muy larga o espacio lleno); siguen en este dispositivo',
     serverUnreadable: '{n} cambios del servidor no se pudieron leer; se reintentará solo',
     serverSyncing: 'Sincronizando…',
     daily: 'Copia diaria',

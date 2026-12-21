@@ -50,12 +50,14 @@ const { server, tick } = createApp({
 server.listen(config.port, config.host, () => {
   console.log(`[push] listening on http://${config.host}:${config.port}${config.basePath}`);
 });
-const timer = setInterval(() => void tick(), config.tickMs);
-void tick();
+// A failed save (disk full…) must not take the whole service down with it.
+const deliver = () => void tick().catch((e) => console.error('[push] tick', e));
+const timer = setInterval(deliver, config.tickMs);
+deliver();
 
 const shutdown = () => {
   clearInterval(timer);
-  server.close(() => store.save().then(() => process.exit(0)));
+  server.close(() => store.save().catch((e) => console.error('[push] save', e)).then(() => process.exit(0)));
 };
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);

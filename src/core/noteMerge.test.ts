@@ -65,6 +65,46 @@ describe('mergeNote (sin pérdida de datos entre dispositivos)', () => {
 });
 
 describe('agenda day pages', () => {
+  const act = (id: string, state: 'todo' | 'done' = 'todo', text = id) => ({ id, text, state });
+  const page = (agenda: object, updatedAt: number, extra = {}) =>
+    createNote('agenda-2026-12-18', 1, { agenda: { day: '2026-12-18', ...agenda }, updatedAt, ...extra });
+  const opts = { conflictId: 'x', now: 10 };
+
+  it('an activity ticked on one device survives an unrelated change on the other', () => {
+    const base = page({ activities: [act('a'), act('b')] }, 1);
+    const local = page({ activities: [act('a'), act('b'), act('c')] }, 6);
+    const remote = page({ activities: [act('a', 'done'), act('b')] }, 5);
+    const list = mergeNote(base, local, remote, opts).merged.agenda!.activities!;
+    expect(list.map((a) => [a.id, a.state])).toEqual([['a', 'done'], ['b', 'todo'], ['c', 'todo']]);
+  });
+
+  it('an activity removed on one device but rewritten on the other stays; skipped routines add up', () => {
+    const base = page({ activities: [act('a')], skipped: ['r0'] }, 1);
+    const local = page({ activities: [], skipped: ['r0', 'r1'] }, 6);
+    const remote = page({ activities: [act('a', 'todo', 'nuevo texto')], skipped: ['r0', 'r2'] }, 5);
+    const meta = mergeNote(base, local, remote, opts).merged.agenda!;
+    expect(meta.activities!.map((a) => a.text)).toEqual(['nuevo texto']);
+    expect(meta.skipped).toEqual(['r0', 'r1', 'r2']);
+  });
+
+  it('the copy of a text conflict is a plain note: no second page for the day, no second reminder', () => {
+    const doc = (text: string) => ({ type: 'doc' as const, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
+    const reminder = { at: 99, repeat: 'none' as const, firedAt: null };
+    const base = page({}, 1, { doc: doc('a') });
+    const { merged, conflict } = mergeNote(base, page({}, 2, { doc: doc('b'), reminder }), page({}, 3, { doc: doc('c'), reminder }), opts);
+    expect(merged.reminder).toEqual(reminder);
+    expect(conflict).toMatchObject({ doc: doc('c'), reminder: null });
+    expect(conflict!.agenda).toBeUndefined();
+  });
+
+  it('a product renamed on two devices keeps the newer name, without a copy', () => {
+    const shop = (name: string, updatedAt: number) =>
+      createNote('shop-1', 1, { title: name, updatedAt, shop: { name, pending: true, inCatalog: false, addedAt: 1 } });
+    const { merged, conflict } = mergeNote(shop('Leche', 1), shop('Leche entera', 2), shop('Leche fresca', 3), opts);
+    expect(conflict).toBeNull();
+    expect([merged.title, merged.shop!.name]).toEqual(['Leche fresca', 'Leche fresca']);
+  });
+
   it('keeps activities added on two devices and honours a removal', () => {
     const a1 = { id: 'a', text: 'uno', state: 'todo' as const };
     const a2 = { id: 'b', text: 'dos', state: 'todo' as const };

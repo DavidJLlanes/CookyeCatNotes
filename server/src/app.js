@@ -286,7 +286,7 @@ export function createApp({ config, store, sync, auth, backups, publicKey, send,
           // The day's copy is taken BEFORE its first change lands.
           await backups?.maybe();
           const seq = await sync.push(space, body?.items, out);
-          return json(res, 200, { seq, rejected: out.rejected ?? [], invalid: out.invalid ?? [] });
+          return json(res, 200, { seq, rejected: out.rejected ?? [], held: out.held ?? [], invalid: out.invalid ?? [] });
         }
       }
       json(res, 404, { error: 'not found' });
@@ -299,6 +299,13 @@ export function createApp({ config, store, sync, auth, backups, publicKey, send,
       json(res, 500, { error: 'internal error' });
     }
   });
+
+  /**
+   * The device's record right now: the app may have uploaded a new list while
+   * a push was on its way, which replaces the record. Writing "sent" on the old
+   * one would send the same reminder again.
+   */
+  const current = (endpoint, device) => store.devices.get(endpoint) ?? device;
 
   let running = false;
   async function tick() {
@@ -320,10 +327,12 @@ export function createApp({ config, store, sync, auth, backups, publicKey, send,
           dirty = true;
           try {
             await send(device.subscription, JSON.stringify({ id: r.id, title: r.title, body: r.body }));
-            device.sent[r.key] = t;
-            (device.status ??= {}).lastOkAt = t;
+            const live = current(endpoint, device);
+            live.sent[r.key] = t;
+            (live.status ??= {}).lastOkAt = t;
           } catch (e) {
-            (device.status ??= {}).lastError = pushError(e, t);
+            const live = current(endpoint, device);
+            (live.status ??= {}).lastError = pushError(e, t);
             console.warn('[push] send failed', e.statusCode ?? '', String(e.body || e.message || e).slice(0, 200));
             if (isGone(e)) {
               store.expire(endpoint, t);
@@ -333,8 +342,8 @@ export function createApp({ config, store, sync, auth, backups, publicKey, send,
             // ticks. The retry is a one-shot copy so a repeating reminder
             // does not roll forward twice.
             const tries = (r.tries ?? 0) + 1;
-            if (tries < MAX_TRIES) device.reminders.push({ id: r.id, at: r.at, repeat: 'none', title: r.title, body: r.body, tries });
-            else device.sent[r.key] = t;
+            if (tries < MAX_TRIES) live.reminders.push({ id: r.id, at: r.at, repeat: 'none', title: r.title, body: r.body, tries });
+            else live.sent[r.key] = t;
           }
         }
       }
