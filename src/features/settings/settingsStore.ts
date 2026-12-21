@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { WeatherPlace } from '@/features/weather/weather';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type Accent = 'orange' | 'rose' | 'green' | 'blue' | 'violet';
 export const ACCENTS: readonly Accent[] = ['orange', 'rose', 'green', 'blue', 'violet'];
 export type ViewMode = 'masonry' | 'grid' | 'list' | 'timeline';
+export type WeatherMode = 'off' | 'city' | 'geo';
 export const VIEW_MODES: readonly ViewMode[] = ['masonry', 'grid', 'list', 'timeline'];
 
 interface SettingsState {
@@ -26,6 +28,10 @@ interface SettingsState {
   onboarded: boolean;
   /** Minutes away from the app before the password is asked again (0 = every time). */
   lockAfterMin: number;
+  /** The weather beside the greeting: hidden, a chosen town, or where the device is. */
+  weatherMode: WeatherMode;
+  /** The chosen town, or the last place the device was found in ('geo'). */
+  weatherPlace: WeatherPlace | null;
 }
 
 interface SettingsActions {
@@ -49,11 +55,13 @@ export const useSettings = create<SettingsState & SettingsActions>()(
       onboarded: false,
       // -1 = never: like any signed-in app, this device stays unlocked until you lock it.
       lockAfterMin: -1,
+      weatherMode: 'off',
+      weatherPlace: null,
       set: (key, value) => set({ [key]: value } as Partial<SettingsState>),
     }),
     {
       name: 'ccn.settings',
-      version: 6,
+      version: 7,
       migrate: (old, from) => {
         let state = old as Partial<SettingsState>;
         // v2: remember the unlock on this device by default (David's choice).
@@ -64,6 +72,8 @@ export const useSettings = create<SettingsState & SettingsActions>()(
         if (from < 5) delete (state as { tilt?: boolean }).tilt;
         // v6: choice of accent colour.
         if (from < 6) state = { ...state, accent: 'orange' };
+        // v7: weather beside the greeting, off until a place is chosen.
+        if (from < 7) state = { ...state, weatherMode: 'off', weatherPlace: null };
         return state as SettingsState;
       },
     },

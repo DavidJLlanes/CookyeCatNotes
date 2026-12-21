@@ -13,6 +13,7 @@ import { InstallApp } from './InstallApp';
 import { DataSettings } from './DataSettings';
 import { PhotoSettings } from '@/features/media/PhotoSettings';
 import { FeedbackSettings } from './FeedbackSettings';
+import { WeatherSettings } from '@/features/weather/WeatherSettings';
 import { ACCENTS, useSettings, type ThemePreference } from './settingsStore';
 import styles from './SettingsDialog.module.css';
 
@@ -46,6 +47,11 @@ export function SettingsDialog() {
             onChange={(e) => s.set('name', e.target.value)}
           />
         </Row>
+      </section>
+
+      <section className={styles.group}>
+        <h3>El tiempo</h3>
+        {open && <WeatherSettings />}
       </section>
 
       <section className={styles.group}>
