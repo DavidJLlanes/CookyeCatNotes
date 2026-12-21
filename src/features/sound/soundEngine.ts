@@ -3,7 +3,7 @@
  * generated on the fly, so it is instant, offline and weighs nothing.
  */
 
-export type SoundName = 'tap' | 'soft' | 'pop' | 'toggle' | 'whoosh' | 'drop' | 'chime' | 'pick' | 'trash' | 'page' | 'ink' | 'pencil' | 'stamp' | 'pin' | 'openBook' | 'closeBook' | 'rings';
+export type SoundName = 'tap' | 'soft' | 'pop' | 'toggle' | 'whoosh' | 'drop' | 'chime' | 'pick' | 'trash' | 'page' | 'ink' | 'pencil' | 'stamp' | 'pin' | 'openBook' | 'closeBook' | 'rings' | 'purr';
 
 let volume = 0.65;
 export function setSoundVolume(percent: number): void {
@@ -185,6 +185,25 @@ const NOTE = {
 } as const;
 
 const SOUNDS: Record<SoundName, (a: { ctx: AudioContext; out: GainNode }) => void> = {
+  purr: ({ ctx, out }) => {
+    // Two soft breaths with a pulsing throat resonance audible on a small speaker.
+    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.4), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let phase = 0;
+    let air = 0;
+    for (let i = 0; i < data.length; i++) {
+      const t = i / ctx.sampleRate;
+      phase += (24 + 2 * Math.sin(4.5 * t)) * 2 * Math.PI / ctx.sampleRate;
+      const breath = Math.sin(Math.PI * i / data.length) * (0.72 + 0.28 * Math.sin(t * 9));
+      air = 0.93 * air + 0.07 * (Math.random() * 2 - 1);
+      data[i] = breath * (0.58 + 0.42 * Math.cos(phase)) *
+        (0.21 * Math.sin(phase * 5) + 0.09 * Math.sin(phase * 8) + air * 0.35);
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(out);
+    source.start();
+  },
   tap: (a) => tone(a, { type: 'triangle', from: NOTE.A6, to: NOTE.A5, duration: 0.04, gain: 0.12 }),
   soft: (a) => tone(a, { type: 'sine', from: NOTE.D6, to: NOTE.A5, duration: 0.05, gain: 0.08 }),
   pick: (a) => tone(a, { type: 'sine', from: NOTE.E5, to: NOTE.B5, duration: 0.09, gain: 0.14 }),

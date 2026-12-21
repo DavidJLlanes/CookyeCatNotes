@@ -1,3 +1,4 @@
+import { usePet } from '@/features/pet/petStore';
 import { motion, useAnimationControls, useInView } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { feedback } from '@/features/sound/feedback';
@@ -17,7 +18,14 @@ interface CookieCatProps {
 }
 
 /** The approved portrait, with independently articulated ears and eyelid overlays. */
-export function CookieCat({ size = 120, scene = 'idle', interactive = true, float = true }: CookieCatProps) {
+export function CookieCat(props: CookieCatProps) {
+  const quiet = usePet((s) => s.quiet);
+  const size = props.size ?? 120;
+  if (quiet) return <div aria-hidden style={{ width: size, height: size }} />;
+  return <Portrait {...props} />;
+}
+
+function Portrait({ size = 120, scene = 'idle', interactive = true, float = true }: CookieCatProps) {
   const id = useId().replace(/:/g, '');
   const root = useRef<HTMLDivElement>(null);
   const inView = useInView(root);
@@ -79,7 +87,7 @@ export function CookieCat({ size = 120, scene = 'idle', interactive = true, floa
   const onTap = async () => {
     if (!interactive || busy.current) return;
     busy.current = true;
-    feedback('pop');
+    feedback('purr');
     setHappy(true);
     clearTimeout(happyTimer.current);
     // Schedule before awaiting Motion so interrupted animations cannot leave a stuck expression.

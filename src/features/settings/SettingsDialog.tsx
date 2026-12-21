@@ -8,6 +8,7 @@ import { Button, Segmented } from '@/ui/Controls';
 import { Icon3D, type IconTone } from '@/ui/icons/Icon3D';
 import type { GlyphName } from '@/ui/icons/glyphs';
 import { Sheet } from '@/ui/Sheet';
+import { PetSettings } from '@/features/pet/Companion';
 import { InstallApp } from './InstallApp';
 import { DataSettings } from './DataSettings';
 import { PhotoSettings } from '@/features/media/PhotoSettings';
@@ -82,6 +83,11 @@ export function SettingsDialog() {
             options={(['full', 'reduced'] as const).map((v) => ({ value: v, label: t.settings.motions[v] }))}
           />
         </Row>
+      </section>
+
+      <section className={styles.group}>
+        <h3>CookyeCat</h3>
+        {open && <PetSettings />}
       </section>
 
       <section className={styles.group}>

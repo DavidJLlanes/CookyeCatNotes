@@ -1,3 +1,4 @@
+import { Companion } from '@/features/pet/Companion';
 import { NoteEditorHost } from '@/features/editor/NoteEditor';
 import { LabelsEditor } from '@/features/labels/LabelsEditor';
 import { Onboarding } from '@/features/onboarding/Onboarding';
@@ -29,6 +30,7 @@ export default function OpenApp() {
         </div>
       </Stage>
       <TabBar />
+      <Companion />
       <NoteEditorHost />
       <SettingsDialog />
       <LabelsEditor />

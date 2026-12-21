@@ -1,3 +1,4 @@
+import { usePet } from '@/features/pet/petStore';
 import { motion } from 'motion/react';
 import avif40 from '@/ui/brand/art/logo-40.avif?no-inline';
 import avif80 from '@/ui/brand/art/logo-80.avif?no-inline';
@@ -13,6 +14,7 @@ const WEBP = `${webp40} 40w, ${webp80} 80w, ${webp120} 120w`;
 
 /** The cookie-cat mark. Wiggles playfully on hover/tap. */
 export function Logo({ size = 36 }: { size?: number }) {
+  if (usePet((s) => s.quiet)) return <span aria-hidden style={{ width: size, height: size }} />;
   return (
     <motion.picture
       style={{ display: 'block', width: size, height: size, filter: 'drop-shadow(0 3px 6px var(--art-shadow))' }}

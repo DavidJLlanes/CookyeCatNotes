@@ -1,3 +1,4 @@
+import { usePet } from '@/features/pet/petStore';
 import { useId, useState, useSyncExternalStore } from 'react';
 import { installState, requestInstall, subscribeInstall } from '@/app/installPrompt';
 import { isIos, isStandalone } from '@/features/reminders/notifications';
@@ -7,6 +8,7 @@ import cat from '@/ui/brand/art/logo-120.webp?no-inline';
 import styles from './SettingsDialog.module.css';
 
 export function InstallApp() {
+  const quiet = usePet((s) => s.quiet);
   const state = useSyncExternalStore(subscribeInstall, installState);
   const [help, setHelp] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,7 +33,7 @@ export function InstallApp() {
         aria-expanded={installed || state === 'manual' ? help : undefined}
         aria-controls={instructions} onClick={install}>
         <span className={styles.installMark} aria-hidden="true">
-          <img src={cat} width="42" height="42" alt="" />
+          {quiet ? <Icon name="note" size={26} /> : <img src={cat} width="42" height="42" alt="" />}
           <span><Icon name={installed ? 'check' : 'download'} size={15} strokeWidth={2.5} /></span>
         </span>
         <span className={styles.installTitle}>{installed ? 'Web app instalada' : 'Instalar CookyeCat Notes'}</span>
