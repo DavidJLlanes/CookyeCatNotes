@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { addMonths, fromKey, isDayKey, monthGrid, monthStart, type CalendarEvent, type DayKey } from '@/core/agenda';
 import { useNotes } from '@/features/notes/notesStore';
+import { saveEvent } from './agendaActions';
 import { useUi } from '@/features/shell/uiStore';
 import { feedback } from '@/features/sound/feedback';
 import { Sheet } from '@/ui/Sheet';
@@ -25,9 +26,10 @@ export function EventProvider({ events, day, children }: {
   events: ReadonlyMap<string, CalendarEvent>; day: DayKey; children: ReactNode;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
-  const items = useMemo(() => Array.from(events, ([id, e]) => ({ ...e, id }))
-    .filter((e) => isDayKey(e.start) && isDayKey(e.end) && e.end >= e.start && typeof e.name === 'string' &&
-      palette.some((p) => p[1] === e.color))
+  // An event with a colour this version doesn't know (a newer device) is still shown, in the first colour.
+  const items = useMemo(() => Array.from(events, ([id, e]) => ({ ...e, id,
+      color: palette.some((p) => p[1] === e.color) ? e.color : palette[0][1] }))
+    .filter((e) => isDayKey(e.start) && isDayKey(e.end) && e.end >= e.start && typeof e.name === 'string')
     .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id)), [events]);
   const edit = (entry?: Entry) => setDraft(entry ?? { start: day, end: day, name: '', color: palette[0][1] });
   const close = () => setDraft(null);
@@ -86,15 +88,12 @@ function EventForm({ initial, close }: { initial: Draft; close: () => void }) {
   };
   const save = () => {
     if (!valid || !name.trim()) return;
-    const store = useNotes.getState();
     const event = { start, end, color, name: name.trim() };
-    const id = initial.id ?? store.create({ agenda: { event } }).id;
-    if (!store.notes[id]?.agenda?.event) {
+    if (!saveEvent(event, initial.id)) {
       useUi.getState().toast('El evento ya no está disponible.');
       close();
       return;
     }
-    store.update(id, { agenda: { event } });
     const view = useAgendaView.getState();
     if (view.mode === 'month' && (monthStart(start) > view.month || monthStart(end) < view.month)) {
       view.setMonth(start);
