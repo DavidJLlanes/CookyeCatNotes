@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createNote } from './note';
+import { createNote, type Reminder } from './note';
 import { afterFired, dueNotes, nextDueAt, nextOccurrence } from './reminder';
 
 const at = (s: string): number => new Date(s).getTime();
@@ -7,6 +7,19 @@ const at = (s: string): number => new Date(s).getTime();
 describe('reminders', () => {
   it('rolls monthly reminders to the last valid day', () => {
     expect(nextOccurrence(at('2026-01-31T09:00:00'), 'monthly')).toBe(at('2026-02-28T09:00:00'));
+  });
+
+  it('a monthly reminder on the 31st goes back to the 31st after February', () => {
+    let r: Reminder = { at: at('2026-01-31T09:00:00'), repeat: 'monthly', firedAt: null };
+    r = afterFired(r, at('2026-01-31T09:00:01'));
+    expect(r.at).toBe(at('2026-02-28T09:00:00'));
+    r = afterFired(r, at('2026-02-28T09:00:01'));
+    expect(r.at).toBe(at('2026-03-31T09:00:00'));
+    r = afterFired(r, at('2026-03-31T09:00:01'));
+    expect(r.at).toBe(at('2026-04-30T09:00:00'));
+    expect(nextOccurrence(at('2026-04-30T09:00:00'), 'monthly', 1, 31)).toBe(at('2026-05-31T09:00:00'));
+    // A leap-day yearly reminder returns to the 29th on leap years.
+    expect(nextOccurrence(at('2031-02-28T09:00:00'), 'yearly', 1, 29)).toBe(at('2032-02-29T09:00:00'));
   });
 
   it('handles leap-day yearly reminders', () => {

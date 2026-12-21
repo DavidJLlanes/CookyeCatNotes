@@ -281,11 +281,37 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
   recover(notes: Note[]): Promise<void> {
     return this.tx(async () => {
       const current = await this.db.notes.bulkGet(notes.map((n) => n.id));
-      const newer = notes.filter((n, i) => !current[i] || current[i]!.updatedAt < n.updatedAt);
+      const newer: Note[] = [];
+      for (const [i, n] of notes.entries()) {
+        const stored = current[i];
+        if (stored && stored.updatedAt >= n.updatedAt) continue;
+        newer.push(await this.withCompleteMedia(n, stored));
+      }
       if (!newer.length) return;
       await this.db.notes.bulkPut(newer);
       await this.track(newer.map((n) => `n:${n.id}` as const));
     });
+  }
+
+  /**
+   * A journaled note may point at a photo or recording whose pieces never
+   * reached IndexedDB (the app was killed while attaching it). That one is
+   * left out, and whatever the stored note had in its place is kept, so the
+   * note never ends up with a broken attachment or loses the previous one.
+   */
+  private async withCompleteMedia(note: Note, stored: Note | undefined): Promise<Note> {
+    if (!note.media?.length) return note;
+    const complete: Attachment[] = [];
+    let dropped = false;
+    for (const m of note.media) {
+      const count = await this.db.mediaParts.where('assetId').equals(m.id).count();
+      if (count >= m.parts) complete.push(m);
+      else dropped = true;
+    }
+    if (!dropped) return note;
+    const kept = new Set(complete.map((m) => m.id));
+    const back = (stored?.media ?? []).filter((m) => !kept.has(m.id));
+    return { ...note, media: [...complete, ...back] };
   }
 
   private async cleanAssets(candidates: Attachment[]): Promise<void> {

@@ -24,6 +24,15 @@ let disconnect: () => void;
 beforeAll(async () => {
   // A previous session was killed before IndexedDB committed this edit.
   localStorage.setItem('ccn.journal', JSON.stringify([createNote('lost', 1, { title: 'Sobrevivo', text: 'x' })]));
+  // …and two tabs were editing at once: each kept its own journal.
+  localStorage.setItem('ccn.journal.tabA', JSON.stringify([{ ...createNote('both', 1, { title: 'Vieja' }), updatedAt: 5 }]));
+  localStorage.setItem(
+    'ccn.journal.tabB',
+    JSON.stringify([
+      { ...createNote('both', 1, { title: 'Nueva' }), updatedAt: 9 },
+      createNote('tabB', 1, { title: 'De la otra pestaña' }),
+    ]),
+  );
   disconnect = useNotes.getState().connect(repo);
   await until(() => useNotes.getState().hydrated);
 });
@@ -33,11 +42,19 @@ afterAll(async () => {
 });
 
 const stored = async (id: string) => db.notes.get(id);
+/** Every journal in localStorage (one per tab since 1.28, plus the old shared key). */
+const journals = (): string | null => {
+  const keys = Object.keys(localStorage).filter((k) => k === 'ccn.journal' || k.startsWith('ccn.journal.'));
+  return keys.length ? keys.map((k) => localStorage.getItem(k)).join('') : null;
+};
 
 describe('store de notas: nada se pierde', () => {
   it('recupera al arrancar las ediciones que no llegaron a guardarse', async () => {
     await until(async () => (await stored('lost'))?.title === 'Sobrevivo');
-    expect(localStorage.getItem('ccn.journal')).toBeNull();
+    await until(async () => (await stored('tabB'))?.title === 'De la otra pestaña');
+    // The newest version of a note journaled by two tabs wins.
+    expect((await stored('both'))?.title).toBe('Nueva');
+    await until(() => journals() === null);
   });
 
   it('cada edición se refleja al instante en el diario de emergencia', async () => {
@@ -45,9 +62,11 @@ describe('store de notas: nada se pierde', () => {
     const n = s.create();
     s.update(n.id, { title: 'Escribiendo' });
     // Synchronous: before any IndexedDB write could have happened.
-    expect(localStorage.getItem('ccn.journal')).toContain('Escribiendo');
+    expect(journals()).toContain('Escribiendo');
+    // This tab writes its own key, never the shared one another tab could overwrite.
+    expect(localStorage.getItem('ccn.journal')).toBeNull();
     await until(async () => (await stored(n.id))?.title === 'Escribiendo');
-    await until(() => localStorage.getItem('ccn.journal') === null);
+    await until(() => journals() === null);
   });
 
   it('al ocultar la app se guarda enseguida lo pendiente', async () => {

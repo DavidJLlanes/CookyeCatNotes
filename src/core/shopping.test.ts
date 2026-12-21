@@ -13,8 +13,9 @@ const p = (id: string, name: string, extra: Partial<Product> = {}): Product => (
 describe('shopping', () => {
   it('recognises the same product however it is typed', () => {
     expect(normalizeName('  Café  ')).toBe(normalizeName('cafe'));
-    expect(shopId('Aceite de oliva')).toBe('shop-aceite-de-oliva');
-    expect(shopId('Piña')).toBe('shop-pina');
+    // Random: the id reaches the sync server in the clear and must not reveal the product.
+    expect(shopId()).toMatch(/^shop-[\w-]{16}$/);
+    expect(shopId()).not.toBe(shopId());
   });
 
   it('reads amounts from what was typed', () => {

@@ -1,5 +1,4 @@
 import { findByName, parseEntry, shopId, tidyName, type Product, type ShopItem } from '@/core/shopping';
-import { newId } from '@/core/id';
 import { useNotes } from '@/features/notes/notesStore';
 import { useUi } from '@/features/shell/uiStore';
 import { feedback } from '@/features/sound/feedback';
@@ -29,12 +28,13 @@ function patch(id: string, change: Partial<ShopItem>): void {
   if (current) write(id, { ...current, ...change });
 }
 
-/** Creates the record of a new product (its id comes from its name). */
+/**
+ * Creates the record of a new product. Its id is random: the record id travels
+ * to the sync server unencrypted, so it must not say what the product is
+ * (products from before 1.28 keep their old name-based id).
+ */
 function createProduct(shop: ShopItem): string {
-  const base = shopId(shop.name);
-  const taken = store().notes[base];
-  const id = taken && !taken.shop?.name ? base : taken ? `${base}-${newId().slice(0, 6)}` : base;
-  const note = store().create({ id, title: shop.name, shop });
+  const note = store().create({ id: shopId(), title: shop.name, shop });
   // New notes stay in memory until their first edit: a product is complete as created.
   write(note.id, shop);
   return note.id;

@@ -14,25 +14,66 @@ const STALE_MS = 12 * 60 * 60 * 1000;
 const MAX_TIMEOUT = 2 ** 31 - 1;
 
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** Notes whose reminder is being shown right now (a check can run again meanwhile). */
+const delivering = new Set<string>();
+/** Failed attempts per occurrence (`id:at`): retried on the next checks, then given up. */
+const failures = new Map<string, number>();
+const MAX_ATTEMPTS = 5;
+/** Notes whose notification was answered («Hecho», «Posponer») before the app loaded: not shown again. */
+const answered = new Map<string, number>();
+/** How long such an answer counts (only for the occurrence that was due as the app opened). */
+const ANSWER_MS = 2 * 60 * 1000;
+
+/**
+ * Marks a note's due reminder as already seen by the person (they tapped a
+ * button on its notification), so opening the app doesn't show it again.
+ */
+export function acknowledgeReminder(noteId: string): void {
+  answered.set(noteId, Date.now() + ANSWER_MS);
+}
+
+async function deliverOne(note: Note, now: number): Promise<void> {
+  const reminder = note.reminder!;
+  const occurrence = `${note.id}:${reminder.at}`;
+  const seen = (answered.get(note.id) ?? 0) > now && reminder.at <= now;
+  answered.delete(note.id);
+  let shown = !(now - reminder.at < STALE_MS) || seen;
+  if (!shown) {
+    // Not over the lock screen; and a private note never shows its title or text.
+    if (document.visibilityState === 'visible' && useLock.getState().mode === 'open') {
+      feedback('chime');
+      const label = note.locked ? t.reminder.title : note.title.trim() || note.text.trim().slice(0, 40) || t.reminder.title;
+      useUi.getState().toast(`⏰ ${label}`, {
+        label: t.reminder.view,
+        run: () => useUi.getState().openEditor(note.id, null),
+      });
+      shown = true;
+    }
+    try {
+      // false = notifications not allowed here: nothing to retry, the app shows it as due.
+      await showReminderNotification(note);
+      shown = true;
+    } catch (e) {
+      console.warn('[reminder] notification failed', e);
+      const attempts = (failures.get(occurrence) ?? 0) + 1;
+      failures.set(occurrence, attempts);
+      // Kept pending (tried again on the next check), unless it keeps failing.
+      if (attempts >= MAX_ATTEMPTS) shown = true;
+    }
+  }
+  if (!shown) return;
+  failures.delete(occurrence);
+  // The note may have changed while the notification was being shown.
+  const current = useNotes.getState().notes[note.id]?.reminder;
+  if (!current || current.at !== reminder.at || current.firedAt !== null) return;
+  useNotes.getState().update(note.id, { reminder: afterFired(current, Date.now()) }, { touch: false });
+}
 
 function deliver(notes: Note[], now: number): void {
-  const store = useNotes.getState();
   for (const note of notes) {
-    const reminder = note.reminder!;
-    const fresh = now - reminder.at < STALE_MS;
-    if (fresh) {
-      showReminderNotification(note).catch((e: unknown) => console.warn('[reminder] notification failed', e));
-      // Not over the lock screen; and a private note never shows its text.
-      if (document.visibilityState === 'visible' && useLock.getState().mode === 'open') {
-        feedback('chime');
-        const label = note.title.trim() || (note.locked ? '' : note.text.trim().slice(0, 40)) || t.reminder.title;
-        useUi.getState().toast(`⏰ ${label}`, {
-          label: t.reminder.view,
-          run: () => useUi.getState().openEditor(note.id, null),
-        });
-      }
-    }
-    store.update(note.id, { reminder: afterFired(reminder, now) }, { touch: false });
+    if (delivering.has(note.id)) continue;
+    delivering.add(note.id);
+    void deliverOne(note, now).finally(() => delivering.delete(note.id));
   }
 }
 

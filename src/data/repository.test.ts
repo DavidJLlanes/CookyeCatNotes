@@ -169,6 +169,20 @@ describe('sincronización sin pérdida de ediciones', () => {
     expect(notes.find((n) => n.id === 'a')?.text).toBe('nueva');
     expect(notes.find((n) => n.id === 'b')?.text).toBe('perdida');
   });
+
+  it('recover no deja una foto a medias: conserva la anterior y el texto nuevo', async () => {
+    const { repo, db } = setup();
+    const before = createNote('p', 1, { text: 'antes', updatedAt: 2, media: [photo] });
+    await repo.putNotes([before], parts);
+    // The app was killed while swapping the photo: the new one's pieces never arrived.
+    const half: Photo = { ...photo, id: 'half', parts: 3 };
+    await db.mediaParts.put({ id: 'half_0', assetId: 'half', index: 0, data: btoa('X') });
+    await repo.recover([{ ...before, text: 'después', updatedAt: 9, media: [half] }]);
+    const after = await db.notes.get('p');
+    expect(after?.text).toBe('después');
+    expect(after?.media?.map((m) => m.id)).toEqual(['picture']);
+    expect(await repo.readAsset(after!.media![0]!)).not.toBeNull();
+  });
 });
 
 describe('copias de seguridad', () => {
