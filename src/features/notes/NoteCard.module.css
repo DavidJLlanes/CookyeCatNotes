@@ -393,16 +393,8 @@
   margin-bottom: 12px;
 }
 
-/* Let the wax straddle the top edge. Keep the original total vertical padding. */
+/* The seal sits 9px above the edge, within the 12px mobile row gap. */
 .card[data-sealed] { overflow: visible; }
 .card[data-sealed]::after { border-radius: inherit; }
 .card[data-sealed][data-bare-photo] figure { overflow: hidden; border-radius: inherit; }
-.card[data-sealed]:not([data-bare-photo]) { padding-top: 17px; padding-bottom: 14px; }
-.card[data-sealed]:is([data-kind='short'],[data-kind='phrase']) { padding-bottom: 10px; }
-.card[data-sealed]:is([data-kind='list'],[data-kind='photo']):not([data-bare-photo]) { padding-bottom: 15px; }
-@media (max-width: 720px) {
-  .card[data-sealed]:not([data-bare-photo]) { padding-top: 17px; padding-bottom: 10px; }
-  .card[data-sealed]:is([data-kind='short'],[data-kind='phrase']) { padding-bottom: 6px; }
-  .card[data-sealed]:is([data-kind='list'],[data-kind='photo']):not([data-bare-photo]) { padding-bottom: 10px; }
-  .card[data-sealed][data-mode='grid']:not([data-bare-photo]) { padding-top: 15px; padding-bottom: 4px; }
-}
+.card[data-sealed]:not([data-bare-photo]) { padding-top: 43px; }

@@ -648,7 +648,8 @@ function MemoBoard({
   );
   const estimateHeight = useCallback(
     (item: WallItem, columnWidth: number, m: LayoutMode) =>
-      estimateCardHeight(cardShape(item.note, unlocked, view === 'list' || view === 'timeline'), columnWidth, m),
+      estimateCardHeight(cardShape(item.note, unlocked, view === 'list' || view === 'timeline'), columnWidth, m) +
+      (item.note.seal && (!item.note.locked || unlocked) ? 28 : 0),
     [unlocked, view],
   );
   const onSelect = useCallback(

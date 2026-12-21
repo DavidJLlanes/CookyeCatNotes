@@ -33,7 +33,7 @@ export function MonthSeal({ day, prefix }: { day: DayKey; prefix: string }) {
     const n = s.notes[dayNoteId(day)];
     return n && (!n.locked || unlocked) && n.trashedAt === null ? validSeal(n.seal) : null;
   });
-  return <span id={prefix + day} className={styles.mini}>
+  return <span id={prefix + day} className={styles.mini} data-month-seal={seal ?? undefined}>
     {seal && <img src={wax[seal][0]} alt={wax[seal][1]} />}
   </span>;
 }

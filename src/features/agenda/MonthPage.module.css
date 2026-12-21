@@ -250,3 +250,14 @@
     margin-bottom: var(--space-3);
   }
 }
+
+/* Keep the day legible even in a six-week month. */
+.cell:has([data-month-seal]) { min-height: 48px; }
+.cell:has([data-month-seal]) .num {
+  height: 17px;
+  line-height: 17px;
+  font-size: 15px;
+  transform: translateY(15px);
+}
+.cell[data-selected]:has([data-month-seal])::before { height: 100%; max-height: 50px; }
+.cell:has([data-month-seal]) .dot { left: 2px; top: calc(50% + 13px); }

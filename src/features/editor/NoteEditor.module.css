@@ -421,3 +421,6 @@
 .ghost:empty {
   display: none;
 }
+
+/* Clear the drag handle and keep the stamped header above the scrolling title. */
+.header:has([data-place='editor'][data-wax]) { min-height: 96px; }
