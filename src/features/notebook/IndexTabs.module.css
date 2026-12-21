@@ -34,6 +34,7 @@
   -webkit-tap-highlight-color: transparent;
   background:
     linear-gradient(var(--paper-night), var(--paper-night)),
+    linear-gradient(var(--paper-wash), var(--paper-wash)),
     url('@/ui/textures/paper.webp') 40px 0 / 384px 384px,
     #e9dcbd;
   box-shadow:
@@ -67,6 +68,7 @@
   filter: none;
   background:
     linear-gradient(var(--paper-night), var(--paper-night)),
+    linear-gradient(var(--paper-wash), var(--paper-wash)),
     url('@/ui/textures/paper.webp') 40px 0 / 384px 384px,
     var(--paper-solid);
 }

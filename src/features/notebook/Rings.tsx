@@ -48,11 +48,11 @@ export function Rings({ spread }: { spread: boolean }) {
           <defs>
             {/* Across the wire: lit top, warm body, deep shade, a little reflected light. */}
             <linearGradient id={g('ring')} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#fff7dc" />
-              <stop offset="0.2" stopColor="#f6d47a" />
-              <stop offset="0.5" stopColor="#c9952f" />
-              <stop offset="0.82" stopColor="#7a5112" />
-              <stop offset="1" stopColor="#b0832e" />
+              <stop offset="0" stopColor="var(--metal-light)" />
+              <stop offset="0.2" stopColor="var(--metal-glint)" />
+              <stop offset="0.5" stopColor="var(--champagne)" />
+              <stop offset="0.82" stopColor="var(--metal-shade)" />
+              <stop offset="1" stopColor="var(--metal-shade)" />
             </linearGradient>
             {/* A band of light that runs once across the gold when the planner appears. */}
             <linearGradient id={g('sheen')} gradientUnits="userSpaceOnUse" x1="-40" y1="0" x2="0" y2="0">
@@ -74,8 +74,8 @@ export function Rings({ spread }: { spread: boolean }) {
             return (
               <g key={y} fill="none" strokeLinecap="round">
                 <path d={d} stroke="#3a2406" strokeWidth="5.8" />
-                <path d={d} stroke="#9c6c22" strokeWidth="4" />
-                <path d={d} transform="translate(0 -0.8)" stroke="#e0b867" strokeOpacity="0.45" strokeWidth="0.9" />
+                <path d={d} stroke="var(--metal-shade)" strokeWidth="4" />
+                <path d={d} transform="translate(0 -0.8)" stroke="var(--champagne)" strokeOpacity="0.45" strokeWidth="0.9" />
               </g>
             );
           })}
@@ -92,7 +92,7 @@ export function Rings({ spread }: { spread: boolean }) {
                 {/* Upper half over everything: shadow on the paper, dark rim, gold, specular line. */}
                 <path d={top} transform="translate(2.2 4)" stroke="#2a1606" strokeOpacity="0.16" strokeWidth="8" />
                 <path d={top} transform="translate(1 2)" stroke="#2a1606" strokeOpacity="0.24" strokeWidth="6.4" />
-                <path d={top} stroke="#4a2f08" strokeWidth="6.8" />
+                <path d={top} stroke="var(--chocolate)" strokeWidth="6.8" />
                 <path d={top} stroke={`url(#${g('ring')})`} strokeWidth="5.4" />
                 <path d={top} transform="translate(-0.3 -1.3)" stroke="#fffdf2" strokeOpacity="0.85" strokeWidth="1.1" />
                 <path d={top} stroke={`url(#${g('sheen')})`} strokeWidth="4.2" />
@@ -133,28 +133,28 @@ function Plate({ x, w, h, ys, id }: { x: number; w: number; h: number; ys: numbe
       <defs>
         {/* Across the plate: rolled dark edge, warm side, bright crown, falling side, deep edge. */}
         <linearGradient id={body} gradientUnits="userSpaceOnUse" x1={left} y1="0" x2={left + w} y2="0">
-          <stop offset="0" stopColor="#4a2f07" />
-          <stop offset="0.07" stopColor="#8c5f18" />
-          <stop offset="0.2" stopColor="#d3a548" />
-          <stop offset="0.36" stopColor="#fbe7a6" />
-          <stop offset="0.44" stopColor="#fff8de" />
-          <stop offset="0.54" stopColor="#ecc66c" />
-          <stop offset="0.74" stopColor="#b07c27" />
-          <stop offset="0.92" stopColor="#6e4a10" />
+          <stop offset="0" stopColor="var(--chocolate)" />
+          <stop offset="0.07" stopColor="var(--metal-shade)" />
+          <stop offset="0.2" stopColor="var(--champagne)" />
+          <stop offset="0.36" stopColor="var(--metal-glint)" />
+          <stop offset="0.44" stopColor="var(--metal-light)" />
+          <stop offset="0.54" stopColor="var(--metal-glint)" />
+          <stop offset="0.74" stopColor="var(--metal-shade)" />
+          <stop offset="0.92" stopColor="var(--leather)" />
           <stop offset="1" stopColor="#3e2705" />
         </linearGradient>
         <linearGradient id={cap} gradientUnits="userSpaceOnUse" x1={left - 4} y1="0" x2={left + w + 4} y2="0">
-          <stop offset="0" stopColor="#4a2f07" />
+          <stop offset="0" stopColor="var(--chocolate)" />
           <stop offset="0.25" stopColor="#c9993e" />
-          <stop offset="0.42" stopColor="#fff2c6" />
-          <stop offset="0.6" stopColor="#d9ac52" />
-          <stop offset="1" stopColor="#4e3208" />
+          <stop offset="0.42" stopColor="var(--metal-light)" />
+          <stop offset="0.6" stopColor="var(--champagne)" />
+          <stop offset="1" stopColor="var(--chocolate)" />
         </linearGradient>
         <radialGradient id={rivet} cx="0.38" cy="0.32" r="0.75">
           <stop offset="0" stopColor="#fffbe8" />
-          <stop offset="0.35" stopColor="#e7c070" />
-          <stop offset="0.8" stopColor="#8a5d16" />
-          <stop offset="1" stopColor="#4a2f07" />
+          <stop offset="0.35" stopColor="var(--champagne)" />
+          <stop offset="0.8" stopColor="var(--metal-shade)" />
+          <stop offset="1" stopColor="var(--chocolate)" />
         </radialGradient>
         {/* Soft light falling along the length, brightest near the top where the lamp is. */}
         <linearGradient id={gloss} x1="0" y1="0" x2="0" y2="1">
@@ -174,13 +174,13 @@ function Plate({ x, w, h, ys, id }: { x: number; w: number; h: number; ys: numbe
       <rect x={left + 0.5} y={top + 0.5} width={w - 1} height={bottom - top - 1} rx={w / 2} fill="none" stroke="#3a2405" strokeOpacity="0.7" strokeWidth="1" />
       {/* Seam where the two hinged halves meet, with its lit lip. */}
       <path d={`M${x + 1} ${top + 18} V${bottom - 18}`} stroke="#5a3a0a" strokeOpacity="0.55" strokeWidth="1" />
-      <path d={`M${x + 2} ${top + 18} V${bottom - 18}`} stroke="#fff6d8" strokeOpacity="0.5" strokeWidth="0.7" />
+      <path d={`M${x + 2} ${top + 18} V${bottom - 18}`} stroke="var(--metal-light)" strokeOpacity="0.5" strokeWidth="0.7" />
 
       {/* Slots and pressed studs where the rings come out. */}
       {ys.map((y) => (
         <g key={y}>
           <rect x={left + 5} y={y + 3} width={w - 10} height={4.5} rx={2.25} fill="#241504" opacity="0.85" />
-          <rect x={left + 5} y={y + 7} width={w - 10} height={1} rx={0.5} fill="#fff4cc" opacity="0.45" />
+          <rect x={left + 5} y={y + 7} width={w - 10} height={1} rx={0.5} fill="var(--metal-light)" opacity="0.45" />
           {[x - w * 0.28, x + w * 0.28].map((sx) => (
             <g key={sx}>
               <circle cx={sx} cy={y + 13} r={2.1} fill="#5a3a0a" opacity="0.5" />
@@ -198,7 +198,7 @@ function Plate({ x, w, h, ys, id }: { x: number; w: number; h: number; ys: numbe
           <rect x={left - 2.5} y={cy - (i ? 11.5 : 3.5)} width={w + 5} height={15} rx={7.5} fill="none" stroke="#3a2405" strokeOpacity="0.7" strokeWidth="1" />
           <circle cx={x} cy={i ? cy - 22 : cy + 22} r={4.4} fill="#3a2405" opacity="0.55" />
           <circle cx={x - 0.4} cy={i ? cy - 22.5 : cy + 21.5} r={3.8} fill={`url(#${rivet})`} />
-          <circle cx={x - 0.4} cy={i ? cy - 22.5 : cy + 21.5} r={1.3} fill="#4a2f07" opacity="0.75" />
+          <circle cx={x - 0.4} cy={i ? cy - 22.5 : cy + 21.5} r={1.3} fill="var(--chocolate)" opacity="0.75" />
         </g>
       ))}
     </g>

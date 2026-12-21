@@ -15,7 +15,7 @@ const WEBP = `${webp40} 40w, ${webp80} 80w, ${webp120} 120w`;
 export function Logo({ size = 36 }: { size?: number }) {
   return (
     <motion.picture
-      style={{ display: 'block', width: size, height: size, filter: 'drop-shadow(0 3px 6px rgba(150, 70, 20, 0.25))' }}
+      style={{ display: 'block', width: size, height: size, filter: 'drop-shadow(0 3px 6px var(--art-shadow))' }}
       whileHover={{ rotate: [0, -10, 8, -4, 0], scale: 1.08, transition: { duration: 0.6 } }}
       whileTap={{ scale: 0.88 }}
       transition={spring.jelly}

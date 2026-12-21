@@ -72,7 +72,7 @@
   transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.swatch[data-accent='orange'] { background: linear-gradient(145deg, #ffb35c, #f0782f 55%, #c94f1c); }
+.swatch[data-accent='orange'] { background: var(--cookie-grad); }
 .swatch[data-accent='rose'] { background: linear-gradient(145deg, #ffa3b6, #ec5373 55%, #b8304f); }
 .swatch[data-accent='green'] { background: linear-gradient(145deg, #8fdba3, #3fae6a 55%, #247a49); }
 .swatch[data-accent='blue'] { background: linear-gradient(145deg, #93c8ff, #3d86e8 55%, #2559b5); }

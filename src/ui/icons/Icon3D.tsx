@@ -114,9 +114,9 @@ function GlossyIcon({ name, tone, size = 40, interactive = true, active = false 
 }
 
 /**
- * The glyph as a small sculpted object: a dark extruded "side" offset down and
+ * The glyph as a small sculpted object: a light embossed "side" offset down and
  * to the right (light comes from the top-left), then the face with a
- * white-to-tint gradient and a crisp top highlight.
+ * leather-to-chocolate gradient and a crisp top highlight.
  */
 function ModeledGlyph({ name, size }: { name: GlyphName; size: number }) {
   const gid = `g${useId().replace(/:/g, '')}`;
@@ -133,7 +133,7 @@ function ModeledGlyph({ name, size }: { name: GlyphName; size: number }) {
     >
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0.4" y2="1">
-          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0" stopColor="var(--leather)" />
           <stop offset="1" style={{ stopColor: 'var(--face-end)' }} />
         </linearGradient>
       </defs>
@@ -147,7 +147,7 @@ function ModeledGlyph({ name, size }: { name: GlyphName; size: number }) {
         {glyph}
       </g>
       {/* Face */}
-      <g stroke={`url(#${gid})`} strokeWidth={2.4} color="#fff">
+      <g stroke={`url(#${gid})`} strokeWidth={2.4} color="var(--chocolate)">
         {glyph}
       </g>
     </svg>

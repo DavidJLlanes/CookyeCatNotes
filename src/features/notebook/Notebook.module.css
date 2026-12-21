@@ -1,6 +1,5 @@
 .book {
   --gutter: 48px;
-  --leather: #6a3a1c;
   --ink: var(--paper-ink);
   /* Ink colours chosen to read at 4.5:1 or more on the aged paper. */
   --sepia: var(--paper-sepia);
@@ -90,6 +89,7 @@
   background:
     radial-gradient(120% 90% at 30% 20%, rgba(255, 200, 150, 0.14), transparent 60%),
     radial-gradient(140% 120% at 50% 50%, transparent 55%, rgba(20, 8, 2, 0.45) 100%),
+    linear-gradient(var(--leather-wash), var(--leather-wash)),
     url('@/ui/textures/leather.webp') 0 0 / 384px 384px,
     var(--leather);
   box-shadow:
@@ -111,7 +111,7 @@
   position: absolute;
   inset: 8px;
   border-radius: 14px;
-  border: 1.6px dashed rgba(232, 196, 146, 0.78);
+  border: 1.6px dashed var(--stitch);
   pointer-events: none;
   filter: drop-shadow(0 1px 0 rgba(20, 8, 2, 0.6));
 }
@@ -138,6 +138,7 @@
   background:
     radial-gradient(120% 90% at 40% 20%, rgba(255, 200, 150, 0.16), transparent 60%),
     radial-gradient(140% 120% at 50% 50%, transparent 55%, rgba(20, 8, 2, 0.45) 100%),
+    linear-gradient(var(--leather-wash), var(--leather-wash)),
     url('@/ui/textures/leather.webp') 60px 30px / 384px 384px,
     var(--leather);
   box-shadow:
@@ -158,7 +159,7 @@
   position: absolute;
   inset: 9px;
   border-radius: 12px;
-  border: 1.6px dashed rgba(232, 196, 146, 0.78);
+  border: 1.6px dashed var(--stitch);
   filter: drop-shadow(0 1px 0 rgba(20, 8, 2, 0.6));
 }
 
@@ -206,6 +207,7 @@
   background:
     linear-gradient(90deg, rgba(70, 40, 12, 0.24), rgba(70, 40, 12, 0.1) 10px, rgba(255, 250, 235, 0.32) 30px, rgba(255, 250, 235, 0) 60px, transparent),
     radial-gradient(140% 110% at 50% 45%, transparent 58%, rgba(130, 85, 30, 0.2) 100%),
+    linear-gradient(var(--paper-wash), var(--paper-wash)),
     url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
     var(--paper-solid);
   border-radius: 3px 8px 8px 3px;
@@ -232,6 +234,7 @@
   background:
     linear-gradient(270deg, rgba(70, 40, 12, 0.24), rgba(70, 40, 12, 0.1) 10px, rgba(255, 250, 235, 0.32) 30px, rgba(255, 250, 235, 0) 60px, transparent),
     radial-gradient(140% 110% at 50% 45%, transparent 58%, rgba(130, 85, 30, 0.2) 100%),
+    linear-gradient(var(--paper-wash), var(--paper-wash)),
     url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
     var(--paper-solid);
   border-radius: 8px 3px 3px 8px;
@@ -298,7 +301,7 @@
   --line: rgba(110, 75, 30, 0.18);
   --line-strong: rgba(110, 75, 30, 0.3);
   --surface: rgba(255, 251, 240, 0.72);
-  --bg-elevated: #f6eedb;
+  --bg-elevated: var(--ivory);
   --card-edge: inset 0 0 0 1px rgba(110, 75, 30, 0.12);
   color: var(--text);
 }
@@ -317,6 +320,7 @@
   border-radius: 6px 22px 22px 6px;
   background:
     linear-gradient(180deg, rgba(255, 210, 160, 0.18), transparent 40%, rgba(20, 8, 2, 0.3)),
+    linear-gradient(var(--leather-wash), var(--leather-wash)),
     url('@/ui/textures/leather.webp') 120px 40px / 384px 384px,
     var(--leather);
   box-shadow:
@@ -333,7 +337,7 @@
   position: absolute;
   inset: 6px 6px 6px 4px;
   border-radius: 3px 16px 16px 3px;
-  border: 1.4px dashed rgba(232, 196, 146, 0.75);
+  border: 1.4px dashed var(--stitch);
   border-left: 0;
 }
 
@@ -348,7 +352,7 @@
   border-radius: 50%;
   background:
     radial-gradient(circle at 36% 30%, #fff6d0 0 14%, transparent 30%),
-    radial-gradient(circle at 50% 50%, #d8ab4c 0 38%, #8a5e17 40% 46%, #e9c66f 50% 62%, #7a5110 76%, #5a3a0b 100%);
+    radial-gradient(circle at 50% 50%, var(--champagne) 0 38%, var(--metal-shade) 40% 46%, var(--metal-glint) 50% 62%, var(--leather) 76%, var(--chocolate) 100%);
   box-shadow:
     0 1px 0 rgba(255, 220, 160, 0.4),
     0 2px 3px rgba(20, 8, 2, 0.6);
@@ -422,4 +426,9 @@
 /* With divider tabs down the edge, the strap sits lower, clear of them. */
 .book[data-side-tabs] .strap {
   top: 76%;
+}
+
+/* The page stays light even when the surrounding shell is dark. */
+:root[data-accent='orange'] .book {
+  --brand-3: var(--chocolate);
 }

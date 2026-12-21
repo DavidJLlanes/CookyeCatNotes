@@ -6,10 +6,10 @@
 }
 
 .tile {
-  --c1: #ffcf7a;
-  --c2: #f59a3b;
-  --c3: #d9661f;
-  --glow: rgba(240, 120, 47, 0.45);
+  --c1: var(--metal-light);
+  --c2: var(--ivory);
+  --c3: var(--champagne);
+  --glow: var(--art-shadow);
   position: relative;
   width: 100%;
   height: 100%;
@@ -72,25 +72,23 @@
   place-items: center;
   transform: translateZ(14px);
   filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.16));
-  --face-end: color-mix(in oklab, var(--c1) 45%, #fff);
-  --side: color-mix(in oklab, var(--c3) 85%, #000);
+  --face-end: var(--chocolate);
+  --side: var(--metal-light);
 }
 
-/*
- * One bakery palette: every tone is a warm, glazed cousin of the cookie
- * (honey, plum, matcha, cinnamon, blueberry, cocoa, pistachio, strawberry),
- * so the menu and the settings read as one family next to the leather notebook.
- * The tone names stay as the API.
- */
-.tile[data-tone='amber'] { --c1: #ffd27d; --c2: #f7993a; --c3: #db6420; --glow: rgba(240, 120, 47, 0.5); }
-.tile[data-tone='gold'] { --c1: #ffe3a0; --c2: #f0bf58; --c3: #c98d22; --glow: rgba(210, 150, 40, 0.45); }
-.tile[data-tone='violet'] { --c1: #ecccd3; --c2: #bf8795; --c3: #8c5464; --glow: rgba(140, 80, 95, 0.35); }
-.tile[data-tone='teal'] { --c1: #e1e6c6; --c2: #a8b37e; --c3: #727f4c; --glow: rgba(115, 125, 70, 0.35); }
-.tile[data-tone='rose'] { --c1: #f7c6aa; --c2: #db845c; --c3: #a9532f; --glow: rgba(190, 100, 60, 0.4); }
-.tile[data-tone='blue'] { --c1: #d6d6e2; --c2: #9696b2; --c3: #646582; --glow: rgba(95, 95, 130, 0.33); }
-.tile[data-tone='slate'] { --c1: #ead8c6; --c2: #b39377; --c3: #7c5c43; --glow: rgba(120, 85, 55, 0.35); }
-.tile[data-tone='green'] { --c1: #e6e9b8; --c2: #b7bd6f; --c3: #828b3f; --glow: rgba(130, 140, 60, 0.35); }
-.tile[data-tone='pink'] { --c1: #f7d0d0; --c2: #dc9195; --c3: #ab5f66; --glow: rgba(175, 95, 100, 0.35); }
+/* Retain the tone API, using small variations in the same paper and brass. */
+.tile[data-tone='gold'], .tile[data-tone='amber'] { --c2: var(--metal-glint); }
+.tile[data-tone='rose'], .tile[data-tone='pink'] {
+  --c2: color-mix(in srgb, var(--ivory) 83%, var(--caramel));
+}
+.tile[data-tone='slate'], .tile[data-tone='blue'] {
+  --c2: color-mix(in srgb, var(--ivory) 89%, var(--leather));
+}
+.body {
+  box-shadow: inset 0 0 0 1px var(--metal-shade), inset 0 0 0 2px var(--champagne),
+    inset 0 0 0 3px var(--metal-light), inset 0 0 8px 2px var(--art-shadow);
+}
+.tile[data-active] { --glow: var(--art-halo); }
 
 /* Painted icons: the image already carries its frame, so only depth is added. */
 .art {
@@ -99,7 +97,7 @@
   height: 100%;
   transform-style: preserve-3d;
   will-change: transform;
-  filter: drop-shadow(0 3px 4px rgba(60, 35, 15, 0.28));
+  filter: drop-shadow(0 3px 4px var(--art-shadow));
   transition: filter 0.3s var(--ease-out), scale 0.3s var(--ease-out);
 }
 
@@ -115,7 +113,7 @@
 /* Active: a warm brass halo instead of the tile's coloured ring. */
 .art[data-active] {
   scale: 1.06;
-  filter: drop-shadow(0 4px 8px rgba(60, 35, 15, 0.3)) drop-shadow(0 0 5px rgba(214, 160, 70, 0.55));
+  filter: drop-shadow(0 4px 8px var(--art-shadow)) drop-shadow(0 0 5px var(--art-halo));
 }
 
 :global([data-theme='dark']) .art {
@@ -123,5 +121,5 @@
 }
 
 :global([data-theme='dark']) .art[data-active] {
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 6px rgba(230, 180, 90, 0.5));
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 6px var(--art-halo));
 }

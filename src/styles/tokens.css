@@ -61,10 +61,26 @@
   --sidebar-w: 264px;
   --sidebar-w-collapsed: 84px;
 
-  /* Brand: warm cookie */
-  --brand-1: #ffb35c;
-  --brand-2: #f0782f;
-  --brand-3: #c94f1c;
+  /* Shared materials for the portrait accessories, notebook and controls. */
+  --honey: #e3aa58;
+  --caramel: #c7843d;
+  --copper: #a56332;
+  --leather: #75452d;
+  --chocolate: #523322;
+  --ivory: #f6ecdd;
+  --champagne: #d4b477;
+  --metal-light: #fff3d4;
+  --metal-glint: #f0d7a1;
+  --metal-shade: #906335;
+  --leather-wash: color-mix(in srgb, var(--leather) 24%, transparent);
+  --paper-wash: color-mix(in srgb, var(--ivory) 34%, transparent);
+  --stitch: color-mix(in srgb, var(--champagne) 80%, var(--ivory));
+  --art-shadow: color-mix(in srgb, var(--chocolate) 32%, transparent);
+  --art-halo: color-mix(in srgb, var(--honey) 56%, transparent);
+  --cookie-grad: linear-gradient(145deg, #a05c2b, #894821 55%, var(--leather));
+  --brand-1: var(--honey);
+  --brand-2: var(--caramel);
+  --brand-3: #84451f;
   --brand-grad: linear-gradient(145deg, var(--brand-1), var(--brand-2) 55%, var(--brand-3));
 
   /* Light surfaces */
@@ -73,13 +89,13 @@
   --surface: #ffffff;
   --surface-2: #f1ece5;
   --surface-3: #e8e1d8;
-  --glass: rgba(255, 253, 250, 0.72);
-  --text: #1f1a16;
-  --text-2: #5f5750;
-  --text-3: #766c63; /* 4.6:1 on --bg, 5.1:1 on --surface (WCAG AA) */
+  --glass: rgba(255, 249, 239, 0.81);
+  --text: #322117;
+  --text-2: #674b37;
+  --text-3: #77604e; /* 4.6:1 on --bg, 5.1:1 on --surface (WCAG AA) */
   --line: rgba(60, 40, 20, 0.1);
   --line-strong: rgba(60, 40, 20, 0.18);
-  --focus: #f0782f;
+  --focus: var(--copper);
   --scrim: rgba(28, 20, 12, 0.32);
   --danger: #d9443a;
 
@@ -125,8 +141,8 @@
    * ink darkens with it to keep 4.5:1 or more.
    */
   --paper-night: transparent;
-  --paper-solid: #efe4c9;
-  --paper-ink: #3b2a1a;
+  --paper-solid: var(--ivory);
+  --paper-ink: var(--chocolate);
   --paper-ink-2: #6b5640;
   --paper-ink-3: #705a3c;
   --paper-sepia: #7a5a2e;
@@ -135,16 +151,19 @@
 :root[data-theme='dark'] {
   --strike: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24' preserveAspectRatio='none'%3E%3Cpath d='M1 13.5c14-3 26 2 40-.5s27-3.5 40-.5 26 1.5 38-1' fill='none' stroke='%23f0c9a8' stroke-opacity='.75' stroke-width='2.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   color-scheme: dark only;
+  --leather-wash: rgba(57, 30, 18, 0.38);
+  --art-shadow: rgba(0, 0, 0, 0.58);
+  --art-halo: color-mix(in srgb, var(--champagne) 52%, transparent);
 
   --bg: #14110f;
   --bg-elevated: #1c1815;
-  --surface: #221d1a;
+  --surface: #291e18;
   --surface-2: #2b2521;
   --surface-3: #362f2a;
-  --glass: rgba(30, 25, 22, 0.74);
+  --glass: rgba(39, 27, 21, 0.81);
   --text: #f5ede4;
-  --text-2: #bfb3a7;
-  --text-3: #958879; /* 5.4:1 on --bg */
+  --text-2: #d6bfa6;
+  --text-3: #af9983; /* 5.4:1 on --bg */
   --line: rgba(255, 245, 235, 0.08);
   --line-strong: rgba(255, 245, 235, 0.16);
   --scrim: rgba(0, 0, 0, 0.55);
@@ -247,4 +266,13 @@
   --brand-2: #8a5cf0;
   --brand-3: #5f38bd;
   --focus: #8a5cf0;
+}
+
+/* Darker copper under white labels. Other accent choices keep their own gradients. */
+:root:not([data-accent]), :root[data-accent='orange'] {
+  --brand-grad: var(--cookie-grad);
+}
+:root[data-theme='dark']:is([data-accent='orange'], :not([data-accent])) {
+  --brand-3: var(--honey);
+  --focus: var(--honey);
 }
