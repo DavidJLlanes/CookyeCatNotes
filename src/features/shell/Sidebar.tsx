@@ -12,7 +12,7 @@ import { useIsMobile } from '@/ui/useMediaQuery';
 import { Logo } from './Logo';
 import { MenuGlyph } from './MenuGlyph';
 import { sectionMeta } from './navigation';
-import { useUi } from './uiStore';
+import { inNotebook, useUi } from './uiStore';
 import styles from './Sidebar.module.css';
 
 /**
@@ -47,7 +47,7 @@ function NavItem({ section, label, collapsed, index = 0 }: { section: Section; l
       whileTap={{ scale: 0.96 }}
       transition={spring.snappy}
       onClick={() => {
-        feedback(active ? 'soft' : 'pick');
+        if (active || (!inNotebook(current.kind) && !inNotebook(section.kind))) feedback(active ? 'soft' : 'pick');
         useUi.getState().setSection(section);
         // A new section starts at the top at once: scrolling smoothly while it fades in made it slide up.
         window.scrollTo(active ? { top: 0, behavior: 'smooth' } : { top: 0 });

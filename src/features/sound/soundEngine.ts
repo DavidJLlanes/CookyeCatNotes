@@ -3,7 +3,13 @@
  * generated on the fly, so it is instant, offline and weighs nothing.
  */
 
-export type SoundName = 'tap' | 'soft' | 'pop' | 'toggle' | 'whoosh' | 'drop' | 'chime' | 'pick' | 'trash' | 'page' | 'ink';
+export type SoundName = 'tap' | 'soft' | 'pop' | 'toggle' | 'whoosh' | 'drop' | 'chime' | 'pick' | 'trash' | 'page' | 'ink' | 'pencil' | 'stamp' | 'pin' | 'openBook' | 'closeBook' | 'rings';
+
+let volume = 0.65;
+export function setSoundVolume(percent: number): void {
+  volume = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) / 100 : 0.65;
+  if (master && ctx) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.012);
+}
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -53,7 +59,7 @@ function audio(): { ctx: AudioContext; out: GainNode } | null {
     applySession(wantedSession);
     ctx = new AudioContext({ latencyHint: 'interactive' });
     master = ctx.createGain();
-    master.gain.value = 0.7;
+    master.gain.value = volume;
     const comp = ctx.createDynamicsCompressor();
     master.connect(comp).connect(ctx.destination);
   }
@@ -146,8 +152,8 @@ function tone(a: { ctx: AudioContext; out: GainNode }, o: ToneOpts): void {
   osc.stop(t0 + o.duration + 0.02);
 }
 
-function noise(a: { ctx: AudioContext; out: GainNode }, duration: number, gain: number, from: number, to: number): void {
-  const t0 = a.ctx.currentTime;
+function noise(a: { ctx: AudioContext; out: GainNode }, duration: number, gain: number, from: number, to: number, delay = 0): void {
+  const t0 = a.ctx.currentTime + delay;
   const len = Math.floor(a.ctx.sampleRate * duration);
   const buffer = a.ctx.createBuffer(1, len, a.ctx.sampleRate);
   const data = buffer.getChannelData(0);
@@ -191,10 +197,43 @@ const SOUNDS: Record<SoundName, (a: { ctx: AudioContext; out: GainNode }) => voi
     tone(a, { type: 'triangle', from: NOTE.A5, duration: 0.05, gain: 0.1, delay: 0.05 });
   },
   whoosh: (a) => noise(a, 0.22, 0.16, 600, 3200),
-  // A sheet of paper turning: a dry rustle that falls in pitch, and the faint touch of it landing.
   page: (a) => {
-    noise(a, 0.16, 0.11, 5200, 1800);
-    tone(a, { type: 'sine', from: NOTE.A3, to: NOTE.D3, duration: 0.07, gain: 0.05, delay: 0.1 });
+    noise(a, 0.13, 0.09, 1600, 4800);
+    noise(a, 0.24, 0.13, 4200, 760, 0.064);
+    noise(a, 0.08, 0.08, 950, 330, 0.21);
+  },
+  pencil: (a) => {
+    const grain = 3100 + Math.random() * 1100;
+    noise(a, 0.065, 0.038, grain, 2100);
+    noise(a, 0.047, 0.024, 2100, grain, 0.04);
+  },
+  stamp: (a) => {
+    noise(a, 0.085, 0.24, 1800, 380);
+    tone(a, { from: 230, to: 87, gain: 0.32, duration: 0.15, attack: 0.002 });
+    noise(a, 0.05, 0.075, 1150, 2200, 0.097);
+  },
+  pin: (a) => {
+    noise(a, 0.048, 0.14, 5100, 1800);
+    tone(a, { from: 850, to: 260, gain: 0.12, duration: 0.045 });
+    tone(a, { from: 2350, gain: 0.035, duration: 0.09, delay: 0.012 });
+  },
+  rings: (a) => {
+    for (const delay of [0, 0.064]) {
+      noise(a, 0.034, 0.09, 4900, 2000, delay);
+      [1350, 2170, 3520].forEach((from, i) =>
+        tone(a, { from, delay, duration: 0.19 - i * 0.04, gain: 0.046 / (1 + i) }));
+    }
+  },
+  openBook: (a) => {
+    SOUNDS.rings(a);
+    noise(a, 0.27, 0.17, 430, 1350);
+    noise(a, 0.18, 0.09, 2900, 1200, 0.12);
+    tone(a, { from: 180, to: 105, gain: 0.16, duration: 0.16, delay: 0.23 });
+  },
+  closeBook: (a) => {
+    noise(a, 0.19, 0.12, 3400, 640);
+    noise(a, 0.12, 0.21, 1000, 360, 0.13);
+    tone(a, { from: 158, to: 66, gain: 0.29, duration: 0.22, delay: 0.13 });
   },
   // A pen's quick stroke across the line, then a tiny lift.
   ink: (a) => {
@@ -202,8 +241,11 @@ const SOUNDS: Record<SoundName, (a: { ctx: AudioContext; out: GainNode }) => voi
     tone(a, { type: 'sine', from: NOTE.B5, to: NOTE.E6, duration: 0.06, gain: 0.06, delay: 0.08 });
   },
   trash: (a) => {
-    noise(a, 0.18, 0.16, 2400, 400);
-    tone(a, { type: 'sine', from: NOTE.A3, to: NOTE.D3, duration: 0.18, gain: 0.16, delay: 0.05 });
+    // Irregular creases, then a soft impact.
+    for (const delay of [0, 0.024, 0.072, 0.091, 0.138, 0.19, 0.206, 0.26]) {
+      noise(a, 0.055 + Math.random() * 0.05, 0.11, 2800 + Math.random() * 2800, 820, delay);
+    }
+    noise(a, 0.15, 0.15, 800, 280, 0.27);
   },
   drop: (a) => {
     tone(a, { type: 'sine', from: NOTE.A3, to: NOTE.D3, duration: 0.12, gain: 0.28 });
@@ -222,7 +264,7 @@ const SOUNDS: Record<SoundName, (a: { ctx: AudioContext; out: GainNode }) => voi
  */
 export function playSound(name: SoundName, pan = 0): void {
   const a = audio();
-  if (!a) return;
+  if (!a || !volume) return;
   if (!pan || typeof a.ctx.createStereoPanner !== 'function') return SOUNDS[name](a);
   const panner = a.ctx.createStereoPanner();
   panner.pan.value = Math.max(-1, Math.min(1, pan));

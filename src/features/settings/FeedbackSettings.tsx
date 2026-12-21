@@ -42,9 +42,10 @@ export function FeedbackSettings() {
     return () => window.clearInterval(id);
   }, []);
 
-  const checks = diagnose(s.sounds, s.haptics, s.silentSounds);
+  const checks = diagnose(s.sounds && s.soundVolume > 0, s.haptics, s.silentSounds);
 
   const testSound = (): void => {
+    if (!s.soundVolume) return setResult({ level: 'warn', text: 'Sube el volumen de efectos para escuchar la prueba.' });
     unlockAudio();
     playSound('chime');
     window.setTimeout(() => {
@@ -72,6 +73,17 @@ export function FeedbackSettings() {
       <Row icon="bell" tone="amber" label={t.settings.sounds}>
         <Switch label={t.settings.sounds} checked={s.sounds} onChange={(v) => s.set('sounds', v)} />
       </Row>
+      {s.sounds && (
+        <label className={styles.volume}>
+          <span>Volumen de efectos</span>
+          <strong>{s.soundVolume} %</strong>
+          <input type="range" min={0} max={100} step={5} value={s.soundVolume}
+            aria-label="Volumen de efectos" aria-valuetext={s.soundVolume + ' %'}
+            onChange={(e) => s.set('soundVolume', e.currentTarget.valueAsNumber)}
+            onPointerUp={() => playSound('page')}
+            onKeyUp={(e) => { if (e.key.startsWith('Arrow')) playSound('page'); }} />
+        </label>
+      )}
       {ios && audioSessionSupported && (
         <>
           <Row icon="bellPlus" tone="gold" label={d.silent}>

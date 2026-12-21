@@ -349,7 +349,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       if (input.checked) {
         const r = input.getBoundingClientRect();
         burst(r.left + r.width / 2, r.top + r.height / 2);
-        feedback('pop');
+        feedback('stamp');
       } else feedback('soft');
     };
     dom.addEventListener('change', onChange);
@@ -462,6 +462,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   };
 
   const trashed = note.trashedAt !== null;
+  const favorite = labels.find((l) => l.name.toLowerCase() === 'favoritas');
+  const liked = !!favorite && note.labels.includes(favorite.id);
   const noteLabels = labels.filter((l) => note.labels.includes(l.id));
   const reminder = note.reminder;
   const wordCount = note.text.trim() ? note.text.trim().split(/\s+/).length : 0;
@@ -715,6 +717,19 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       <HistorySheet noteId={noteId} open={panel === 'history'} onClose={() => setPanel(null)} tint={sheetTint} />
       <Sheet open={panel === 'more'} onClose={() => setPanel(null)} title={t.note.more} width={360} tint={sheetTint}>
         <div className={styles.menu}>
+          <button
+            type="button"
+            className={styles.menuItem}
+            aria-pressed={liked}
+            onClick={() => {
+              const label = favorite ?? store.createLabel('Favoritas');
+              store.toggleLabel(noteId, label.id);
+              feedback(liked ? 'soft' : 'pop');
+            }}
+          >
+            <Icon name={liked ? 'heartFilled' : 'heart'} />
+            {liked ? 'Quitar de Favoritas' : 'Añadir a Favoritas'}
+          </button>
           <button
             type="button"
             className={styles.menuItem}

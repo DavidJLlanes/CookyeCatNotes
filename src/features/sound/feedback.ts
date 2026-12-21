@@ -12,6 +12,8 @@ const VIBRATION: Partial<Record<SoundName, number | number[]>> = {
   chime: [8, 60, 8],
   page: 5,
   ink: [4, 30, 4],
+  stamp: [9, 28, 4],
+  pin: 8,
 };
 
 /** Subtle: the field spans ±0.6 so nothing ever sounds one-eared. */

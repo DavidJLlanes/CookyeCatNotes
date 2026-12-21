@@ -13,6 +13,7 @@ interface SettingsState {
   accent: Accent;
   view: ViewMode;
   sounds: boolean;
+  soundVolume: number;
   haptics: boolean;
   /** iPhone: tap sounds play even with the silent switch on (pauses other apps' music). */
   silentSounds: boolean;
@@ -38,6 +39,7 @@ export const useSettings = create<SettingsState & SettingsActions>()(
       accent: 'orange',
       view: 'masonry',
       sounds: true,
+      soundVolume: 65,
       haptics: true,
       silentSounds: false,
       reducedMotion: false,

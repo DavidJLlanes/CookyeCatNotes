@@ -11,7 +11,7 @@ import type { GlyphName } from '@/ui/icons/glyphs';
 import { spring } from '@/ui/motion';
 import { useIsMobile } from '@/ui/useMediaQuery';
 import { drawerProgress } from './Sidebar';
-import { useUi } from './uiStore';
+import { inNotebook, useUi } from './uiStore';
 import { useTyping } from './useTyping';
 import { useAgendaView } from '@/features/agenda/viewStore';
 import { ADD_FIELD, useShoppingView } from '@/features/shopping/viewStore';
@@ -44,7 +44,7 @@ function Tab({ section, icon, label }: (typeof TABS)[number]) {
           window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
-        feedback('pick');
+        if (!inNotebook(current.kind) && !inNotebook(section.kind)) feedback('pick');
         useUi.getState().setSection(section);
         window.scrollTo({ top: 0 });
       }}

@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
  * `fill="currentColor"` parts are explicit; everything else is stroked.
  */
 export const glyphs = {
+  heart: <path d="M12 21 3.8 13C-2 7 6 .2 12 6.5 18 .2 26 7 20.2 13Z" />,
+  heartFilled: <path fill="currentColor" d="M12 21 3.8 13C-2 7 6 .2 12 6.5 18 .2 26 7 20.2 13Z" />,
   play: <path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none" />,
   pause: <path d="M8 5v14M16 5v14" strokeWidth="3" />,
   camera: (
@@ -114,7 +116,7 @@ export const glyphs = {
   ),
   trash: (
     <>
-      <path d="M4 6.5h16M9.5 6.5V4.8c0-.7.5-1.3 1.2-1.3h2.6c.7 0 1.2.6 1.2 1.3v1.7" />
+      <path data-lid="" d="M4 6.5h16M9.5 6.5V4.8c0-.7.5-1.3 1.2-1.3h2.6c.7 0 1.2.6 1.2 1.3v1.7" />
       <path d="M6 6.5 7 19a1.8 1.8 0 0 0 1.8 1.5h6.4A1.8 1.8 0 0 0 17 19l1-12.5M10 10.5v6M14 10.5v6" />
     </>
   ),

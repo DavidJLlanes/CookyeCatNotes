@@ -35,7 +35,7 @@ export const ItemRow = memo(function ItemRow({ item, list, fresh }: ItemRowProps
       return;
     }
     if (leaving) return;
-    feedback('ink');
+    feedback('stamp');
     setLeaving(true);
     window.setTimeout(() => markBought(item.id), LEAVE_MS);
   };

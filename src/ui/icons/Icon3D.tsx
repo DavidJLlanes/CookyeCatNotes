@@ -46,7 +46,7 @@ function useTilt(interactive: boolean) {
 }
 
 /** A painted brass-and-leather icon (transparent outside its rounded frame). */
-function ArtIcon({ art, size = 40, interactive = true, active = false }: Icon3DProps & { art: ArtSources }) {
+function ArtIcon({ art, name, size = 40, interactive = true, active = false }: Icon3DProps & { art: ArtSources }) {
   const { rx, ry, onMove, onLeave } = useTilt(interactive);
   return (
     <span
@@ -57,7 +57,7 @@ function ArtIcon({ art, size = 40, interactive = true, active = false }: Icon3DP
       aria-hidden="true"
     >
       <motion.span className={styles.art} data-active={active || undefined} style={{ rotateX: rx, rotateY: ry }}>
-        <picture>
+        <picture data-glyph={name}>
           <source type="image/avif" srcSet={art.avif} sizes={`${size}px`} />
           <source type="image/webp" srcSet={art.webp} sizes={`${size}px`} />
           <img src={art.src} alt="" width={size} height={size} decoding="async" draggable={false} />
@@ -123,6 +123,7 @@ function ModeledGlyph({ name, size }: { name: GlyphName; size: number }) {
   const glyph = glyphs[name];
   return (
     <svg
+      data-glyph={name}
       width={size}
       height={size}
       viewBox="0 0 24 24"

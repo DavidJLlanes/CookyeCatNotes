@@ -1,3 +1,4 @@
+import { useSettings } from '@/features/settings/settingsStore';
 import { motion, type HTMLMotionProps } from 'motion/react';
 import { forwardRef, useEffect, useRef } from 'react';
 import { feedback } from '@/features/sound/feedback';
@@ -26,6 +27,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
 ) {
   // Swapping the glyph (pin → pinned, etc.) pops the new one in with a little
   // bounce; the first render stays still so nothing moves while the app loads.
+  const reduce = useSettings((s) => s.reducedMotion);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -53,8 +55,10 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       <motion.span
         key={icon}
         className={styles.glyph}
-        initial={mounted.current ? { scale: 0.55, rotate: -14, opacity: 0.4 } : false}
-        animate={{ scale: 1, rotate: 0, opacity: 1 }}
+        initial={mounted.current && !reduce
+          ? icon === 'pinFilled' ? { scale: 1.24, rotate: 12, y: -5 } : { scale: 0.55, rotate: -14, opacity: 0.4 }
+          : false}
+        animate={{ scale: 1, rotate: 0, opacity: 1, y: 0 }}
         transition={spring.jelly}
       >
         <Icon name={icon} size={iconSize ?? ICON_SIZE[size]} />

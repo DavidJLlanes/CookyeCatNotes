@@ -35,7 +35,7 @@ export function IndexTabs<T extends string>({ tabs, active, onChange, label, sid
           style={{ zIndex: tab.id === active ? 2 : -2 - i }}
           onClick={() => {
             if (tab.id === active) return;
-            feedback('page');
+            if (side === 'top') feedback('page');
             onChange(tab.id);
           }}
         >

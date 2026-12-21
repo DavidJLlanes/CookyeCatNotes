@@ -77,7 +77,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
       const nextDoc = toggleTask(current.doc, path);
       let node: { attrs?: Record<string, unknown>; content?: unknown[] } | undefined = nextDoc;
       for (const idx of path) node = (node?.content as (typeof node)[] | undefined)?.[idx];
-      feedback(node?.attrs?.checked ? 'pop' : 'soft');
+      feedback(node?.attrs?.checked ? 'stamp' : 'soft');
       store.setDoc(note.id, nextDoc);
     }
   };

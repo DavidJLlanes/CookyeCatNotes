@@ -11,6 +11,7 @@ export function Icon({ name, size = 22, strokeWidth = 1.9, className }: IconProp
   return (
     <svg
       className={className}
+      data-glyph={name}
       width={size}
       height={size}
       viewBox="0 0 24 24"

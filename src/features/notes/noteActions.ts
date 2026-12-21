@@ -11,7 +11,7 @@ import { useNotes } from './notesStore';
  */
 export const noteActions = {
   togglePin(id: string): void {
-    feedback('toggle');
+    feedback(useNotes.getState().notes[id]?.pinned ? 'pick' : 'pin');
     useNotes.getState().togglePin(id);
   },
 

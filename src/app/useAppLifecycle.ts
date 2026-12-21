@@ -9,9 +9,11 @@ import { isDayKey } from '@/core/agenda';
 import { afterFired, anchorDay, isReminderPending } from '@/core/reminder';
 import { openAgendaDay, startAgendaAlerts } from '@/features/reminders/agendaAlerts';
 import { acknowledgeReminder, startReminderScheduler } from '@/features/reminders/scheduler';
-import { useUi } from '@/features/shell/uiStore';
+import { animateIcons } from '@/ui/icons/animateIcons';
+import { feedback } from '@/features/sound/feedback';
+import { inNotebook, useUi } from '@/features/shell/uiStore';
 import { useSettings } from '@/features/settings/settingsStore';
-import { armAudioUnlock, setPlayInSilentMode } from '@/features/sound/soundEngine';
+import { armAudioUnlock, setPlayInSilentMode, setSoundVolume } from '@/features/sound/soundEngine';
 
 const SNOOZE_MS = 10 * 60 * 1000;
 
@@ -86,8 +88,27 @@ export function useAppLifecycle(): void {
     };
     navigator.serviceWorker?.addEventListener('message', onMessage);
 
+    const stopIcons = animateIcons();
+    let lastStroke = -Infinity;
+    const pencil = (event: Event): void => {
+      if (!(event instanceof InputEvent) || event.inputType !== 'insertText' || event.isComposing ||
+          !(event.target instanceof HTMLElement) || !event.target.isContentEditable || !useUi.getState().editor) return;
+      const now = performance.now();
+      if (now - lastStroke < 135) return;
+      lastStroke = now;
+      feedback('pencil');
+    };
+    document.addEventListener('input', pencil, true);
+    const stopBook = useUi.subscribe((next, prev) => {
+      const wasOpen = inNotebook(prev.section.kind);
+      const open = inNotebook(next.section.kind);
+      if (open !== wasOpen) feedback(open ? 'openBook' : 'closeBook');
+      else if (open && next.section.kind !== prev.section.kind) feedback('page');
+    });
+    setSoundVolume(useSettings.getState().soundVolume);
     setPlayInSilentMode(useSettings.getState().silentSounds);
     const offSilent = useSettings.subscribe((s, prev) => {
+      if (s.soundVolume !== prev.soundVolume) setSoundVolume(s.soundVolume);
       if (s.silentSounds !== prev.silentSounds) setPlayInSilentMode(s.silentSounds);
     });
     const disarmAudio = armAudioUnlock();
@@ -117,6 +138,9 @@ export function useAppLifecycle(): void {
       navigator.serviceWorker?.removeEventListener('message', onMessage);
       offSilent();
       disarmAudio();
+      stopIcons();
+      stopBook();
+      document.removeEventListener('input', pencil, true);
       window.removeEventListener('keydown', onKey);
     };
   }, []);
