@@ -114,15 +114,12 @@
 .installTitle { flex: 1; font-weight: 700; line-height: 1.35; }
 .installButton[aria-expanded='true'] > svg { transform: rotate(90deg); }
 .installMark {
+  composes: plate from '../../ui/icons/Icon3D.module.css';
   position: relative;
   flex: none;
-  display: grid;
-  place-items: center;
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  background: radial-gradient(circle at 35% 20%, #fffdf6, var(--ivory) 62%, var(--champagne));
-  box-shadow: inset 0 0 0 1px var(--metal-shade), inset 0 0 0 2px var(--metal-glint), 0 3px 6px var(--art-shadow);
 }
 .installMark span {
   position: absolute;

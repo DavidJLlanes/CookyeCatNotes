@@ -5,121 +5,49 @@
   flex: none;
 }
 
-.tile {
-  --c1: var(--metal-light);
-  --c2: var(--ivory);
-  --c3: var(--champagne);
-  --glow: var(--art-shadow);
-  position: relative;
-  width: 100%;
-  height: 100%;
+/* The four small pins and bevel are painted inside the original footprint. */
+.plate {
+  --pin: var(--metal-shade) 0 1.8%, var(--metal-light) 2.2%, transparent 3.8%;
+  --enamel: var(--ivory);
   display: grid;
   place-items: center;
-  transform-style: preserve-3d;
-  will-change: transform;
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.18),
-    inset -2px -2px 4px rgba(0, 0, 0, 0.06),
-    0 8px 16px -6px var(--glow),
-    0 2px 3px rgba(0, 0, 0, 0.14);
-  transition: box-shadow 0.3s var(--ease-out), filter 0.3s var(--ease-out);
-}
-
-.tile[data-active] {
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.55) inset,
-    0 -2px 0 rgba(0, 0, 0, 0.18) inset,
-    0 10px 22px -6px var(--glow),
-    0 0 0 3px color-mix(in oklab, var(--c2) 28%, transparent);
-}
-
-.body {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  border-radius: 26%;
+  color: var(--chocolate);
   background:
-    radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, 0.5), transparent 55%),
-    linear-gradient(160deg, var(--c1) 0%, var(--c2) 55%, var(--c3) 100%);
+    radial-gradient(circle at 17% 17%, var(--pin)),
+    radial-gradient(circle at 83% 17%, var(--pin)),
+    radial-gradient(circle at 17% 83%, var(--pin)),
+    radial-gradient(circle at 83% 83%, var(--pin)),
+    radial-gradient(ellipse at 42% 32%, var(--metal-light), var(--enamel) 48%, var(--champagne) 95%)
+      center / 100% 100% no-repeat padding-box,
+    conic-gradient(from 25deg, var(--metal-shade), var(--metal-glint), var(--metal-shade) 40%,
+      var(--metal-light) 60%, var(--metal-shade) 72%, var(--metal-glint) 88%, var(--metal-shade)) border-box;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  box-shadow:
+    inset 0 0 0 0.8px var(--metal-shade),
+    inset 0 0 0 1.6px var(--metal-light),
+    inset 0 0 5px var(--art-shadow),
+    0 1px 0 var(--leather),
+    0 3px 5px var(--art-shadow);
+  transition: filter 0.25s var(--ease-out);
 }
 
-/* Specular highlight that follows the pointer. */
-.shine {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(60% 45% at var(--sx, 35%) var(--sy, 20%), rgba(255, 255, 255, 0.55), transparent 70%);
-  mix-blend-mode: soft-light;
-  pointer-events: none;
-}
-
-/* Glassy reflection on the upper half (light from the top-left). */
-.gloss {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 4%;
-  height: 46%;
-  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.04));
-  pointer-events: none;
-}
-
-.glyph {
-  position: relative;
-  display: grid;
-  place-items: center;
-  transform: translateZ(14px);
-  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.16));
-  --face-end: var(--chocolate);
-  --side: var(--metal-light);
-}
-
-/* Retain the tone API, using small variations in the same paper and brass. */
-.tile[data-tone='gold'], .tile[data-tone='amber'] { --c2: var(--metal-glint); }
-.tile[data-tone='rose'], .tile[data-tone='pink'] {
-  --c2: color-mix(in srgb, var(--ivory) 83%, var(--caramel));
-}
-.tile[data-tone='slate'], .tile[data-tone='blue'] {
-  --c2: color-mix(in srgb, var(--ivory) 89%, var(--leather));
-}
-.body {
-  box-shadow: inset 0 0 0 1px var(--metal-shade), inset 0 0 0 2px var(--champagne),
-    inset 0 0 0 3px var(--metal-light), inset 0 0 8px 2px var(--art-shadow);
-}
-.tile[data-active] { --glow: var(--art-halo); }
-
-/* Painted icons: the image already carries its frame, so only depth is added. */
-.art {
-  display: block;
+.stage .plate {
   width: 100%;
   height: 100%;
-  transform-style: preserve-3d;
-  will-change: transform;
-  filter: drop-shadow(0 3px 4px var(--art-shadow));
-  transition: filter 0.3s var(--ease-out), scale 0.3s var(--ease-out);
 }
 
-.art picture,
-.art img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  user-select: none;
-  -webkit-user-drag: none;
+.engraving {
+  filter: drop-shadow(0 0.8px 0 var(--metal-light));
 }
 
-/* Active: a warm brass halo instead of the tile's coloured ring. */
-.art[data-active] {
-  scale: 1.06;
-  filter: drop-shadow(0 4px 8px var(--art-shadow)) drop-shadow(0 0 5px var(--art-halo));
+.plate[data-active] {
+  --enamel: var(--metal-glint);
+  filter: drop-shadow(0 0 3px var(--art-halo));
 }
 
-:global([data-theme='dark']) .art {
-  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
-}
-
-:global([data-theme='dark']) .art[data-active] {
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 6px var(--art-halo));
+:global([data-theme='dark']) .plate {
+  --enamel: var(--metal-glint);
+  color: #381f12;
 }

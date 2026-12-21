@@ -70,7 +70,7 @@ export function FeedbackSettings() {
 
   return (
     <div className={styles.wrap}>
-      <Row icon="bell" tone="amber" label={t.settings.sounds}>
+      <Row icon="sound" tone="amber" label={t.settings.sounds}>
         <Switch label={t.settings.sounds} checked={s.sounds} onChange={(v) => s.set('sounds', v)} />
       </Row>
       {s.sounds && (
@@ -86,7 +86,7 @@ export function FeedbackSettings() {
       )}
       {ios && audioSessionSupported && (
         <>
-          <Row icon="bellPlus" tone="gold" label={d.silent}>
+          <Row icon="soundOn" tone="gold" label={d.silent}>
             <Switch label={d.silent} checked={s.silentSounds} onChange={(v) => s.set('silentSounds', v)} />
           </Row>
           <p className={styles.hint}>{d.silentHint}</p>
@@ -94,7 +94,7 @@ export function FeedbackSettings() {
       )}
       {/* No motor here (a computer): nothing about vibration to switch or test. */}
       {canVibrate && (
-        <Row icon="sparkle" tone="violet" label={t.settings.haptics}>
+        <Row icon="vibration" tone="violet" label={t.settings.haptics}>
           <Switch label={t.settings.haptics} checked={s.haptics} onChange={(v) => s.set('haptics', v)} />
         </Row>
       )}
@@ -111,11 +111,11 @@ export function FeedbackSettings() {
       </ul>
 
       <div className={styles.actions}>
-        <Button icon="bell" onClick={testSound}>
+        <Button icon="sound" onClick={testSound}>
           {d.testSound}
         </Button>
         {canVibrate && (
-          <Button icon="sparkle" onClick={testVibration}>
+          <Button icon="vibration" onClick={testVibration}>
             {d.testVibration}
           </Button>
         )}

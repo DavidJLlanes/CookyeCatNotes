@@ -5,6 +5,11 @@ import type { ReactNode } from 'react';
  * `fill="currentColor"` parts are explicit; everything else is stroked.
  */
 export const glyphs = {
+  profile: <path d="M15.8 7.6a3.8 3.8 0 1 1-7.6 0 3.8 3.8 0 1 1 7.6 0ZM4 20c.7-3.8 3.6-6 8-6s7.3 2.2 8 6ZM9 14.6l3 3 3-3" />,
+  motion: <path d="M2 7h6M1.5 12h4M2 17h6M14 2.5c1.2 6 2.3 7.7 8.5 9.5-6.2 1.8-7.3 3.5-8.5 9.5C12.8 15.5 11.7 13.8 6.5 12 11.7 10.2 12.8 8.5 14 2.5Z" />,
+  sound: <path d="M9 16.8V5.5L20 3v11M9 9l11-2.5M9 16.8c0 3.7-7 5-7 1.4 0-3.2 7-4.6 7-1.4Zm11-2.8c0 3.7-7 5-7 1.4 0-3.2 7-4.6 7-1.4Z" />,
+  soundOn: <path d="M3 9h4l6-5v16l-6-5H3ZM7 9v6M16.5 9q2.5 3 0 6M19 6q5.5 6 0 12" />,
+  vibration: <path d="M9 4h6q1 0 1 1v14q0 1-1 1H9q-1 0-1-1V5q0-1 1-1ZM11 17h2M5 8q-2 4 0 8M19 8q2 4 0 8M2.5 5.5q-3 6.5 0 13M21.5 5.5q3 6.5 0 13" />,
   heart: <path d="M12 21 3.8 13C-2 7 6 .2 12 6.5 18 .2 26 7 20.2 13Z" />,
   heartFilled: <path fill="currentColor" d="M12 21 3.8 13C-2 7 6 .2 12 6.5 18 .2 26 7 20.2 13Z" />,
   play: <path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none" />,
@@ -63,13 +68,8 @@ export const glyphs = {
       <circle cx="12" cy="18.5" r="1.4" fill="currentColor" stroke="none" />
     </>
   ),
-  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
-  note: (
-    <>
-      <path d="M6 3.5h9l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1-1.5Z" />
-      <path d="M14.5 3.5V8h4.5M8.5 12h7M8.5 15.5h5" />
-    </>
-  ),
+  check: <path d="M3 12.5 9 18 21 5" />,
+  note: <path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 3v18M11 8h5M11 12h4M4 17h4" />,
   pin: (
     <>
       <path d="M9 3.5h6l-1 5.5 3.5 3.5v1.5h-11v-1.5L10 9 9 3.5Z" />
@@ -82,74 +82,35 @@ export const glyphs = {
       <path d="M12 14v6.5" />
     </>
   ),
-  bell: (
-    <>
-      <path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15l1.5-2Z" />
-      <path d="M10 20.5a2.2 2.2 0 0 0 4 0" />
-    </>
-  ),
-  bellPlus: (
-    <>
-      <path d="M6 16.5V11a6 6 0 0 1 8.5-5.45M18 11v5.5l1.5 2h-15" />
-      <path d="M10 20.5a2.2 2.2 0 0 0 4 0M19 3v5M16.5 5.5h5" />
-    </>
-  ),
+  bell: <path d="M3 18c5-5 0-12 9-13 9 1 4 8 9 13ZM10 5V4a2 2 0 0 1 4 0v1M9.5 20q2.5 4 5 0M6 15h12" />,
+  bellPlus: <path d="M14 5C3 3 9 13 3 18h18q-3-3-3-7M9.5 20q2.5 4 5 0M19 2v6M16 5h6M6 15h12" />,
   palette: (
     <>
-      <path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 1.9-1 1.6-2.1-.4-1.3.4-2.4 1.8-2.4h1.8c1.9 0 3.3-1.5 3.3-3.6C20.5 7.4 16.7 3.5 12 3.5Z" />
-      <circle cx="7.5" cy="11" r="1.2" fill="currentColor" stroke="none" />
-      <circle cx="10.5" cy="7.5" r="1.2" fill="currentColor" stroke="none" />
-      <circle cx="15" cy="7.8" r="1.2" fill="currentColor" stroke="none" />
+      <path d="M12 3C6.5 3 2 7 2 12.5 2 17 6.5 21 11 21c3 0 3-2 2.3-3.5-.9-2 .4-3 2.5-3h2.5C25 14.5 22 3 12 3Z" />
+      <circle cx="6.5" cy="12" r="1.35" fill="currentColor" stroke="none" />
+      <circle cx="10" cy="7.8" r="1.35" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="7.5" r="1.35" fill="currentColor" stroke="none" />
+      <circle cx="18" cy="10.8" r="1.35" fill="currentColor" stroke="none" />
     </>
   ),
-  archive: (
-    <>
-      <rect x="3.5" y="4" width="17" height="4.5" rx="1.3" />
-      <path d="M5 8.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5M10 12.5h4" />
-    </>
-  ),
+  archive: <path d="M4 4h16v16H4ZM4 12h16M10 7.5h4M10 15.5h4M6 20v1.5M18 20v1.5" />,
   unarchive: (
     <>
       <rect x="3.5" y="4" width="17" height="4.5" rx="1.3" />
       <path d="M5 8.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5M12 17.5v-5.5M9.5 14.5 12 12l2.5 2.5" />
     </>
   ),
-  trash: (
-    <>
-      <path data-lid="" d="M4 6.5h16M9.5 6.5V4.8c0-.7.5-1.3 1.2-1.3h2.6c.7 0 1.2.6 1.2 1.3v1.7" />
-      <path d="M6 6.5 7 19a1.8 1.8 0 0 0 1.8 1.5h6.4A1.8 1.8 0 0 0 17 19l1-12.5M10 10.5v6M14 10.5v6" />
-    </>
-  ),
-  restore: (
-    <>
-      <path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4" />
-      <path d="M4 4v4.5h4.5M12 8v4.2l3 1.8" />
-    </>
-  ),
+  trash: <path d="M3 6h18M5 6l1.5 15h11L19 6M8 6l1-3h6l1 3M9 10l.5 7M15 10l-.5 7" />,
+  restore: <path d="M4 11a8 8 0 1 1 2 7M3 5v6h6M12 8v5l3 2" />,
   label: (
     <>
-      <path d="M3.5 12.2V5a1.5 1.5 0 0 1 1.5-1.5h7.2c.4 0 .8.2 1.1.4l7.2 7.3a1.5 1.5 0 0 1 0 2.1l-7.2 7.2a1.5 1.5 0 0 1-2.1 0l-7.3-7.2a1.5 1.5 0 0 1-.4-1.1Z" />
-      <circle cx="8.3" cy="8.3" r="1.5" fill="currentColor" stroke="none" />
+      <path d="M3 4h9l9 9-8 8L3 11ZM10 14l4-4" />
+      <circle cx="7.5" cy="8" r="1.35" fill="currentColor" stroke="none" />
     </>
   ),
-  edit: (
-    <>
-      <path d="M4 20h4l10.5-10.5a2.8 2.8 0 0 0-4-4L4 16v4Z" />
-      <path d="m13.5 6.5 4 4" />
-    </>
-  ),
-  settings: (
-    <>
-      <path d="M12 2.8l2 1.9 2.7-.4.9 2.6 2.4 1.3-.6 2.7 1.4 2.4-1.9 2-.1 2.7-2.7.6-1.4 2.4-2.6-.8L12 21.2l-2-1.9-2.7.4-.9-2.6L4 15.8l.6-2.7L3.2 10.7 5.1 8.7l.1-2.7 2.7-.6L9.4 3z" />
-      <circle cx="12" cy="12" r="3.2" />
-    </>
-  ),
-  sun: (
-    <>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
-    </>
-  ),
+  edit: <path d="M3 21 16 8M6 18l1-8 9-7 5 5-7 9ZM10 14l1.5 1.5M16 3l-1 4 2 2 4-1M15 21h6" />,
+  settings: <path d="M10 2h4l.6 3 2 .9 2.6-1.5 2 3.4-2.3 2 .2 2.2-.2 2.2 2.3 2-2 3.4-2.6-1.5-2 .9-.6 3h-4l-.6-3-2-.9-2.6 1.5-2-3.4 2.3-2L5 12l.1-2.2-2.3-2 2-3.4 2.6 1.5 2-.9ZM15.6 12a3.6 3.6 0 1 1-7.2 0 3.6 3.6 0 1 1 7.2 0Z" />,
+  sun: <path d="M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0ZM12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" />,
   moon: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />,
   masonry: (
     <>
@@ -181,38 +142,23 @@ export const glyphs = {
       <path d="M11 7h9M11 16h6" />
     </>
   ),
-  clock: (
-    <>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M12 7.5V12l3 2" />
-    </>
-  ),
+  clock: <path d="M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 9v5l3 1.5M10 2h4M12 2v4M5 5l1.5 2M19 5l-1.5 2" />,
   repeat: (
     <>
       <path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H19m-3-3 3 3-3 3" />
       <path d="M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H5m3 3-3-3 3-3" />
     </>
   ),
-  basket: (
-    <>
-      <path d="M3 10h18l-1.8 9.2a2 2 0 0 1-2 1.6H6.8a2 2 0 0 1-2-1.6z" />
-      <path d="M8 10 11 4M16 10 13 4M8.5 14v3M12 14v3M15.5 14v3" />
-    </>
-  ),
-  calendar: (
-    <>
-      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-      <path d="M3.5 10h17M8 3v4M16 3v4" />
-    </>
-  ),
+  basket: <path d="M2 10h20l-3 10H5ZM5 10l5-7M19 10l-5-7M8 13l.6 4M12 13v4M16 13l-.6 4" />,
+  calendar: <path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4M16 3v4M9 14l2 1.8 4-3.3" />,
   copy: (
     <>
       <rect x="8" y="8" width="12.5" height="12.5" rx="2.5" />
       <path d="M16 8V5.5A2 2 0 0 0 14 3.5H5.5a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2H8" />
     </>
   ),
-  download: <path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14" />,
-  upload: <path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9M5 19.5h14" />,
+  download: <path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5" />,
+  upload: <path d="M12 15V3m-5 5 5-5 5 5M3 15v5h18v-5" />,
   format: (
     <>
       <path d="M3.5 18.5 8 6h1l4.5 12.5M5.2 14h6.6" />
@@ -296,8 +242,8 @@ export const glyphs = {
   ),
   lock: (
     <>
-      <rect x="5" y="10.5" width="14" height="10" rx="3" />
-      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.5v2" />
+      <path d="M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2ZM7 10V7a5 5 0 0 1 10 0v3M12 15v2.5" />
+      <circle cx="12" cy="14.4" r="1.35" fill="currentColor" stroke="none" />
     </>
   ),
   lockOpen: (
@@ -325,7 +271,7 @@ export const glyphs = {
       <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3.5 3.5l17 17" />
     </>
   ),
-  arrowRight: <path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5" />,
+  arrowRight: <path d="M3 12h17m-6-6 6 6-6 6M6 9l3 3-3 3" />,
   faceId: (
     <>
       <path d="M4 8.5V6.5a2.5 2.5 0 0 1 2.5-2.5h2M15.5 4h2A2.5 2.5 0 0 1 20 6.5v2M20 15.5v2a2.5 2.5 0 0 1-2.5 2.5h-2M8.5 20h-2A2.5 2.5 0 0 1 4 17.5v-2" />

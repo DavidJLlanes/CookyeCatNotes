@@ -36,7 +36,7 @@ export function SettingsDialog() {
       {open && <InstallApp />}
       <section className={styles.group}>
         <h3>{t.settings.profile}</h3>
-        <Row icon="sparkle" tone="amber" label={t.settings.name}>
+        <Row icon="profile" tone="amber" label={t.settings.name}>
           <input
             className={styles.input}
             value={s.name}
@@ -74,7 +74,7 @@ export function SettingsDialog() {
             ))}
           </div>
         </Row>
-        <Row icon="sparkle" tone="pink" label={t.settings.motion}>
+        <Row icon="motion" tone="pink" label={t.settings.motion}>
           <Segmented
             label={t.settings.motion}
             value={s.reducedMotion ? 'reduced' : 'full'}
