@@ -19,6 +19,7 @@ type AudioSessionNav = Navigator & { audioSession?: { type: SessionType } };
 export const audioSessionSupported = typeof navigator !== 'undefined' && !!(navigator as AudioSessionNav).audioSession;
 
 let wantedSession: SessionType = 'auto';
+let recordingSession = false;
 
 function applySession(type: SessionType): void {
   const session = (navigator as AudioSessionNav).audioSession;
@@ -37,32 +38,116 @@ function applySession(type: SessionType): void {
  * session applies to the very next sound.
  */
 export function setPlayInSilentMode(on: boolean): void {
-  wantedSession = on ? 'playback' : 'auto';
+  const next: SessionType = on ? 'playback' : 'auto';
+  if (next === wantedSession) return;
+  wantedSession = next;
   applySession(wantedSession);
-  if (ctx) {
-    void ctx.close().catch(() => undefined);
-    ctx = null;
-    master = null;
-  }
+  rebuild();
 }
 
-/** Voice recording needs the microphone session; give it back afterwards. */
+/**
+ * Voice recording needs the microphone session; give it back afterwards.
+ * On iPhone, switching the session away and back leaves the old context
+ * "running" but silent, so it is replaced once recording ends.
+ */
 export function setRecordingSession(on: boolean): void {
+  if (on === recordingSession) return;
+  recordingSession = on;
   applySession(on ? 'play-and-record' : wantedSession);
+  if (!on) rebuild();
+}
+
+/*
+ * Why sounds went missing "sometimes":
+ * - The context can stop running while the app is on screen (iOS interrupts it
+ *   for Siri, a notification, other audio or the microphone; a closed context
+ *   after a settings change). Unlocking was only re-armed when the app came
+ *   back from the background, so every later sound fell on a dead context.
+ * - A sound played while the context was suspended was scheduled on a frozen
+ *   clock: it was lost, or burst out late together with others.
+ * - WebKit sometimes leaves a context "running" whose clock no longer moves.
+ * Now any context that leaves "running" re-arms the unlock, sounds wait a
+ * moment for it to resume (stale ones are dropped), and a stalled or
+ * unrecoverable context is replaced on the next tap.
+ */
+const GESTURES = ['pointerdown', 'touchend', 'click', 'keydown'] as const;
+/** A sound that waited longer than this for the context is dropped. */
+const MAX_WAIT_MS = 400;
+/** Schedules a hair ahead so attacks aren't clipped by a late render quantum. */
+const LEAD = 0.008;
+
+let armed = false;
+let lastResumeAt = 0;
+let clock = { t: 0, at: 0 };
+const pending: { name: SoundName; pan: number; at: number }[] = [];
+
+function arm(): void {
+  if (armed || typeof window === 'undefined') return;
+  armed = true;
+  GESTURES.forEach((e) => window.addEventListener(e, unlockAudio, { capture: true, passive: true }));
+}
+
+function disarm(): void {
+  if (!armed) return;
+  armed = false;
+  GESTURES.forEach((e) => window.removeEventListener(e, unlockAudio, { capture: true }));
+}
+
+function sampleClock(): void {
+  clock = { t: ctx?.currentTime ?? 0, at: performance.now() };
+}
+
+/** A "running" context whose clock has (almost) not moved: WebKit's silent zombie. */
+function stalled(): boolean {
+  if (!ctx || ctx.state !== 'running') return false;
+  const wall = (performance.now() - clock.at) / 1000;
+  const moved = ctx.currentTime - clock.t;
+  if (wall < 0.3) return false;
+  const stuck = moved < wall * 0.2;
+  if (!stuck) sampleClock();
+  return stuck;
+}
+
+/** Drops the current context; the next sound or tap builds a fresh one. */
+function rebuild(): void {
+  const old = ctx;
+  ctx = null;
+  master = null;
+  if (old) {
+    old.onstatechange = null;
+    void old.close().catch(() => undefined);
+  }
+  arm();
+}
+
+function resume(c: AudioContext): void {
+  lastResumeAt = performance.now();
+  void c.resume().catch(() => undefined);
 }
 
 function audio(): { ctx: AudioContext; out: GainNode } | null {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
   if (!ctx || ctx.state === 'closed') {
-    applySession(wantedSession);
-    ctx = new AudioContext({ latencyHint: 'interactive' });
-    master = ctx.createGain();
+    applySession(recordingSession ? 'play-and-record' : wantedSession);
+    const c = new AudioContext({ latencyHint: 'interactive' });
+    ctx = c;
+    master = c.createGain();
     master.gain.value = volume;
-    const comp = ctx.createDynamicsCompressor();
-    master.connect(comp).connect(ctx.destination);
+    const comp = c.createDynamicsCompressor();
+    master.connect(comp).connect(c.destination);
+    sampleClock();
+    c.onstatechange = () => {
+      if (c !== ctx) return;
+      if (c.state === 'running') {
+        sampleClock();
+        disarm();
+        flush();
+      } else arm();
+    };
+    if (c.state !== 'running') arm();
   }
   // iOS also reports "interrupted" (after a call, Siri or the screen locking).
-  if (ctx.state !== 'running') void ctx.resume().catch(() => undefined);
+  if (ctx.state !== 'running') resume(ctx);
   return { ctx, out: master! };
 }
 
@@ -76,6 +161,9 @@ export function audioState(): AudioState {
 
 /** iOS only lets audio start from a user gesture: call from a tap/click/key handler. */
 export function unlockAudio(): void {
+  // A context that is stuck, or that an earlier tap could not wake, is replaced
+  // now, inside this gesture, where a new one is allowed to start.
+  if (ctx && (stalled() || (ctx.state !== 'running' && lastResumeAt && performance.now() - lastResumeAt > 500))) rebuild();
   const a = audio();
   if (!a) return;
   const buffer = a.ctx.createBuffer(1, 1, 22050);
@@ -83,37 +171,20 @@ export function unlockAudio(): void {
   src.buffer = buffer;
   src.connect(a.out);
   src.start(0);
+  if (a.ctx.state === 'running') disarm();
 }
 
 /**
  * Keeps trying to unlock on every kind of gesture until the context really
  * runs. On iPhone a touch's pointerdown is NOT a user activation (touchend and
- * click are), so a one-shot pointerdown unlock left the sounds mute forever.
- * Coming back to the app (which suspends/interrupts the context) re-arms it.
+ * click are). It re-arms by itself whenever the context stops running, and on
+ * return to the app.
  */
 export function armAudioUnlock(): () => void {
-  const events = ['pointerdown', 'touchend', 'click', 'keydown'] as const;
-  let armed = false;
-  const onGesture = (): void => {
-    unlockAudio();
-    if (ctx?.state === 'running') disarm();
-    else ctx?.addEventListener('statechange', onState);
-  };
-  const onState = (): void => {
-    if (ctx?.state === 'running') disarm();
-  };
-  const arm = (): void => {
-    if (armed) return;
-    armed = true;
-    events.forEach((e) => window.addEventListener(e, onGesture, { capture: true, passive: true }));
-  };
-  const disarm = (): void => {
-    if (!armed) return;
-    armed = false;
-    events.forEach((e) => window.removeEventListener(e, onGesture, { capture: true }));
-  };
   const onVisible = (): void => {
-    if (document.visibilityState === 'visible' && ctx?.state !== 'running') arm();
+    if (document.visibilityState !== 'visible') return;
+    if (!ctx || ctx.state !== 'running') arm();
+    else sampleClock();
   };
   arm();
   document.addEventListener('visibilitychange', onVisible);
@@ -123,6 +194,12 @@ export function armAudioUnlock(): () => void {
     document.removeEventListener('visibilitychange', onVisible);
     window.removeEventListener('pageshow', onVisible);
   };
+}
+
+function flush(): void {
+  const now = performance.now();
+  const ready = pending.splice(0).filter((p) => now - p.at < MAX_WAIT_MS);
+  ready.forEach((p) => playSound(p.name, p.pan));
 }
 
 interface ToneOpts {
@@ -136,7 +213,7 @@ interface ToneOpts {
 }
 
 function tone(a: { ctx: AudioContext; out: GainNode }, o: ToneOpts): void {
-  const t0 = a.ctx.currentTime + (o.delay ?? 0);
+  const t0 = a.ctx.currentTime + LEAD + (o.delay ?? 0);
   const osc = a.ctx.createOscillator();
   const g = a.ctx.createGain();
   osc.type = o.type ?? 'sine';
@@ -151,7 +228,7 @@ function tone(a: { ctx: AudioContext; out: GainNode }, o: ToneOpts): void {
 }
 
 function noise(a: { ctx: AudioContext; out: GainNode }, duration: number, gain: number, from: number, to: number, delay = 0): void {
-  const t0 = a.ctx.currentTime + delay;
+  const t0 = a.ctx.currentTime + LEAD + delay;
   const len = Math.floor(a.ctx.sampleRate * duration);
   const buffer = a.ctx.createBuffer(1, len, a.ctx.sampleRate);
   const data = buffer.getChannelData(0);
@@ -304,8 +381,16 @@ const SOUNDS: Record<SoundName, (a: { ctx: AudioContext; out: GainNode }) => voi
  * so a tap on the left of the screen is heard a little to the left.
  */
 export function playSound(name: SoundName, pan = 0): void {
+  if (!volume) return;
+  if (stalled()) rebuild();
   const a = audio();
-  if (!a || !volume) return;
+  if (!a) return;
+  if (a.ctx.state !== 'running') {
+    // Wait for the context to resume instead of scheduling on a frozen clock.
+    pending.push({ name, pan, at: performance.now() });
+    if (pending.length > 3) pending.shift();
+    return;
+  }
   if (name === 'purr' || !pan || typeof a.ctx.createStereoPanner !== 'function') return SOUNDS[name](a);
   const panner = a.ctx.createStereoPanner();
   panner.pan.value = Math.max(-1, Math.min(1, pan));
