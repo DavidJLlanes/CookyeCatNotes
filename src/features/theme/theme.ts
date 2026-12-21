@@ -35,8 +35,14 @@ function syncThemeColor(theme: ResolvedTheme = currentTheme()): void {
   meta.name = 'theme-color';
   meta.content = color;
   document.head.appendChild(meta);
+  // During the circular reveal iOS still sees the OLD page (a snapshot), so a
+  // nudge right now reads the previous theme's colour. Look again once it ends.
   nudgeStatusBar();
+  window.clearTimeout(lateNudge);
+  lateNudge = window.setTimeout(nudgeStatusBar, 800);
 }
+
+let lateNudge = 0;
 
 /**
  * iOS 26+ ignores theme-color and copies the status bar colour from the strip
@@ -117,7 +123,9 @@ export function switchTheme(next: ThemePreference, origin?: { x: number; y: numb
   const x = origin?.x ?? window.innerWidth / 2;
   const y = origin?.y ?? 0;
   const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-  const transition = doc.startViewTransition(apply);
+  const transition = doc.startViewTransition(apply) as { ready: Promise<void>; finished?: Promise<void> };
+  // The status bar must be read from the real page, not the transition's snapshot.
+  void transition.finished?.then(() => requestAnimationFrame(nudgeStatusBar));
   void transition.ready.then(() => {
     document.documentElement.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
