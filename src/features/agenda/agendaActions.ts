@@ -5,6 +5,7 @@ import {
   type Activity,
   type ActivityState,
   type AgendaMeta,
+  type CalendarEvent,
   type DayItem,
   type DayKey,
   type Routine,
@@ -176,6 +177,20 @@ export function addRoutine(routine: Routine): void {
   const note = notes().create({ title: routine.text, agenda: { routine } });
   // New notes stay in memory until their first edit; a routine is complete as created.
   notes().update(note.id, { agenda: { routine } });
+}
+
+/**
+ * Saves a date range of the agenda (a new one when `id` is missing). Returns
+ * its id, or null when the event was deleted meanwhile (another device). The
+ * store is read again after `create`: a snapshot taken before it doesn't hold
+ * the new note, and a new note only reaches storage on its first `update`.
+ */
+export function saveEvent(event: CalendarEvent, id?: string): string | null {
+  const target = id ?? notes().create({ agenda: { event } }).id;
+  const current = notes().notes[target];
+  if (!current?.agenda?.event || current.trashedAt !== null) return null;
+  notes().update(target, { agenda: { event } });
+  return target;
 }
 
 export function removeRoutine(id: string): void {

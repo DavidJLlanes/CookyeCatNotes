@@ -94,16 +94,27 @@ export function describeWeather(code: number): { label: string; kind: WeatherKin
   }
 }
 
+/** A request that hangs would block every later refresh (one runs at a time): give up after this. */
+const REQUEST_TIMEOUT_MS = 15_000;
+
+/**
+ * Coordinates sent to the weather services: ~1 km is plenty for a forecast or
+ * a town name, and the exact spot where the device is never leaves it.
+ */
+const coarse = (v: number): string => v.toFixed(2);
+
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+  const timeout = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : undefined;
+  const both = signal && timeout && typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : (signal ?? timeout);
+  const res = await fetch(url, { signal: both, credentials: 'omit', referrerPolicy: 'no-referrer' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as T;
 }
 
 export async function fetchWeather(p: { lat: number; lon: number }, signal?: AbortSignal): Promise<WeatherReading> {
   const q = new URLSearchParams({
-    latitude: p.lat.toFixed(4),
-    longitude: p.lon.toFixed(4),
+    latitude: coarse(p.lat),
+    longitude: coarse(p.lon),
     current: 'temperature_2m,weather_code,is_day',
     timezone: 'auto',
   });
@@ -181,8 +192,8 @@ async function searchPhoton(
 ): Promise<(WeatherPlace & { pop: number })[]> {
   const q = new URLSearchParams({ q: query, limit: '25', osm_tag: 'place' });
   if (near) {
-    q.set('lat', near.lat.toFixed(3));
-    q.set('lon', near.lon.toFixed(3));
+    q.set('lat', coarse(near.lat));
+    q.set('lon', coarse(near.lon));
   }
   const data = await getJson<{ features?: PhotonFeature[] }>(`${PHOTON}/api/?${q}`, signal);
   const out: (WeatherPlace & { pop: number })[] = [];
@@ -271,7 +282,7 @@ export async function searchPlaces(
 /** Town name for coordinates (geolocation). Falls back to null; the caller shows «Tu ubicación». */
 export async function reversePlace(p: { lat: number; lon: number }, signal?: AbortSignal): Promise<WeatherPlace | null> {
   try {
-    const q = new URLSearchParams({ lat: p.lat.toFixed(4), lon: p.lon.toFixed(4) });
+    const q = new URLSearchParams({ lat: coarse(p.lat), lon: coarse(p.lon) });
     const data = await getJson<{ features?: PhotonFeature[] }>(`${PHOTON}/reverse?${q}`, signal);
     const props = data.features?.[0]?.properties;
     const name = props?.city ?? (props?.osm_key === 'place' ? props.name : undefined) ?? props?.county;

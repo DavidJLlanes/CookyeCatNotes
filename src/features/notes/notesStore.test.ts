@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createNote, type RichDoc } from '@/core/note';
 import { NotesDatabase } from '@/data/db';
 import { DexieNotesRepository } from '@/data/repository';
+import { dayNoteId } from '@/core/agenda';
+import { ensureDay, saveEvent } from '@/features/agenda/agendaActions';
 import { useNotes } from './notesStore';
 
 const doc = (text: string): RichDoc => ({
@@ -140,5 +142,25 @@ describe('store de notas: nada se pierde', () => {
     await wait(50);
     expect(await stored(n.id)).toBeUndefined();
     expect(await db.outbox.get(`n:${n.id}`)).toBeUndefined();
+  });
+
+  it('un evento nuevo de la agenda se guarda en la base de datos (no se queda solo en memoria)', async () => {
+    const event = { name: 'Vacaciones', start: '2026-08-01', end: '2026-08-15', color: '#517858' };
+    const id = saveEvent(event);
+    expect(id).not.toBeNull();
+    await until(async () => (await stored(id!))?.agenda?.event?.name === 'Vacaciones');
+    expect(await db.outbox.get(`n:${id}`)).toBeDefined();
+    // Editing it keeps the same record.
+    expect(saveEvent({ ...event, end: '2026-08-20' }, id!)).toBe(id);
+    await until(async () => (await stored(id!))?.agenda?.event?.end === '2026-08-20');
+    // An event deleted meanwhile is not brought back by an old form.
+    useNotes.getState().deleteForever([id!]);
+    expect(saveEvent(event, id!)).toBeNull();
+  });
+
+  it('el sello de lacre de un día se guarda aunque el día no tuviera nada', async () => {
+    const day = '2026-09-09';
+    useNotes.getState().update(ensureDay(day).id, { seal: 'special' });
+    await until(async () => (await stored(dayNoteId(day)))?.seal === 'special');
   });
 });
