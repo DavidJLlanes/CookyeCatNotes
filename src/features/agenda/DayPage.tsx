@@ -6,7 +6,8 @@ import { Inkwell } from '@/features/notebook/Engravings';
 import { AddActivity } from './AddActivity';
 import { ActivityRow } from './ActivityRow';
 import { DayBody } from './DayBody';
-import { Flourish, Laurel } from '@/features/notebook/Ornaments';
+import { DaySeal } from '@/features/seals/WaxSeal';
+import { Flourish } from '@/features/notebook/Ornaments';
 import { carryOver, moveActivity } from './agendaActions';
 import { readDrop, hasDrop } from './drag';
 import { dayNumber, longDate, weekdayName } from './format';
@@ -62,7 +63,7 @@ export const DayPage = memo(function DayPage({ day, meta: given, routines, onPre
         }
       }}
     >
-      <Laurel className={styles.laurel} />
+      <DaySeal day={day} />
       <header className={styles.head}>
         <Chevron dir="prev" onClick={onPrev} />
         <div className={styles.title}>

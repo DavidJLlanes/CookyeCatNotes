@@ -13,6 +13,7 @@ import { editedAt, isNoteEmpty, type Reminder } from '@/core/note';
 import { isReminderPending } from '@/core/reminder';
 import { LabelPicker } from '@/features/labels/LabelPicker';
 import { noteActions } from '@/features/notes/noteActions';
+import { WaxSeal } from '@/features/seals/WaxSeal';
 import { useNotes } from '@/features/notes/notesStore';
 import { ReminderPicker } from '@/features/reminders/ReminderPicker';
 import { reminderSetMessage } from '@/features/reminders/scheduler';
@@ -526,6 +527,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                 onClick={() => close()}
               />
             )}
+            <WaxSeal place="editor" value={note.seal} beforeOpen={blurText}
+              save={trashed ? undefined : (seal) => store.update(noteId, { seal })} />
             <span className={styles.headerSpacer} />
             {!trashed && (
               <IconButton

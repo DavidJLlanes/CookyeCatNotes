@@ -1,4 +1,5 @@
-import { memo } from 'react';
+import { MonthSeal } from '@/features/seals/WaxSeal';
+import { memo, useId } from 'react';
 import { monthGrid, todayKey, type DayKey } from '@/core/agenda';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
@@ -32,6 +33,7 @@ function Chevron({ dir, onClick }: { dir: 'prev' | 'next'; onClick?(): void }) {
 
 export const MonthPage = memo(function MonthPage({ month, selected, filled, onSelect, onDropOn, onPrev, onNext }: MonthPageProps) {
   const today = todayKey();
+  const prefix = useId();
   return (
     <section className={styles.page} aria-label={monthTitle(month)}>
       <Laurel className={styles.laurel} />
@@ -60,6 +62,7 @@ export const MonthPage = memo(function MonthPage({ month, selected, filled, onSe
                   data-today={day === today || undefined}
                   data-filled={filled.has(day) || undefined}
                   aria-label={longDate(day) + (filled.has(day) ? `. ${t.agenda.hasPage}` : '')}
+                  aria-describedby={prefix + day}
                   aria-selected={day === selected}
                   onClick={(e) => onSelect(day, e.currentTarget)}
                   onDragOver={(e) => {
@@ -79,6 +82,7 @@ export const MonthPage = memo(function MonthPage({ month, selected, filled, onSe
                   }}
                 >
                   <span className={styles.num}>{dayNumber(day)}</span>
+                  <MonthSeal day={day} prefix={prefix} />
                   <span className={styles.dot} aria-hidden="true" />
                 </button>
               ) : (

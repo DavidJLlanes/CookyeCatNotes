@@ -486,6 +486,7 @@ export const useNotes = create<NotesStore>()((set, get) => {
         doc: structuredClone(src.doc),
         text: src.text,
         color: src.color,
+        seal: src.seal,
         labels: [...src.labels],
         archived: src.archived,
         locked: src.locked,

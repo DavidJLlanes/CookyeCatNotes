@@ -61,7 +61,10 @@ export interface RichNode {
   marks?: { type: string; attrs?: Record<string, unknown> }[];
 }
 
+export type Seal = 'done' | 'important' | 'special' | 'favorite' | 'pending';
+
 export interface Note {
+  seal?: Seal | null;
   id: string;
   title: string;
   doc: RichDoc;
@@ -142,10 +145,11 @@ export function editedAt(note: Pick<Note, 'editedAt' | 'updatedAt'>): number {
   return note.editedAt ?? note.updatedAt;
 }
 
-export function isNoteEmpty(note: Pick<Note, 'title' | 'text' | 'reminder' | 'doc' | 'media'>): boolean {
+export function isNoteEmpty(note: Pick<Note, 'title' | 'text' | 'reminder' | 'doc' | 'media' | 'seal'>): boolean {
   return (
     note.title.trim() === '' &&
     note.text.trim() === '' &&
+    !note.seal &&
     !note.media?.length &&
     note.reminder === null &&
     !docHasCheckedTasks(note.doc)
