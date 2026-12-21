@@ -91,7 +91,7 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  padding: calc(var(--safe-top) + 8px) 10px 8px;
+  padding: calc(var(--safe-top) + 12px) 10px 8px;
 }
 
 /* Atmospheric haze: cards fade into the page behind the floating glass island

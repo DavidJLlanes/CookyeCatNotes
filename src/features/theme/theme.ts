@@ -30,52 +30,39 @@ function syncThemeColor(theme: ResolvedTheme = currentTheme()): void {
     ? getComputedStyle(document.documentElement).getPropertyValue(`--note-${noteTint}`).trim()
     : '';
   const color = tint || THEME_COLOR[theme];
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove());
-  const meta = document.createElement('meta');
-  meta.name = 'theme-color';
-  meta.content = color;
-  document.head.appendChild(meta);
-  // During the circular reveal iOS still sees the OLD page (a snapshot), so a
-  // nudge right now reads the previous theme's colour. Look again once it ends.
-  nudgeStatusBar();
-  window.clearTimeout(lateNudge);
-  lateNudge = window.setTimeout(nudgeStatusBar, 800);
+  // One element, changed in place (WebKit follows the content of the meta it already knows).
+  const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
+  metas.forEach((m, i) => i > 0 && m.remove());
+  let meta = metas[0];
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    document.head.appendChild(meta);
+  }
+  meta.setAttribute('content', color);
 }
-
-let lateNudge = 0;
 
 /**
- * iOS 26+ ignores theme-color and copies the status bar colour from the strip
- * at the top of the page (.statusCap), but it does not always notice when only
- * that strip's colour changes. Moving the strip by a pixel for a couple of
- * frames, and scrolling a pixel and back, makes it look again.
+ * iOS 26+ colours the status bar from the page itself: the solid strip at the
+ * top (.statusCap) or, under a full-screen layer such as a sheet, the page's
+ * background colour. iOS recomputes that background only when the root's style
+ * changes, and during the theme's circular reveal it still sees the OLD page,
+ * so the bar stayed one theme behind (black over light, cream over dark).
+ * Once the reveal has ended the root's background is changed for two frames
+ * (an invisible step of one unit) so iOS takes the new colour.
  */
-let nudging = 0;
-function nudgeStatusBar(): void {
-  if (typeof window === 'undefined') return;
+function refreshPageBackground(): void {
   const root = document.documentElement;
-  cancelAnimationFrame(nudging);
-  nudging = requestAnimationFrame(() => {
-    root.dataset.statusNudge = '';
-    const y = window.scrollY;
-    const room = document.scrollingElement ? document.scrollingElement.scrollHeight - window.innerHeight : 0;
-    const step = y < room ? 1 : y > 0 ? -1 : 0;
-    if (step) window.scrollTo(0, y + step);
-    nudging = requestAnimationFrame(() => {
-      nudging = requestAnimationFrame(() => {
-        delete root.dataset.statusNudge;
-        if (step && Math.abs(window.scrollY - (y + step)) < 1) window.scrollTo(0, y);
-      });
-    });
-  });
-}
-
-// Coming back to the app (home-screen app reopened, tab shown again): read again.
-if (typeof document !== 'undefined') {
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') nudgeStatusBar();
-  });
-  window.addEventListener('pageshow', () => nudgeStatusBar());
+  const bg = getComputedStyle(root).backgroundColor;
+  const m = bg.match(/\d+(\.\d+)?/g);
+  if (!m || m.length < 3) return;
+  const [r = 0, g = 0, b = 0] = m.map(Number);
+  root.style.backgroundColor = `rgb(${r}, ${g}, ${b > 0 ? b - 1 : b + 1})`;
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      root.style.removeProperty('background-color');
+    }),
+  );
 }
 
 /** The open note asks for its colour on the browser/status bar; null gives it back. */
@@ -99,6 +86,8 @@ export function useApplyTheme(): void {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     syncThemeColor(theme);
+    // Also when the theme changes without the toggle (system appearance, Ajustes).
+    requestAnimationFrame(refreshPageBackground);
   }, [theme]);
 }
 
@@ -118,6 +107,7 @@ export function switchTheme(next: ThemePreference, origin?: { x: number; y: numb
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches || useSettings.getState().reducedMotion;
   if (!doc.startViewTransition || reduce) {
     apply();
+    requestAnimationFrame(refreshPageBackground);
     return;
   }
   const x = origin?.x ?? window.innerWidth / 2;
@@ -125,7 +115,7 @@ export function switchTheme(next: ThemePreference, origin?: { x: number; y: numb
   const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
   const transition = doc.startViewTransition(apply) as { ready: Promise<void>; finished?: Promise<void> };
   // The status bar must be read from the real page, not the transition's snapshot.
-  void transition.finished?.then(() => requestAnimationFrame(nudgeStatusBar));
+  void transition.finished?.then(() => requestAnimationFrame(refreshPageBackground));
   void transition.ready.then(() => {
     document.documentElement.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },

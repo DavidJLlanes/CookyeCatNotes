@@ -70,33 +70,28 @@
 
 /*
  * The colour of the phone's status bar. iOS 26+ (Safari and the home-screen
- * app) ignores theme-color and tints the bar from the fixed/sticky element hit
- * 4px below the top edge of the page, re-reading it as that element changes.
- * In the home-screen app the page starts BELOW the bar (safe-top is 0), so the
- * old strip (safe-top tall) had no height and iOS kept a stale colour: pink or
- * black over the wrong theme. This strip is always there, 7px deeper than the
- * safe area (iOS needs about 6px), solid paper of the current theme, and ends
- * just above the floating search pill (8px down).
+ * app) ignores theme-color and takes the colour of the fixed element it finds
+ * 4px below the top of the page. Only an element more than 10px tall gives it
+ * its own background-color; a shorter one sends iOS back to the page's
+ * background, which lags behind a theme switch. In the home-screen app the page
+ * starts BELOW the bar (safe-top is 0), so this strip is 12px deeper than the
+ * safe area, solid paper of the current theme, and the floating search pill
+ * starts right under it (TopBar .mobileBar).
  */
 .statusCap {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: calc(var(--safe-top) + 7px);
+  height: calc(var(--safe-top) + 12px);
   z-index: calc(var(--z-sticky) + 1);
   background-color: var(--bg);
   pointer-events: none;
 }
-/* A pixel taller for a moment after a theme change: makes iOS read the colour again. */
-:global(:root[data-status-nudge]) .statusCap {
-  height: calc(var(--safe-top) + 8px);
-}
 
 /* Desktop: its own top bar already carries the paper colour at the top edge. */
 @media (min-width: 721px) {
-  .statusCap,
-  :global(:root[data-status-nudge]) .statusCap {
+  .statusCap {
     height: var(--safe-top);
   }
 }
