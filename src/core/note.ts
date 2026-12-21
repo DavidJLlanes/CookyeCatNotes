@@ -38,6 +38,11 @@ export interface Reminder {
    * is how reminders from before 1.23 and older devices read it).
    */
   every?: number;
+  /**
+   * Monthly / yearly: the day of the month it was set for (since 1.28), so a
+   * reminder on the 31st returns to the 31st after a shorter month.
+   */
+  monthDay?: number;
   /** Epoch ms when the occurrence at `at` was delivered; null while pending. */
   firedAt: number | null;
 }

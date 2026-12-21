@@ -6,7 +6,7 @@ import { useNotes } from '@/features/notes/notesStore';
 import { reminderRelevantChange } from '@/features/notes/reminderDiff';
 import { useUi } from '@/features/shell/uiStore';
 import { feedback } from '@/features/sound/feedback';
-import { notificationStatus, requestNotificationPermission } from './notifications';
+import { notificationStatus, requestNotificationPermission, showSystemNotification } from './notifications';
 
 /**
  * Notifications of agenda activities ("avísame 15 min antes"). The in-page
@@ -43,25 +43,22 @@ export function upcomingAlerts(now = Date.now()): AgendaAlert[] {
 
 async function show(alert: AgendaAlert): Promise<void> {
   if (notificationStatus() !== 'granted') return;
-  const options: NotificationOptions & { actions?: { action: string; title: string }[]; vibrate?: number[]; renotify?: boolean } = {
-    body: alertBody(alert),
-    // Same tag as the push the server sends: whichever comes second replaces the first.
-    tag: `reminder-${alert.id}`,
-    renotify: !pushConfigured,
-    requireInteraction: true,
-    icon: `${base}icons/icon-192.png`,
-    badge: `${base}icons/badge-96.png`,
-    vibrate: [30, 60, 30],
-    data: { url: agendaUrl(alert) },
-    actions: [{ action: 'done', title: t.reminder.done }],
-  };
-  const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
-  if (reg) return reg.showNotification(alert.text, options);
-  const n = new Notification(alert.text, options);
-  n.onclick = () => {
-    window.focus();
-    window.location.assign(agendaUrl(alert));
-  };
+  await showSystemNotification(
+    alert.text,
+    {
+      body: alertBody(alert),
+      // Same tag as the push the server sends: whichever comes second replaces the first.
+      tag: `reminder-${alert.id}`,
+      renotify: !pushConfigured,
+      requireInteraction: true,
+      icon: `${base}icons/icon-192.png`,
+      badge: `${base}icons/badge-96.png`,
+      vibrate: [30, 60, 30],
+      data: { url: agendaUrl(alert) },
+      actions: [{ action: 'done', title: t.reminder.done }],
+    },
+    agendaUrl(alert),
+  );
 }
 
 function lastChecked(now: number): number {

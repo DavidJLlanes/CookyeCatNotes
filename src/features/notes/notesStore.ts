@@ -78,6 +78,12 @@ const DELETE_GRACE_MS = 6000;
  * app, a reload right after typing) loses nothing. Replayed on next launch.
  */
 const JOURNAL_KEY = 'ccn.journal';
+/**
+ * Each open tab keeps its own journal (`ccn.journal.<tab>`), so two tabs
+ * editing at once can't overwrite each other's. The plain key is the one
+ * versions before 1.28 wrote: still replayed.
+ */
+const TAB_JOURNAL_KEY = `${JOURNAL_KEY}.${newId()}`;
 
 let repo: NotesRepository | null = null;
 const pending = new Map<string, Note>();
@@ -97,21 +103,32 @@ let firstPendingAt = 0;
 
 function writeJournal(): void {
   try {
-    if (pending.size) localStorage.setItem(JOURNAL_KEY, JSON.stringify([...pending.values()]));
-    else localStorage.removeItem(JOURNAL_KEY);
+    if (pending.size) localStorage.setItem(TAB_JOURNAL_KEY, JSON.stringify([...pending.values()]));
+    else localStorage.removeItem(TAB_JOURNAL_KEY);
   } catch {
     /* Quota or private mode: IndexedDB is still the real store. */
   }
 }
 
-function readJournal(): Note[] {
+/** Journal keys of this and other tabs (and of older versions), with what they hold. */
+function readJournals(): { key: string; notes: Note[] }[] {
+  const out: { key: string; notes: Note[] }[] = [];
   try {
-    const raw = localStorage.getItem(JOURNAL_KEY);
-    const notes = raw ? (JSON.parse(raw) as Note[]) : [];
-    return Array.isArray(notes) ? notes.filter((n) => n && typeof n.id === 'string' && n.doc) : [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || (key !== JOURNAL_KEY && !key.startsWith(`${JOURNAL_KEY}.`))) continue;
+      try {
+        const raw = localStorage.getItem(key);
+        const notes = raw ? (JSON.parse(raw) as Note[]) : [];
+        out.push({ key, notes: Array.isArray(notes) ? notes.filter((n) => n && typeof n.id === 'string' && n.doc) : [] });
+      } catch {
+        /* An unreadable journal is left where it is. */
+      }
+    }
   } catch {
-    return [];
+    /* No localStorage. */
   }
+  return out;
 }
 
 function schedule(notes: Note[], immediate = false): void {
@@ -274,11 +291,23 @@ export const useNotes = create<NotesStore>()((set, get) => {
 
     connect(r) {
       repo = r;
-      // Replay edits that a killed tab could not write last time.
-      const journal = readJournal();
-      if (journal.length)
-        void r.recover(journal).then(
-          () => writeJournal(),
+      // Replay edits that a killed tab could not write last time. The newest
+      // version of each note wins (recover never goes back in time), and a
+      // journal is only removed once what it held is safely in IndexedDB.
+      const journals = readJournals().filter((j) => j.key !== TAB_JOURNAL_KEY);
+      const replay = new Map<string, Note>();
+      for (const { notes } of journals)
+        for (const n of notes) if ((replay.get(n.id)?.updatedAt ?? -Infinity) < n.updatedAt) replay.set(n.id, n);
+      if (journals.length)
+        void r.recover([...replay.values()]).then(
+          () => {
+            try {
+              // A tab that is still open writes its journal again on its next edit.
+              journals.forEach((j) => localStorage.removeItem(j.key));
+            } catch {
+              /* ignore */
+            }
+          },
           () => {},
         );
       const unsubscribe = r.subscribe((snapshot) => {

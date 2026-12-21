@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { isReminderPending, normalizeEvery } from '@/core/reminder';
+import { anchorDay, isReminderPending, normalizeEvery } from '@/core/reminder';
 import { useNotes } from '@/features/notes/notesStore';
 import { reminderRelevantChange } from '@/features/notes/reminderDiff';
 import { sessionKeys } from '@/features/lock/serverAuth';
@@ -124,10 +124,29 @@ export const MAX_ID_LENGTH = 64;
  * on this device (the server and its copies would otherwise hold them in the
  * clear): the service worker reads them from IndexedDB when the push arrives.
  */
-export function pendingReminders(): { id: string; at: number; repeat: string; every: number; title: string; body: string }[] {
+export function pendingReminders(): {
+  id: string;
+  at: number;
+  repeat: string;
+  every: number;
+  monthDay?: number;
+  title: string;
+  body: string;
+}[] {
   return Object.values(useNotes.getState().notes)
     .filter((n) => n.trashedAt === null && isReminderPending(n.reminder))
-    .map((n) => ({ id: n.id, at: n.reminder!.at, repeat: n.reminder!.repeat, every: normalizeEvery(n.reminder!.every), title: '', body: '' }))
+    .map((n) => {
+      const day = anchorDay(n.reminder!);
+      return {
+        id: n.id,
+        at: n.reminder!.at,
+        repeat: n.reminder!.repeat,
+        every: normalizeEvery(n.reminder!.every),
+        ...(day !== undefined && { monthDay: day }),
+        title: '',
+        body: '',
+      };
+    })
     .concat(upcomingAlerts().map((a) => ({ id: a.id, at: a.at, repeat: 'none', every: 1, title: '', body: '' })))
     // The server refuses the WHOLE list if one id is longer than it accepts
     // (an activity id from an import or another device): leave that one out
@@ -250,7 +269,7 @@ export function startPushSync(): () => void {
     if (prev.hydrated && !reminderRelevantChange(prev, s)) return;
     const sig = Object.values(s.notes)
       .filter((n) => n.trashedAt === null && isReminderPending(n.reminder))
-      .map((n) => `${n.id}:${n.reminder!.at}:${n.reminder!.repeat}:${normalizeEvery(n.reminder!.every)}`)
+      .map((n) => `${n.id}:${n.reminder!.at}:${n.reminder!.repeat}:${normalizeEvery(n.reminder!.every)}:${anchorDay(n.reminder!) ?? ''}`)
       .concat(upcomingAlerts().map((a) => `${a.id}:${a.at}`))
       .join('|');
     if (sig === last) return;

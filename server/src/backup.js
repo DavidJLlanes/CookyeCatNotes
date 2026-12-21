@@ -1,8 +1,9 @@
-import { createReadStream, createWriteStream } from 'node:fs';
 import { link, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { pipeline } from 'node:stream/promises';
-import { createGzip, gunzipSync } from 'node:zlib';
+import { promisify } from 'node:util';
+import { gunzipSync, gzip } from 'node:zlib';
+
+const gzipAsync = promisify(gzip);
 import { SPACE_RE, LIMITS } from './sync.js';
 
 /**
@@ -59,7 +60,7 @@ export class Backups {
     const day = this.today();
     if (this.lastDay === day) return this.running ?? Promise.resolve();
     if (this.running) return this.running;
-    this.running = this.#snapshot(day)
+    this.running = this.#snapshotOrClean(day)
       .then(() => {
         this.lastDay = day;
       })
@@ -88,6 +89,16 @@ export class Backups {
     throw new Error('ninguna carpeta de copias es escribible');
   }
 
+  /** A copy that fails half-way leaves nothing behind (the previous copy stays as it was). */
+  async #snapshotOrClean(day) {
+    try {
+      await this.#snapshot(day);
+    } catch (e) {
+      if (this.dir) await rm(join(this.dir, `.${day}.tmp`), { recursive: true, force: true }).catch(() => {});
+      throw e;
+    }
+  }
+
   async #snapshot(day) {
     const root = await this.#target();
     const final = join(root, day);
@@ -99,13 +110,22 @@ export class Backups {
     const prevManifest = prev ? await readManifest(join(root, prev)) : {};
     const manifest = {};
     const sources = [];
-    for (const f of await readdir(this.dataDir).catch(() => [])) if (KEEP_FILES.test(f)) sources.push(f);
-    for (const f of await readdir(join(this.dataDir, 'sync')).catch(() => []))
+    // A folder that can't be read (other than "doesn't exist yet") aborts the
+    // copy: a copy missing files must never replace the last complete one.
+    for (const f of await readdirStrict(this.dataDir)) if (KEEP_FILES.test(f)) sources.push(f);
+    for (const f of await readdirStrict(join(this.dataDir, 'sync')))
       if (/^[a-f0-9]{64}\.json$/.test(f)) sources.push(`sync/${f}`);
     for (const rel of sources) {
       const src = join(this.dataDir, rel);
-      const st = await stat(src).catch(() => null);
-      if (!st?.isFile()) continue;
+      let st;
+      try {
+        st = await stat(src);
+      } catch (e) {
+        // Removed between listing and copying (a space deleted on purpose): fine.
+        if (e?.code === 'ENOENT') continue;
+        throw e;
+      }
+      if (!st.isFile()) continue;
       const sig = `${st.size}:${Math.floor(st.mtimeMs)}`;
       const out = `${rel}.gz`;
       manifest[rel] = sig;
@@ -118,7 +138,12 @@ export class Backups {
           /* copy it instead */
         }
       }
-      await pipeline(createReadStream(src), createGzip({ level: 6 }), createWriteStream(join(tmp, out), { mode: 0o600 }));
+      // Read once, checked, then compressed: a file cut short (a write caught
+      // halfway, a disk error) aborts the copy instead of becoming the only one.
+      const raw = await readFile(src);
+      if (raw.length !== st.size && (await stat(src)).mtimeMs === st.mtimeMs) throw new Error(`lectura incompleta de ${rel}`);
+      if (rel.endsWith('.json') && !looksWholeJson(raw)) throw new Error(`${rel} no está completo`);
+      await writeFile(join(tmp, out), await gzipAsync(raw, { level: 6 }), { mode: 0o600 });
     }
     if (!sources.length) return void (await rm(tmp, { recursive: true, force: true }));
     await writeFile(join(tmp, 'manifest.json'), JSON.stringify(manifest), { mode: 0o600 });
@@ -128,7 +153,18 @@ export class Backups {
 
   async #prune(root) {
     const days = await this.days();
-    for (const d of days.slice(this.keep)) await rm(join(root, d), { recursive: true, force: true });
+    // An older copy is only dropped once a newer one holds every file it had
+    // (a space or the password missing from today's copy keeps yesterday's).
+    const newest = days[0] ? await readManifest(join(root, days[0])) : {};
+    const covered = async (d) => Object.keys(await readManifest(join(root, d))).every((rel) => rel in newest);
+    for (const d of days.slice(this.keep)) {
+      // …for a week at most: after that the missing file was removed on purpose.
+      if (!(await covered(d)) && this.now() - Date.parse(`${d}T00:00:00Z`) < 7 * 24 * 3600_000) {
+        this.log(`[backup] se conserva la copia ${d}: la nueva no tiene todos sus archivos`);
+        continue;
+      }
+      await rm(join(root, d), { recursive: true, force: true });
+    }
     // Size cap: drop the oldest until under it (the newest is always kept).
     let kept = days.slice(0, this.keep);
     while (kept.length > 1 && (await diskUse(root, kept)) > this.maxBytes) {
@@ -207,6 +243,25 @@ export class Backups {
       items: page.map(([key, v]) => ({ key, rev: v.rev, deleted: false, blob: v.blob })),
     };
   }
+}
+
+/** Lists a folder; a missing folder is empty, any other error is thrown. */
+async function readdirStrict(dir) {
+  try {
+    return await readdir(dir);
+  } catch (e) {
+    if (e?.code === 'ENOENT') return [];
+    throw e;
+  }
+}
+
+/** Cheap check that a JSON object file is whole: starts with { and ends with }. */
+function looksWholeJson(buf) {
+  let a = 0;
+  let b = buf.length - 1;
+  while (a <= b && buf[a] <= 32) a++;
+  while (b >= a && buf[b] <= 32) b--;
+  return b > a && buf[a] === 0x7b && buf[b] === 0x7d;
 }
 
 async function readManifest(dir) {

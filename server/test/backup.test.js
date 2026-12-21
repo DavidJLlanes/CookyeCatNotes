@@ -109,3 +109,49 @@ test('unchanged files share disk with the previous copy and a size cap drops old
   await b.maybe();
   assert.equal((await b.days()).length, 1);
 });
+
+test('a copy that hits a broken file is not made and the previous one stays', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-bk-'));
+  const bdir = join(dir, 'copias');
+  let clock = new Date(2026, 11, 9, 10).getTime();
+  const backups = new Backups(dir, [bdir], { keep: 1, now: () => clock, log: () => {} });
+  await mkdir(join(dir, 'sync'));
+  await writeFile(join(dir, 'auth.json'), '{"salt":"x"}');
+  await writeFile(join(dir, 'sync', `${SPACE}.json`), '{"items":{}}');
+  await backups.maybe();
+  assert.deepEqual(await backups.days(), ['2026-12-09']);
+  // Next day the space file is cut short (disk trouble): no copy replaces yesterday's.
+  clock += 86_400_000;
+  await writeFile(join(dir, 'sync', `${SPACE}.json`), '{"items":{"n:a"');
+  await backups.maybe();
+  assert.deepEqual(await backups.days(), ['2026-12-09']);
+  t_assertNoTmp(await readdir(bdir));
+});
+
+test('an older copy holding files the new one lacks is kept for a while', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-bk-'));
+  const bdir = join(dir, 'copias');
+  let clock = new Date(2026, 11, 9, 10).getTime();
+  const backups = new Backups(dir, [bdir], { keep: 1, now: () => clock, log: () => {} });
+  await mkdir(join(dir, 'sync'));
+  await writeFile(join(dir, 'auth.json'), '{"salt":"x"}');
+  await writeFile(join(dir, 'sync', `${SPACE}.json`), '{"items":{}}');
+  await backups.maybe();
+  // The notes file is gone from the live data: today's copy lacks it, yesterday's stays.
+  clock += 86_400_000;
+  const { rm } = await import('node:fs/promises');
+  await rm(join(dir, 'sync', `${SPACE}.json`));
+  await writeFile(join(dir, 'auth.json'), '{"salt":"y"}');
+  await backups.maybe();
+  assert.deepEqual(await backups.days(), ['2026-12-10', '2026-12-09']);
+  assert.deepEqual(await backups.daysFor(SPACE), ['2026-12-09']);
+  // A week later it was clearly on purpose: back to a single copy.
+  clock += 8 * 86_400_000;
+  await writeFile(join(dir, 'auth.json'), '{"salt":"z"}');
+  await backups.maybe();
+  assert.deepEqual(await backups.days(), ['2026-12-18']);
+});
+
+function t_assertNoTmp(names) {
+  assert.ok(!names.some((n) => n.endsWith('.tmp')));
+}

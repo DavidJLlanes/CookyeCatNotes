@@ -1,3 +1,4 @@
+import { newId } from './id';
 /**
  * Shopping list domain. One record per product, kept as a hidden note (so it
  * syncs, encrypted, like everything else). A product can be on the list to
@@ -31,15 +32,14 @@ export function normalizeName(name: string): string {
 }
 
 /**
- * Stable id from the name, so two devices adding "Leche" meet in one record
- * instead of making two.
+ * Id of a new product record. Random on purpose: record ids reach the sync
+ * server in the clear, and a name-based id ("shop-leche", before 1.28) told
+ * it what was on the list. Adding a product that already exists reuses it
+ * (`findByName`), so only the same new product added on two devices before
+ * they sync can show up twice.
  */
-export function shopId(name: string): string {
-  const slug = normalizeName(name)
-    .replace(/[^a-z0-9ñ]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48);
-  return `shop-${slug || 'item'}`;
+export function shopId(): string {
+  return `shop-${newId()}`;
 }
 
 /** First letter upper case, the rest as typed. */

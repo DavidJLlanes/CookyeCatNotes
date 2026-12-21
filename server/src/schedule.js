@@ -12,8 +12,17 @@ export function normalizeEvery(every) {
   return Number.isInteger(n) && n >= 1 && n <= MAX_EVERY ? n : 1;
 }
 
-/** The occurrence after `at`, every `every` days / weeks / months / years. */
-export function nextOccurrence(at, repeat, every = 1) {
+/** A day of the month from 1 to 31, or undefined. */
+export function normalizeMonthDay(day) {
+  const n = Number(day);
+  return Number.isInteger(n) && n >= 1 && n <= 31 ? n : undefined;
+}
+
+/**
+ * The occurrence after `at`, every `every` days / weeks / months / years.
+ * `monthDay` is the day the reminder was set for (31 stays 31 after February).
+ */
+export function nextOccurrence(at, repeat, every = 1, monthDay) {
   if (repeat === 'none') return null;
   const n = normalizeEvery(every);
   const d = new Date(at);
@@ -25,7 +34,7 @@ export function nextOccurrence(at, repeat, every = 1) {
       d.setDate(d.getDate() + 7 * n);
       break;
     case 'monthly': {
-      const day = d.getDate();
+      const day = normalizeMonthDay(monthDay) ?? d.getDate();
       d.setDate(1);
       d.setMonth(d.getMonth() + n);
       const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
@@ -33,9 +42,13 @@ export function nextOccurrence(at, repeat, every = 1) {
       break;
     }
     case 'yearly': {
+      // 29 Feb → 28 Feb on non-leap years, and back to the 29th on leap years.
+      const day = normalizeMonthDay(monthDay) ?? d.getDate();
       const month = d.getMonth();
+      d.setDate(1);
       d.setFullYear(d.getFullYear() + n);
-      if (d.getMonth() !== month) d.setDate(0);
+      d.setMonth(month);
+      d.setDate(Math.min(day, new Date(d.getFullYear(), month + 1, 0).getDate()));
       break;
     }
     default:
@@ -51,7 +64,7 @@ const DAY = 24 * 60 * 60 * 1000;
  * one jump, keeping its day and time. Rolling it forward one occurrence at a
  * time from, say, the year −10000 would block the server for minutes.
  */
-export function fastForward(at, repeat, now, every = 1) {
+export function fastForward(at, repeat, now, every = 1, monthDay) {
   if (repeat === 'none' || !(at < now - 400 * DAY * normalizeEvery(every))) return at;
   const n = normalizeEvery(every);
   const d = new Date(at);
@@ -63,15 +76,18 @@ export function fastForward(at, repeat, now, every = 1) {
     d.setDate(d.getDate() + Math.floor((target.getTime() - d.getTime()) / DAY / step) * step);
   } else if (repeat === 'monthly') {
     const months = (target.getFullYear() - d.getFullYear()) * 12 + (target.getMonth() - d.getMonth()) - 1;
-    const day = d.getDate();
+    const day = normalizeMonthDay(monthDay) ?? d.getDate();
     d.setDate(1);
     d.setMonth(d.getMonth() + Math.floor(months / n) * n);
     d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
   } else if (repeat === 'yearly') {
+    const day = normalizeMonthDay(monthDay) ?? d.getDate();
     const month = d.getMonth();
     const years = target.getFullYear() - 1 - d.getFullYear();
+    d.setDate(1);
     d.setFullYear(d.getFullYear() + Math.floor(years / n) * n);
-    if (d.getMonth() !== month) d.setDate(0);
+    d.setMonth(month);
+    d.setDate(Math.min(day, new Date(d.getFullYear(), month + 1, 0).getDate()));
   }
   return d.getTime();
 }
@@ -92,11 +108,13 @@ export function sanitizeReminders(input, now = Date.now()) {
     if (!Number.isFinite(at) || Math.abs(at) > 8.64e15) throw bad('invalid at');
     const repeat = REPEATS.includes(r.repeat) ? r.repeat : 'none';
     const every = repeat === 'none' ? 1 : normalizeEvery(r.every);
+    const monthDay = repeat === 'monthly' || repeat === 'yearly' ? normalizeMonthDay(r.monthDay) : undefined;
     return {
       id: r.id,
-      at: fastForward(at, repeat, now, every),
+      at: fastForward(at, repeat, now, every, monthDay),
       repeat,
       every,
+      ...(monthDay !== undefined && { monthDay }),
       title: '',
       body: '',
     };
@@ -121,10 +139,12 @@ export function collectDue(reminders, sent, now) {
     const key = `${r.id}:${r.at}`;
     if (!sent.has(key) && now - r.at < STALE_MS) toSend.push({ ...r, key });
     else if (!sent.has(key)) sent.add(key);
-    let at = nextOccurrence(fastForward(r.at, r.repeat, now, r.every), r.repeat, r.every);
+    // The day it was set for: the device's, or (older apps) the day of the first date seen here.
+    const day = r.repeat === 'monthly' || r.repeat === 'yearly' ? (normalizeMonthDay(r.monthDay) ?? new Date(r.at).getDate()) : undefined;
+    let at = nextOccurrence(fastForward(r.at, r.repeat, now, r.every, day), r.repeat, r.every, day);
     if (at === null || Number.isNaN(at)) continue;
-    while (at <= now) at = nextOccurrence(at, r.repeat, r.every);
-    next.push({ ...r, at });
+    while (at <= now) at = nextOccurrence(at, r.repeat, r.every, day);
+    next.push({ ...r, at, ...(day !== undefined && { monthDay: day }) });
   }
   return { toSend, next };
 }

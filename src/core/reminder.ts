@@ -6,8 +6,19 @@ export function normalizeEvery(every: unknown): number {
   return Number.isInteger(n) && n >= 1 && n <= MAX_EVERY ? n : 1;
 }
 
-/** Returns the occurrence that follows `at` for a repeating rule, every `every` units. */
-export function nextOccurrence(at: number, repeat: RepeatRule, every: number = 1): number | null {
+/** A day of the month from 1 to 31, or undefined. */
+export function normalizeMonthDay(day: unknown): number | undefined {
+  const n = Number(day);
+  return Number.isInteger(n) && n >= 1 && n <= 31 ? n : undefined;
+}
+
+/**
+ * Returns the occurrence that follows `at` for a repeating rule, every `every`
+ * units. `monthDay` is the day of the month the reminder was set for: a
+ * monthly reminder on the 31st falls on the 28th/29th/30th in shorter months
+ * and goes back to the 31st when the month has one (same for 29 Feb yearly).
+ */
+export function nextOccurrence(at: number, repeat: RepeatRule, every: number = 1, monthDay?: number): number | null {
   if (repeat === 'none') return null;
   const n = normalizeEvery(every);
   const d = new Date(at);
@@ -19,7 +30,7 @@ export function nextOccurrence(at: number, repeat: RepeatRule, every: number = 1
       d.setDate(d.getDate() + 7 * n);
       break;
     case 'monthly': {
-      const day = d.getDate();
+      const day = normalizeMonthDay(monthDay) ?? d.getDate();
       d.setDate(1);
       d.setMonth(d.getMonth() + n);
       const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
@@ -27,10 +38,13 @@ export function nextOccurrence(at: number, repeat: RepeatRule, every: number = 1
       break;
     }
     case 'yearly': {
+      // 29 Feb → 28 Feb on non-leap years, and back to the 29th on leap years.
+      const day = normalizeMonthDay(monthDay) ?? d.getDate();
       const month = d.getMonth();
+      d.setDate(1);
       d.setFullYear(d.getFullYear() + n);
-      // 29 Feb → 28 Feb on non-leap years.
-      if (d.getMonth() !== month) d.setDate(0);
+      d.setMonth(month);
+      d.setDate(Math.min(day, new Date(d.getFullYear(), month + 1, 0).getDate()));
       break;
     }
   }
@@ -42,10 +56,20 @@ export function nextOccurrence(at: number, repeat: RepeatRule, every: number = 1
  * Repeating reminders roll forward past `now`; one-shot ones keep `at` and record `firedAt`.
  */
 export function afterFired(reminder: Reminder, now: number): Reminder {
-  let next = nextOccurrence(reminder.at, reminder.repeat, reminder.every);
+  const day = anchorDay(reminder);
+  let next = nextOccurrence(reminder.at, reminder.repeat, reminder.every, day);
   if (next === null) return { ...reminder, firedAt: now };
-  while (next <= now) next = nextOccurrence(next, reminder.repeat, reminder.every)!;
-  return { ...reminder, at: next, firedAt: null };
+  while (next <= now) next = nextOccurrence(next, reminder.repeat, reminder.every, day)!;
+  return { ...reminder, at: next, firedAt: null, ...(day !== undefined && { monthDay: day }) };
+}
+
+/**
+ * The day of the month a monthly or yearly reminder belongs to: the one it
+ * remembers, or (reminders from before 1.28) the day of its current date.
+ */
+export function anchorDay(reminder: Pick<Reminder, 'at' | 'repeat' | 'monthDay'>): number | undefined {
+  if (reminder.repeat !== 'monthly' && reminder.repeat !== 'yearly') return undefined;
+  return normalizeMonthDay(reminder.monthDay) ?? new Date(reminder.at).getDate();
 }
 
 export function isReminderPending(reminder: Reminder | null): reminder is Reminder {

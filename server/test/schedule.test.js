@@ -90,3 +90,15 @@ test('catching up from the distant past keeps the every-N rhythm', async () => {
     }
   }
 });
+
+test('monthly on the 31st returns to the 31st after a short month (server)', () => {
+  // The device sends the day it was set for; older apps send none: the first date seen counts.
+  for (const sent of [{ monthDay: 31 }, {}]) {
+    let [r] = sanitizeReminders([{ id: 'm', at: at('2026-01-31T09:00:00'), repeat: 'monthly', ...sent }], at('2026-01-30T00:00:00'));
+    const seen = new Set();
+    let { next } = collectDue([r], seen, at('2026-01-31T09:00:01'));
+    assert.equal(next[0].at, at('2026-02-28T09:00:00'));
+    ({ next } = collectDue(next, seen, at('2026-02-28T09:00:01')));
+    assert.equal(next[0].at, at('2026-03-31T09:00:00'));
+  }
+});

@@ -130,7 +130,8 @@ self.addEventListener('push', (event) => {
       }
       const note =
         !data.test && id !== 'reminder' && !(data.title && data.body) ? await readNote(id).catch(() => null) : null;
-      const title = data.title || note?.title || 'Recordatorio';
+      // A private note never shows its title or text (lock screen).
+      const title = data.title || (note?.locked ? '' : note?.title) || 'Recordatorio';
       const body =
         data.body ||
         (note ? (note.locked ? 'Nota privada' : (note.text ?? '').slice(0, 180)) : '') ||
