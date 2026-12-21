@@ -311,3 +311,13 @@
     transform: translateY(-6px);
   }
 }
+
+@media (max-width: 430px) {
+  .bar, .actions { gap: 4px; }
+  .actions .pill { padding-inline: 9px; }
+}
+@media (max-width: 365px) {
+  .bar { margin-inline: 0; }
+  .actions .pill { padding-inline: 6px; }
+  .actions .badge { display: none; }
+}

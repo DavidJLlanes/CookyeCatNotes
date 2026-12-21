@@ -9,6 +9,7 @@ import { spring } from '@/ui/motion';
 import { useMediaQuery } from '@/ui/useMediaQuery';
 import { useReducedEffects } from '@/ui/useReducedEffects';
 import { DayPage } from './DayPage';
+import { EventProvider, EventLauncher } from './Events';
 import { MonthPage } from './MonthPage';
 import { PageCurl, type PageRender } from './PageCurl';
 import { Notebook } from '@/features/notebook/Notebook';
@@ -187,10 +188,12 @@ export function AgendaView() {
   };
 
   return (
+    <EventProvider events={index.events} day={mode === 'month' && monthStart(selected) !== month ? month : selected}>
     <div className={styles.view}>
       <div className={styles.bar}>
         <ModeSwitch mode={mode} onChange={setMode} />
         <div className={styles.actions}>
+          <EventLauncher className={styles.pill} labelClass={styles.pillLabel} />
           <button
             type="button"
             className={styles.pill}
@@ -245,5 +248,6 @@ export function AgendaView() {
       <RoutinesSheet open={routines} onClose={() => setRoutines(false)} routines={index.routines} />
       <QuickAdd />
     </div>
+    </EventProvider>
   );
 }

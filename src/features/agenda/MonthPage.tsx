@@ -1,3 +1,4 @@
+import { EventBands } from './Events';
 import { MonthSeal } from '@/features/seals/WaxSeal';
 import { memo, useId } from 'react';
 import { monthGrid, todayKey, type DayKey } from '@/core/agenda';
@@ -62,7 +63,7 @@ export const MonthPage = memo(function MonthPage({ month, selected, filled, onSe
                   data-today={day === today || undefined}
                   data-filled={filled.has(day) || undefined}
                   aria-label={longDate(day) + (filled.has(day) ? `. ${t.agenda.hasPage}` : '')}
-                  aria-describedby={prefix + day}
+                  aria-describedby={prefix + day + ' ' + prefix + 'events-' + day}
                   aria-selected={day === selected}
                   onClick={(e) => onSelect(day, e.currentTarget)}
                   onDragOver={(e) => {
@@ -81,6 +82,7 @@ export const MonthPage = memo(function MonthPage({ month, selected, filled, onSe
                     }
                   }}
                 >
+                  <EventBands id={prefix + 'events-' + day} day={day} />
                   <span className={styles.num}>{dayNumber(day)}</span>
                   <MonthSeal day={day} prefix={prefix} />
                   <span className={styles.dot} aria-hidden="true" />

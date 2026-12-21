@@ -135,7 +135,7 @@ export function createNote(id: string, now: number, init: Partial<Note> = {}): N
  * keeps as a note so it syncs (an agenda routine, a shopping product).
  */
 export function isListedNote(note: Pick<Note, 'agenda' | 'shop'>): boolean {
-  return !note.agenda?.routine && !note.shop;
+  return !note.agenda?.routine && !note.agenda?.event && !note.shop;
 }
 
 /** Fields whose change counts as editing the note (see `Note.editedAt`). */

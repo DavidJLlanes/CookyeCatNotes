@@ -40,7 +40,15 @@ export interface Routine {
  * (its id is `agenda-<day>`, so two devices creating the same day meet in one
  * note instead of two). A note with `routine` is a routine definition.
  */
+export interface CalendarEvent {
+  name: string;
+  start: DayKey;
+  end: DayKey;
+  color: string;
+}
+
 export interface AgendaMeta {
+  event?: CalendarEvent;
   day?: DayKey;
   activities?: Activity[];
   routine?: Routine;
