@@ -83,7 +83,7 @@
   top: 0;
   left: 0;
   right: 0;
-  height: calc(var(--safe-top) + 12px);
+  height: var(--status-depth);
   z-index: calc(var(--z-sticky) + 1);
   background-color: var(--bg);
   pointer-events: none;
@@ -101,5 +101,28 @@
 @media (min-width: 721px) {
   .statusCap {
     height: var(--safe-top);
+  }
+}
+
+/* Keep the iOS sampling strip opaque. Fade only the moving colours below
+   it, behind the search field, so its glass and text stay sharp. */
+:global(:root) {
+  --status-depth: calc(var(--safe-top) + 12px);
+}
+
+@media (max-width: 720px) {
+  .ambient::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--status-depth) + 92px);
+    background: linear-gradient(
+      to bottom,
+      var(--bg) 0 var(--status-depth),
+      color-mix(in srgb, var(--bg) 94%, transparent) calc(var(--status-depth) + 14px),
+      color-mix(in srgb, var(--bg) 50%, transparent) calc(var(--status-depth) + 46px),
+      color-mix(in srgb, var(--bg) 6%, transparent) calc(var(--status-depth) + 78px),
+      transparent 100%
+    );
   }
 }

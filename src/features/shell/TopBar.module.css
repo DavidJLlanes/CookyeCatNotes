@@ -91,7 +91,7 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  padding: calc(var(--safe-top) + 12px) 10px 8px;
+  padding: var(--status-depth) 10px 8px;
 }
 
 /* Atmospheric haze: cards fade into the page behind the floating glass island
@@ -103,8 +103,8 @@
   z-index: -1;
   background: linear-gradient(
     180deg,
-    color-mix(in oklab, var(--bg) 94%, transparent) 0%,
-    color-mix(in oklab, var(--bg) 82%, transparent) 55%,
+    var(--bg) 0 var(--status-depth),
+    color-mix(in oklab, var(--bg) 82%, transparent) calc(var(--status-depth) + 35px),
     transparent 100%
   );
   opacity: 0;
@@ -122,14 +122,14 @@
   height: 54px;
   padding: 0 4px;
   border-radius: var(--radius-pill);
-  background: var(--glass);
+  background: linear-gradient(165deg, var(--card-sheen), transparent 58%), var(--glass);
   -webkit-backdrop-filter: blur(20px) saturate(1.6);
   backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: var(--shadow-1), 0 0 0 1px var(--line);
+  box-shadow: var(--panel-edge), var(--shadow-1);
   transition: box-shadow 0.3s var(--ease-out);
 }
 
-.pill[data-scrolled] { box-shadow: var(--shadow-2), 0 0 0 1px var(--line); }
+.pill[data-scrolled] { box-shadow: var(--panel-edge), var(--shadow-2); }
 
 .pill .search {
   background: transparent;

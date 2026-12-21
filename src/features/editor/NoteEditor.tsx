@@ -35,7 +35,6 @@ import { useEditorViewport } from './useEditorViewport';
 import { useHideOpenCard } from './useHideOpenCard';
 import { CLOSE, OPEN, REST, centred, currentOpacity, currentPose, play, poseCss, releaseWhenDone, settled } from './transition';
 import styles from './NoteEditor.module.css';
-import { setNoteTint } from '@/features/theme/theme';
 import prose from './Prose.module.css';
 
 
@@ -339,14 +338,6 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [close, panel]);
-
-  // The browser/status bar takes the note's colour while it is open.
-  const color = note?.color;
-  useEffect(() => {
-    if (!color) return;
-    setNoteTint(color);
-    return () => setNoteTint(null);
-  }, [color]);
 
   // Checklist delight: a little burst of confetti when an item is ticked.
   useEffect(() => {
