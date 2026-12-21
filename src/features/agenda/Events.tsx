@@ -39,7 +39,7 @@ export function EventProvider({ events, day, children }: {
   </Events.Provider>;
 }
 
-export function EventLauncher({ className, labelClass }: { className: string; labelClass: string }) {
+export function EventLauncher({ className, labelClass }: { className?: string; labelClass?: string }) {
   const { edit } = useContext(Events);
   return <button type="button" className={className} title="Eventos" aria-label="Eventos" onClick={() => edit()}>
     <Icon name="palette" size={17} /><span className={labelClass} data-compact>Eventos</span>
