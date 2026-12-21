@@ -59,7 +59,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false,
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,avif,webp,ico,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,avif,webp,mp3,ico,woff2,webmanifest}'],
         // Only Spanish-relevant font subsets are cached offline.
         // Store screenshots are only for the install sheet: never downloaded for offline use.
         globIgnores: ['**/*-vietnamese-*.woff2', '**/*-cyrillic*.woff2', '**/*-greek*.woff2', 'screenshots/**', 'splash/**', 'icons/icon-1024.png'],
