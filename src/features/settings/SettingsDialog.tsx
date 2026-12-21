@@ -8,6 +8,7 @@ import { Button, Segmented } from '@/ui/Controls';
 import { Icon3D, type IconTone } from '@/ui/icons/Icon3D';
 import type { GlyphName } from '@/ui/icons/glyphs';
 import { Sheet } from '@/ui/Sheet';
+import { InstallApp } from './InstallApp';
 import { DataSettings } from './DataSettings';
 import { PhotoSettings } from '@/features/media/PhotoSettings';
 import { FeedbackSettings } from './FeedbackSettings';
@@ -32,6 +33,7 @@ export function SettingsDialog() {
 
   return (
     <Sheet open={open} onClose={close} title={t.settings.title} width={480} paper>
+      {open && <InstallApp />}
       <section className={styles.group}>
         <h3>{t.settings.profile}</h3>
         <Row icon="sparkle" tone="amber" label={t.settings.name}>

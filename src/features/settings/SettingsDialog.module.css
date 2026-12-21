@@ -93,3 +93,53 @@
   border: 2px solid var(--text);
   opacity: 0.85;
 }
+
+.install {
+  margin: 0 0 20px;
+  border-radius: 18px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--champagne) 23%, transparent), transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--metal-shade) 32%, transparent);
+}
+.installButton {
+  width: 100%;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: inherit;
+  color: inherit;
+}
+.installButton:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.installTitle { flex: 1; font-weight: 700; line-height: 1.35; }
+.installButton[aria-expanded='true'] > svg { transform: rotate(90deg); }
+.installMark {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 35% 20%, #fffdf6, var(--ivory) 62%, var(--champagne));
+  box-shadow: inset 0 0 0 1px var(--metal-shade), inset 0 0 0 2px var(--metal-glint), 0 3px 6px var(--art-shadow);
+}
+.installMark span {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 1.5px solid var(--metal-glint);
+  border-radius: 50%;
+  color: var(--ivory);
+  background: linear-gradient(145deg, var(--leather), var(--chocolate));
+  box-shadow: 0 2px 4px var(--art-shadow);
+}
+.installButton:active .installMark { transform: scale(0.94); }
+.installHelp { padding: 0 16px 14px; font-size: 14px; line-height: 1.55; }
+.installHelp ol { padding-left: 20px; margin: 0; }
+.installHelp li + li { margin-top: 6px; }
+.installHelp p { margin: 0; }
