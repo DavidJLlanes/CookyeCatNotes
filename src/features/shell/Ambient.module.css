@@ -69,20 +69,28 @@
 :global(:root[data-daypart='night']) { --sun-x: 0; --sun-len: 0.7; }
 
 /*
- * Behind the phone's status bar: a solid strip of the page's paper, in BOTH
- * themes. iOS (26+, Safari and the home-screen app) tints the status bar from
- * the fixed element at the top edge and follows its colour when it changes.
- * Without one it sampled the page once and kept that colour after a theme
- * switch (pink over dark in 1.27.4; when the strip existed only in dark, black
- * over light in 1.27.5). The status bar covers this strip, so it is never seen.
+ * The colour of the phone's status bar. iOS 26+ (Safari and the home-screen
+ * app) ignores theme-color and tints the bar from the fixed/sticky element hit
+ * 4px below the top edge of the page, re-reading it as that element changes.
+ * In the home-screen app the page starts BELOW the bar (safe-top is 0), so the
+ * old strip (safe-top tall) had no height and iOS kept a stale colour: pink or
+ * black over the wrong theme. This strip is always there, 7px deeper than the
+ * safe area (iOS needs about 6px), solid paper of the current theme, and ends
+ * just above the floating search pill (8px down).
  */
 .statusCap {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: var(--safe-top);
+  height: calc(var(--safe-top) + 7px);
   z-index: calc(var(--z-sticky) + 1);
   background-color: var(--bg);
   pointer-events: none;
+}
+/* Desktop: its own top bar already carries the paper colour at the top edge. */
+@media (min-width: 721px) {
+  .statusCap {
+    height: var(--safe-top);
+  }
 }
