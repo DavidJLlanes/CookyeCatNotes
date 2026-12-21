@@ -20,7 +20,7 @@ describe('weather', () => {
       [p('León', 42.61, -5.56, 3), p('Lepe', 37.25, -7.2, 2), p('Lérida', 41.6, 0.62, 3), p('Madrid', 40.4, -3.7, 3)],
     );
     expect(list.map((x) => x.name)).toEqual(['León', 'Lérida', 'Lepe', 'Valle']);
-    expect(list[0].region).toBe('Castilla y León');
+    expect(list[0]?.region).toBe('Castilla y León');
   });
 
   it('searches both sources and survives one failing', async () => {
