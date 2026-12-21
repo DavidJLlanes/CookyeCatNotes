@@ -65,19 +65,19 @@
   --honey: #e3aa58;
   --caramel: #c7843d;
   --copper: #a56332;
-  --leather: #75452d;
+  --leather: #673826;
   --chocolate: #523322;
-  --ivory: #f6ecdd;
-  --champagne: #d4b477;
-  --metal-light: #fff3d4;
-  --metal-glint: #f0d7a1;
-  --metal-shade: #906335;
-  --leather-wash: color-mix(in srgb, var(--leather) 24%, transparent);
-  --paper-wash: color-mix(in srgb, var(--ivory) 34%, transparent);
+  --ivory: #f3e3c6;
+  --champagne: #caa466;
+  --metal-light: #ffefcc;
+  --metal-glint: #e9ca8d;
+  --metal-shade: #805329;
+  --leather-wash: color-mix(in srgb, var(--leather) 34%, transparent);
+  --paper-wash: color-mix(in srgb, #e5bf7d 15%, transparent);
   --stitch: color-mix(in srgb, var(--champagne) 80%, var(--ivory));
   --art-shadow: color-mix(in srgb, var(--chocolate) 32%, transparent);
   --art-halo: color-mix(in srgb, var(--honey) 56%, transparent);
-  --cookie-grad: linear-gradient(145deg, #a05c2b, #894821 55%, var(--leather));
+  --cookie-grad: linear-gradient(145deg, #93542c, #7d4024 55%, var(--leather));
   --brand-1: var(--honey);
   --brand-2: var(--caramel);
   --brand-3: #84451f;
@@ -85,16 +85,16 @@
 
   /* Light surfaces */
   --bg: #f6f2ec;
-  --bg-elevated: #fffdfa;
-  --surface: #ffffff;
-  --surface-2: #f1ece5;
-  --surface-3: #e8e1d8;
-  --glass: rgba(255, 249, 239, 0.81);
-  --text: #322117;
-  --text-2: #674b37;
-  --text-3: #77604e; /* 4.6:1 on --bg, 5.1:1 on --surface (WCAG AA) */
-  --line: rgba(60, 40, 20, 0.1);
-  --line-strong: rgba(60, 40, 20, 0.18);
+  --bg-elevated: #fcf3e1;
+  --surface: #fff8e9;
+  --surface-2: #f0e5d1;
+  --surface-3: #e7d8c0;
+  --glass: rgba(253, 242, 219, 0.85);
+  --text: #302015;
+  --text-2: #5d402c;
+  --text-3: #6d533d;
+  --line: rgba(94, 56, 20, 0.15);
+  --line-strong: rgba(94, 56, 20, 0.24);
   --focus: var(--copper);
   --scrim: rgba(28, 20, 12, 0.32);
   --danger: #d9443a;
@@ -105,7 +105,7 @@
   --shadow-lift: 0 18px 40px rgba(60, 35, 10, 0.22), 0 6px 14px rgba(60, 35, 10, 0.12);
 
   /* Note palette (light) */
-  --note-default: #fffdfa;
+  --note-default: #fcf3e1;
   --note-rose: #f8dcd5;
   --note-apricot: #f9e3ce;
   --note-butter: #f7edc4;
@@ -120,7 +120,7 @@
   --note-border-default: rgba(60, 40, 20, 0.12);
 
   /* Card material: top light edge, hairline, tinted two-layer shadow. */
-  --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(70, 45, 20, 0.07);
+  --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(118, 72, 22, 0.17);
   --card-shadow-tint: rgba(90, 55, 25, 0.16);
   --card-glow: rgba(255, 255, 255, 0.55);
   /* Resting card: hairline + three soft layers instead of a hard border. */
@@ -130,9 +130,11 @@
     0 3px 8px -3px color-mix(in oklab, var(--card-shadow-tint) 50%, transparent),
     0 12px 24px -14px color-mix(in oklab, var(--card-shadow-tint) 70%, transparent);
   /* Inner 1px edge for floating panels: soft hairline + lit top edge. */
-  --panel-edge: inset 0 0 0 1px rgba(70, 45, 20, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --panel-edge: inset 0 0 0 1px rgba(118, 72, 22, 0.17), inset 0 1px 0 rgba(255, 255, 255, 0.8);
   --card-sheen: rgba(255, 255, 255, 0.5);
-  --grain-opacity: 0.032;
+  --grain-opacity: 0.055;
+  --patina: radial-gradient(ellipse 50% 50%, transparent 62%, rgba(128, 74, 16, 0.025) 100%, rgba(116, 61, 10, 0.095) 145%);
+  --brass-rim: inset 0 0 0 1px rgba(153, 99, 36, 0.32), inset 0 1px 0 rgba(255, 249, 220, 0.85);
   --grain-blend: multiply;
 
   /*
@@ -156,16 +158,16 @@
   --art-halo: color-mix(in srgb, var(--champagne) 52%, transparent);
 
   --bg: #14110f;
-  --bg-elevated: #1c1815;
-  --surface: #291e18;
-  --surface-2: #2b2521;
-  --surface-3: #362f2a;
-  --glass: rgba(39, 27, 21, 0.81);
-  --text: #f5ede4;
-  --text-2: #d6bfa6;
-  --text-3: #af9983; /* 5.4:1 on --bg */
-  --line: rgba(255, 245, 235, 0.08);
-  --line-strong: rgba(255, 245, 235, 0.16);
+  --bg-elevated: #211913;
+  --surface: #30221a;
+  --surface-2: #37291f;
+  --surface-3: #453428;
+  --glass: rgba(44, 30, 21, 0.86);
+  --text: #f9ecd4;
+  --text-2: #dec5a4;
+  --text-3: #c0a789;
+  --line: rgba(246, 205, 143, 0.14);
+  --line-strong: rgba(246, 205, 143, 0.25);
   --scrim: rgba(0, 0, 0, 0.55);
   --danger: #ff6b5e;
 
@@ -191,9 +193,11 @@
   --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 0 0 1px rgba(255, 255, 255, 0.055);
   --card-shadow-tint: rgba(0, 0, 0, 0.5);
   --card-glow: rgba(255, 255, 255, 0.06);
-  --panel-edge: inset 0 0 0 1px rgba(255, 240, 225, 0.07), inset 0 1px 0 rgba(255, 240, 225, 0.08);
+  --panel-edge: inset 0 0 0 1px rgba(244, 194, 118, 0.16), inset 0 1px 0 rgba(255, 240, 225, 0.08);
   --card-sheen: rgba(255, 245, 235, 0.045);
-  --grain-opacity: 0.04;
+  --grain-opacity: 0.055;
+  --patina: radial-gradient(ellipse 50% 50%, transparent 62%, rgba(13, 6, 2, 0.06) 100%, rgba(13, 6, 2, 0.22) 145%);
+  --brass-rim: inset 0 0 0 1px rgba(224, 179, 105, 0.27), inset 0 1px 0 rgba(255, 229, 174, 0.16);
   --grain-blend: overlay;
 
   --paper-night: rgba(48, 30, 12, 0.2);

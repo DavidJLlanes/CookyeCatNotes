@@ -24,7 +24,7 @@
   max-height: min(86dvh, 720px);
   display: flex;
   flex-direction: column;
-  background: var(--sheet-tint, var(--bg-elevated));
+  background: var(--patina), var(--sheet-tint, var(--bg-elevated));
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-3);
   outline: none;
@@ -150,6 +150,7 @@
   color: var(--text);
   background:
     radial-gradient(140% 110% at 50% 40%, transparent 60%, rgba(130, 85, 30, 0.16) 100%),
+    linear-gradient(var(--paper-wash), var(--paper-wash)),
     linear-gradient(var(--paper-night), var(--paper-night)),
     url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
     var(--paper-solid);

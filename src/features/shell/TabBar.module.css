@@ -13,7 +13,7 @@
   height: 68px;
   padding: 0 8px;
   border-radius: 34px;
-  background: var(--glass);
+  background: var(--patina), var(--glass);
   -webkit-backdrop-filter: blur(24px) saturate(1.8);
   backdrop-filter: blur(24px) saturate(1.8);
   box-shadow:

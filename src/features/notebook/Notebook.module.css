@@ -206,7 +206,7 @@
   will-change: transform;
   background:
     linear-gradient(90deg, rgba(70, 40, 12, 0.24), rgba(70, 40, 12, 0.1) 10px, rgba(255, 250, 235, 0.32) 30px, rgba(255, 250, 235, 0) 60px, transparent),
-    radial-gradient(140% 110% at 50% 45%, transparent 58%, rgba(130, 85, 30, 0.2) 100%),
+    radial-gradient(140% 110% at 50% 45%, transparent 48%, rgba(125, 70, 18, 0.28) 100%),
     linear-gradient(var(--paper-wash), var(--paper-wash)),
     url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
     var(--paper-solid);
@@ -233,7 +233,7 @@
   right: calc(50% + var(--gutter) / 2);
   background:
     linear-gradient(270deg, rgba(70, 40, 12, 0.24), rgba(70, 40, 12, 0.1) 10px, rgba(255, 250, 235, 0.32) 30px, rgba(255, 250, 235, 0) 60px, transparent),
-    radial-gradient(140% 110% at 50% 45%, transparent 58%, rgba(130, 85, 30, 0.2) 100%),
+    radial-gradient(140% 110% at 50% 45%, transparent 48%, rgba(125, 70, 18, 0.28) 100%),
     linear-gradient(var(--paper-wash), var(--paper-wash)),
     url('@/ui/textures/paper.webp') 0 0 / 384px 384px,
     var(--paper-solid);

@@ -89,7 +89,7 @@
   border-radius: 30px;
   /* Solid paper rather than live blur: blurring a moving full-height layer is
      what makes drawers stutter on iPhone. The sheen gives the glass feel. */
-  background: var(--bg-elevated);
+  background: var(--patina), var(--bg-elevated);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.45),
     inset 0 0 0 1px var(--line),

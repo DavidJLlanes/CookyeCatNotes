@@ -122,7 +122,7 @@
   height: 54px;
   padding: 0 4px;
   border-radius: var(--radius-pill);
-  background: linear-gradient(165deg, var(--card-sheen), transparent 58%), var(--glass);
+  background: linear-gradient(165deg, var(--card-sheen), transparent 58%), var(--patina), var(--glass);
   -webkit-backdrop-filter: blur(20px) saturate(1.6);
   backdrop-filter: blur(20px) saturate(1.6);
   box-shadow: var(--panel-edge), var(--shadow-1);

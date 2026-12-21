@@ -18,7 +18,7 @@
   align-items: center;
   padding: 30px 26px 22px;
   border-radius: var(--radius-xl);
-  background: color-mix(in oklab, var(--surface) 72%, transparent);
+  background: var(--patina), color-mix(in oklab, var(--surface) 72%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   backdrop-filter: blur(24px) saturate(1.4);
   box-shadow:

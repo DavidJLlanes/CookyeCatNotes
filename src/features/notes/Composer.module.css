@@ -7,7 +7,7 @@
   margin: 8px auto 28px;
   padding: 0 8px 0 4px;
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--patina), var(--surface);
   box-shadow:
     var(--shadow-2),
     0 0 0 1px var(--line);

@@ -22,7 +22,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #fff;
+  background: linear-gradient(145deg, #fffdf5, var(--ivory) 65%, var(--metal-glint));
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 3px 8px rgba(0, 0, 0, 0.2);
 }
 
@@ -53,8 +53,8 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--surface);
-  box-shadow: var(--shadow-1), 0 0 0 1px var(--line);
+  background: var(--patina), var(--surface);
+  box-shadow: var(--brass-rim), var(--shadow-1), 0 0 0 1px var(--line);
 }
 
 .segmentContent {
@@ -88,7 +88,7 @@
 .button[data-variant='primary'] {
   color: #fff;
   background: var(--brand-grad);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 8px 20px -8px rgba(240, 120, 47, 0.8);
+  box-shadow: var(--brass-rim), 0 8px 20px -8px rgba(89, 46, 16, 0.64);
 }
 
 .button[data-variant='ghost'] { background: transparent; }
