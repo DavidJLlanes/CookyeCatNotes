@@ -18,6 +18,13 @@ export const syncAvailable = Boolean(API) && typeof crypto !== 'undefined' && Bo
 const PUSH_BATCH = 100;
 /** Stay under the reverse proxy's default 1 MB body limit. */
 const MAX_BODY_CHARS = 700_000;
+/**
+ * Largest record the server takes (LIMITS.maxBlobChars in server/src/sync.js).
+ * A bigger one is left out, so one huge note can't stop all the others.
+ */
+const MAX_BLOB_CHARS = 900_000;
+/** Records refused one by one with "too large / full" before giving up on this run. */
+const MAX_FULL_ANSWERS = 5;
 const DEBOUNCE_MS = 1200;
 const POLL_MS = 30_000;
 /** Pull → push rounds in one run when the server keeps answering "I have newer". */
@@ -48,6 +55,8 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
   let inflight: AbortController | null = null;
   /** Records the server refused as too far in the future during this run. */
   let invalid = 0;
+  /** Records that can't go up during this run (too large, or refused by the server). */
+  let refused = 0;
   /** Spaces this engine already offered its write token to. */
   const claimed = new Set<string>();
 
@@ -59,6 +68,8 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
    * belongs to the old space.
    */
   class SpaceChanged extends Error {}
+  /** The server has fewer changes than this device already read from it. */
+  class ServerLostData extends Error {}
   const guard = (code: string): void => {
     if (useSync.getState().code !== code) throw new SpaceChanged();
   };
@@ -92,19 +103,42 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
       // The server asks for the app password only to open a NEW space (or to
       // give a space from before 1.21 its write token).
       const authKey = (await sessionKeys())?.authKey;
-      const send = async (): Promise<void> => {
-        if (!chunk.length) return;
+      const send = async (batch: WireItem[]): Promise<void> => {
+        if (!batch.length) return;
         guard(code);
         const res = await fetch(url(s.spaceId), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items: chunk, authKey, token: s.writeToken }),
+          body: JSON.stringify({ items: batch, authKey, token: s.writeToken }),
           signal,
         });
+        // The server takes a batch whole or not at all: find the record it
+        // can't take and leave only that one behind.
+        if (res.status === 400 || res.status === 413) {
+          if (batch.length > 1) {
+            const half = Math.ceil(batch.length / 2);
+            await send(batch.slice(0, half));
+            await send(batch.slice(half));
+            return;
+          }
+          console.warn('[sync] the server refused a record', res.status, batch[0]!.key);
+          refused += 1;
+          held.add(batch[0]!.key);
+          if (res.status === 413 && refused >= MAX_FULL_ANSWERS) throw new Error(`push ${res.status}`);
+          return;
+        }
         if (!res.ok) throw new Error(`push ${res.status}`);
-        const answer = (await res.json().catch(() => ({}))) as { rejected?: string[]; invalid?: string[] };
-        const keep = new Set([...(answer.rejected ?? []), ...(answer.invalid ?? [])]);
-        if (answer.rejected?.length) again = true;
+        const answer = (await res.json().catch(() => ({}))) as {
+          rejected?: string[];
+          held?: { key: string; rev: number }[];
+          invalid?: string[];
+        };
+        // "Rejected" with our very revision: the server already has this record
+        // (joining a space, or an upload whose answer got lost). It is done.
+        const same = new Set(answer.held?.filter((h) => batch.some((b) => b.key === h.key && b.rev === h.rev)).map((h) => h.key));
+        const newer = (answer.rejected ?? []).filter((k) => !same.has(k));
+        const keep = new Set([...newer, ...(answer.invalid ?? [])]);
+        if (newer.length) again = true;
         if (answer.invalid?.length) {
           invalid += answer.invalid.length;
           console.warn('[sync] revisions refused (is this device clock right?)', answer.invalid);
@@ -112,17 +146,27 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
         keep.forEach((k) => held.add(k));
         // Uploaded to the OLD space: these changes are still pending for the new one.
         guard(code);
-        await adapter.ackChanges(chunk.filter((item) => !keep.has(item.key)).map((item) => byKey.get(item.key)!));
+        await adapter.ackChanges(batch.filter((item) => !keep.has(item.key)).map((item) => byKey.get(item.key)!));
+      };
+      const sendChunk = async (): Promise<void> => {
+        const batch = chunk;
         chunk = [];
         size = 0;
+        await send(batch);
       };
       for (const item of items) {
         const len = (item.blob?.length ?? 0) + 120;
-        if (size + len > MAX_BODY_CHARS) await send();
+        if (len > MAX_BLOB_CHARS) {
+          console.warn('[sync] record too large to sync', item.key);
+          refused += 1;
+          held.add(item.key);
+          continue;
+        }
+        if (size + len > MAX_BODY_CHARS) await sendChunk();
         chunk.push(item);
         size += len;
       }
-      await send();
+      await sendChunk();
       if (changes.length < PUSH_BATCH) return sent;
     }
   }
@@ -134,13 +178,21 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
    * in "error" instead of "synced". A deletion without a valid encrypted
    * tombstone is never applied: whoever wrote it did not know the sync code.
    * This device's copy is queued again so it wins back the server.
+   * `seen` collects the revision of every record read.
    */
-  async function pull(s: SyncSpace, code: string, signal: AbortSignal): Promise<void> {
+  async function pull(s: SyncSpace, code: string, signal: AbortSignal, seen?: Map<string, number>): Promise<void> {
     for (;;) {
       const from = useSync.getState().cursor;
       const res = await fetch(url(s.spaceId, `?media=1&since=${from}`), { cache: 'no-store', signal });
       if (!res.ok) throw new Error(`pull ${res.status}`);
       const page = (await res.json()) as { seq: number; more: boolean; items: (WireItem & { seq?: number })[] };
+      // The change counter never goes back: this server lost data (reinstalled,
+      // restored from a copy). Start over, and give it back what it lacks.
+      if (page.seq < from) {
+        guard(code);
+        useSync.getState().restart(code);
+        throw new ServerLostData();
+      }
       const changes: SyncChange[] = [];
       const forged: { key: SyncKey; rev: number }[] = [];
       let failedFrom: number | null = null;
@@ -149,6 +201,7 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
         const opened = await openRecord<Note | Label | AssetPart>(s.key, item);
         if (opened.ok) {
           changes.push({ key: item.key, rev: item.rev, data: opened.data });
+          seen?.set(item.key, item.rev);
         } else if (opened.forged) {
           console.warn('[sync] ignored a deletion that is not sealed with the sync code', item.key);
           forged.push({ key: item.key, rev: item.rev });
@@ -161,15 +214,18 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
         }
       }
       guard(code);
-      await adapter.applyRemote(changes);
+      const refetch = await adapter.applyRemote(changes);
       if (forged.length) await adapter.outbid(forged);
       guard(code);
       if (failed) {
         const st = useSync.getState();
         st.setRetry(Math.min(st.retryFrom ?? failedFrom!, failedFrom!), st.unreadable + failed, code);
       }
-      useSync.getState().setCursor(page.seq, code);
-      if (!page.more) return;
+      // Files this device had deleted are needed again: read from the start.
+      useSync.getState().setCursor(refetch ? 0 : page.seq, code);
+      if (page.more || refetch) continue;
+      await adapter.healMedia();
+      return;
     }
   }
 
@@ -204,7 +260,9 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
     inflight = ctrl;
     useSync.getState().setStatus('syncing');
     let switched = false;
+    let restart = false;
     invalid = 0;
+    refused = 0;
     try {
       if (!space || spaceCode !== code) {
         space = await deriveSpace(code);
@@ -227,14 +285,16 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
       if (useSync.getState().needsFullUpload) {
         // Joining: take what the other devices already have first, then offer
         // ours without making old copies look newer than theirs.
-        await pull(s, code, ctrl.signal);
+        const seen = new Map<string, number>();
+        await pull(s, code, ctrl.signal, seen);
         guard(code);
-        await adapter.markAllChanged();
+        await adapter.markAllChanged(seen);
         useSync.getState().fullUploadDone(code);
       }
       let rounds = 0;
       do {
         again = false;
+        refused = 0;
         rounds += 1;
         // Pull before pushing, so remote edits are merged with local ones
         // instead of being overwritten by them.
@@ -242,11 +302,15 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
         if (await push(s, code, ctrl.signal)) await pull(s, code, ctrl.signal);
       } while (again && rounds < MAX_ROUNDS && useSync.getState().code === code);
       guard(code);
-      const clean = useSync.getState().retryFrom === null && !invalid && !again;
+      const clean = useSync.getState().retryFrom === null && !invalid && !refused && !again;
+      useSync.getState().setRefused(refused);
       useSync.getState().setStatus(clean ? 'synced' : 'error');
     } catch (e) {
       if (e instanceof SpaceChanged || useSync.getState().code !== code) {
         switched = true;
+      } else if (e instanceof ServerLostData) {
+        console.warn('[sync] the server lost data: uploading everything again');
+        restart = true;
       } else {
         console.warn('[sync]', e);
         useSync.getState().setStatus(navigator.onLine ? 'error' : 'offline');
@@ -257,7 +321,7 @@ export function startSyncEngine(adapter: SyncAdapter): () => void {
     }
     // The code changed while this run worked on the old space: start over
     // with the new one (the run it asked for was folded into this one).
-    if (switched || useSync.getState().code !== code) void run();
+    if (switched || restart || useSync.getState().code !== code) void run();
   }
 
   const soon = (): void => {

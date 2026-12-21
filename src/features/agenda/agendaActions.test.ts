@@ -3,6 +3,7 @@ import { dayItems, dayNoteId } from '@/core/agenda';
 import { createNote } from '@/core/note';
 import { useNotes } from '@/features/notes/notesStore';
 import { addActivity, addRoutine, cycleState, markDoneById, moveActivity, noteIntoPage, noteToActivity, removeActivity } from './agendaActions';
+import { useUi } from '@/features/shell/uiStore';
 import { indexAgenda } from './useAgenda';
 
 const D1 = '2026-12-18';
@@ -88,6 +89,23 @@ describe('agenda actions', () => {
     expect(items(D1)[0]).toMatchObject({ text: 'Idea', noteId: 'n1', time: '09:00' });
     noteIntoPage('n1', D2);
     expect(notes()[dayNoteId(D2)]!.text).toContain('cuerpo');
+  });
+});
+
+describe('agenda safety', () => {
+  it('undoing a removal keeps what was added meanwhile', () => {
+    addActivity(D1, 'uno');
+    removeActivity(D1, items(D1)[0]!);
+    addActivity(D1, 'dos');
+    useUi.getState().toasts.at(-1)!.action!.run();
+    expect(items(D1).map((a) => a.text).sort()).toEqual(['dos', 'uno']);
+  });
+
+  it('an old conflict copy never stands in for the page of its day', () => {
+    addActivity(D1, 'real');
+    const copy = createNote('zz-copy', 1, { agenda: { day: D1, activities: [{ id: 'old', text: 'vieja', state: 'todo' }] } });
+    useNotes.setState({ notes: { ...notes(), [copy.id]: copy } });
+    expect(items(D1).map((a) => a.text)).toEqual(['real']);
   });
 });
 

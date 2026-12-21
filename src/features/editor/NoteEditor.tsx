@@ -128,13 +128,22 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     },
   });
 
+  /** The first text field was thrown away before it was shown (see below): focus its replacement. */
+  const focusLater = useRef(false);
   useEffect(() => {
-    if (!editor || !fragment) return;
+    if (!editor || editor.isDestroyed || !focusLater.current) return;
+    focusLater.current = false;
+    editor.commands.focus('end', { scrollIntoView: false });
+  }, [editor]);
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed || !fragment) return;
     const max = editor.state.doc.content.size;
     editor.commands.setTextSelection({ from: Math.min(max, fragment.from), to: Math.min(max, fragment.to) });
     editor.commands.focus(undefined, { scrollIntoView: false });
     const timer = setTimeout(
       () => {
+        if (!editor.isInitialized) return;
         const node = editor.view.domAtPos(editor.state.selection.from).node;
         (node instanceof Element ? node : node.parentElement)?.scrollIntoView({ block: 'nearest' });
       },
@@ -200,7 +209,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           return false;
         }
       };
-      if (!focusEnd()) requestAnimationFrame(() => void focusEnd());
+      if (editor.isDestroyed) focusLater.current = true;
+      else if (!focusEnd()) requestAnimationFrame(() => void focusEnd());
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -342,11 +352,15 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
 
   // Checklist delight: a little burst of confetti when an item is ticked.
   useEffect(() => {
-    const dom = editor?.view.dom;
+    // Listened to on the panel, not on `editor.view.dom`. When the app opens
+    // straight into a note (the «Nueva nota» shortcut, a tapped notification)
+    // the page is still busy, useEditor discards its first editor and makes
+    // another; asking the discarded one for its view crashed the app.
+    const dom = panelRef.current;
     if (!dom) return;
     const onChange = (e: Event): void => {
       const input = e.target as HTMLInputElement;
-      if (input.type !== 'checkbox') return;
+      if (input.type !== 'checkbox' || !input.closest('.ProseMirror')) return;
       if (input.checked) {
         const r = input.getBoundingClientRect();
         burst(r.left + r.width / 2, r.top + r.height / 2);
@@ -355,7 +369,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     };
     dom.addEventListener('change', onChange);
     return () => dom.removeEventListener('change', onChange);
-  }, [editor]);
+  }, []);
 
   // Format tools show while the text has the cursor, like a pen picked up;
   // reading a note keeps one calm row of actions.

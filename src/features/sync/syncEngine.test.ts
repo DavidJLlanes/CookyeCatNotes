@@ -22,7 +22,8 @@ function fakeAdapter() {
     ackChanges: async (c) => {
       adapter.outbox = adapter.outbox.filter((o) => !c.some((x) => x.key === o.key));
     },
-    applyRemote: async (c) => void applied.push(c),
+    applyRemote: async (c) => (applied.push(c), false),
+    healMedia: async () => {},
     markAllChanged: async () => void (adapter.marked += 1),
     outbid: async () => {},
     pendingCount: async () => adapter.outbox.length,

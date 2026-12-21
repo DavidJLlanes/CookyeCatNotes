@@ -3,7 +3,8 @@
  * independently (two devices, or this device and a sync that landed while
  * typing). Nothing written on either side is ever dropped:
  *  - a field changed on one side only takes that side's value;
- *  - labels and attachments are merged as sets;
+ *  - labels, attachments and activities are merged one by one: each side's
+ *    additions, removals and edits count;
  *  - when title/body changed on both sides, the local text stays in the note
  *    and the remote text is kept in a separate "conflict" copy.
  * Pure and deterministic: no storage, no clock (callers pass `now` / ids).
@@ -40,8 +41,9 @@ function mergeSet<T>(
   local: T[] | undefined,
   remote: T[] | undefined,
   key: (v: T) => string,
+  { remoteNewer = false, keepEdited = false }: { remoteNewer?: boolean; keepEdited?: boolean } = {},
 ): T[] {
-  const b = new Set((base ?? []).map(key));
+  const b = new Map((base ?? []).map((v) => [key(v), v]));
   const l = new Map((local ?? []).map((v) => [key(v), v]));
   const r = new Map((remote ?? []).map((v) => [key(v), v]));
   const out: T[] = [];
@@ -49,9 +51,17 @@ function mergeSet<T>(
   for (const [k, v] of [...l, ...r]) {
     if (seen.has(k)) continue;
     seen.add(k);
-    // Removed on one side (was in base, missing there) and untouched on the other.
-    const removed = b.has(k) && (!l.has(k) || !r.has(k));
-    if (!removed) out.push(l.get(k) ?? v);
+    const mine = l.get(k);
+    const theirs = r.get(k);
+    const before = b.get(k);
+    if (mine !== undefined && theirs !== undefined) {
+      // On both sides: whoever changed it wins; changed on both, the newer note.
+      const useTheirs = before !== undefined && deepEqual(mine, before) ? true : remoteNewer && !deepEqual(theirs, before);
+      out.push(useTheirs ? theirs : mine);
+    } else if (before === undefined || (keepEdited && !deepEqual(v, before))) {
+      // Added on one side (or removed on one and rewritten on the other).
+      out.push(v);
+    }
   }
   return out;
 }
@@ -84,15 +94,23 @@ export function mergeNote(
     record[k] = useRemote ? remote[k] : local[k];
   }
 
-  // Activities of a day page: each side's additions and removals are kept, not one side's whole list.
+  const remoteNewer = remote.updatedAt > local.updatedAt;
+  // Activities of a day page: each side's additions, removals and edits are kept, not one side's whole list.
   if (merged.agenda && (local.agenda?.activities || remote.agenda?.activities)) {
     merged.agenda = {
       ...merged.agenda,
-      activities: mergeSet(base?.agenda?.activities, local.agenda?.activities, remote.agenda?.activities, (a) => a.id),
+      activities: mergeSet(base?.agenda?.activities, local.agenda?.activities, remote.agenda?.activities, (a) => a.id, {
+        remoteNewer,
+        keepEdited: true,
+      }),
     };
   }
+  // Routines removed from that one day, on either side.
+  if (merged.agenda && (local.agenda?.skipped || remote.agenda?.skipped)) {
+    merged.agenda.skipped = mergeSet(base?.agenda?.skipped, local.agenda?.skipped, remote.agenda?.skipped, (v) => v);
+  }
   merged.labels = mergeSet(base?.labels, local.labels, remote.labels, (v) => v);
-  const media = mergeSet<Attachment>(base?.media, local.media, remote.media, (m) => m.id);
+  const media = mergeSet<Attachment>(base?.media, local.media, remote.media, (m) => m.id, { remoteNewer });
   if (media.length || local.media || remote.media) merged.media = media;
 
   // Title and body.
@@ -122,6 +140,10 @@ export function mergeNote(
         merged.title = title;
         merged.doc = doc;
         merged.text = doc === local.doc ? local.text : remote.text;
+      } else if (local.shop || local.agenda?.routine || local.agenda?.event) {
+        // A product, a routine or an event is not a written note: its title only
+        // repeats its name, so the newer one stays and there is no copy to keep.
+        take(remoteNewer ? remote : local);
       } else {
         take(local);
         conflict = createNote(opts.conflictId, opts.now, {
@@ -129,6 +151,9 @@ export function mergeNote(
           id: opts.conflictId,
           title: `${remote.title || ''}${opts.conflictSuffix ?? ' (otra versión)'}`.trim(),
           pinned: false,
+          // Only the words are kept apart: the day's activities and the reminder stay in the note.
+          agenda: undefined,
+          reminder: null,
           order: (merged.order ?? opts.now) - 0.5,
           stack: remote.stack ?? null,
           createdAt: opts.now,

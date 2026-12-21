@@ -37,7 +37,8 @@ export const LIMITS = {
   /** All spaces together (they live in memory once opened). */
   maxTotalChars: 500_000_000,
   maxItemsPerSpace: 20_000,
-  maxBlobChars: 400_000,
+  /** One record. A long note must fit whole; keep it under config.maxSyncBodyBytes (and MAX_BLOB_CHARS in syncEngine.ts). */
+  maxBlobChars: 900_000,
   maxPushItems: 500,
   pageSize: 400,
   /**
@@ -57,6 +58,8 @@ export class SyncStore {
     this.dir = join(dir, 'sync');
     /** @type {Map<string, {seq: number, items: Record<string, object>}>} */
     this.cache = new Map();
+    /** Reads in progress, so two requests never load two copies of one space. */
+    this.loading = new Map();
     this.writes = new Map();
     /**
      * Spaces whose memory copy is ahead of the disk: changes applied with
@@ -70,21 +73,50 @@ export class SyncStore {
 
   /** Loads a space; `create` = false returns an empty view without registering a new one. */
   async space(id, create = true) {
-    let s = this.cache.get(id);
-    if (s) return s;
-    await mkdir(this.dir, { recursive: true, mode: 0o700 });
-    try {
-      s = JSON.parse(await readFile(this.file(id), 'utf8'));
-    } catch (e) {
-      if (e.code !== 'ENOENT') throw e;
-      if (!create) return { seq: 0, items: {} };
-      const existing = (await readdir(this.dir)).filter((f) => f.endsWith('.json')).length;
-      if (existing + this.#unsaved() >= LIMITS.maxSpaces) throw httpError(507, 'too many sync spaces');
-      s = { seq: 0, items: {} };
-    }
-    s.chars ??= Object.values(s.items).reduce((n, v) => n + (v.blob?.length ?? 0), 0);
+    const found = this.cache.get(id) ?? (await this.#load(id));
+    if (found) return found;
+    if (!create) return { seq: 0, items: {} };
+    const existing = (await readdir(this.dir)).filter((f) => f.endsWith('.json')).length;
+    // Another request may have opened it while this one was waiting.
+    const opened = this.cache.get(id);
+    if (opened) return opened;
+    if (existing + this.#unsaved() >= LIMITS.maxSpaces) throw httpError(507, 'too many sync spaces');
+    const s = { seq: 0, items: {}, chars: 0 };
     this.cache.set(id, s);
     return s;
+  }
+
+  /**
+   * Reads a space from disk (null when there is no file). Requests that arrive
+   * together share one read: with two copies in memory, the changes applied to
+   * one would be overwritten by the next save of the other.
+   */
+  #load(id) {
+    let reading = this.loading.get(id);
+    if (!reading) {
+      reading = (async () => {
+        await mkdir(this.dir, { recursive: true, mode: 0o700 });
+        let raw;
+        try {
+          raw = await readFile(this.file(id), 'utf8');
+        } catch (e) {
+          if (e.code === 'ENOENT') return null;
+          throw e;
+        }
+        let s;
+        try {
+          s = JSON.parse(raw);
+        } catch {
+          // Not the client's fault: it must not look like a bad request.
+          throw new Error(`damaged sync space ${id.slice(0, 8)}…`);
+        }
+        s.chars ??= Object.values(s.items).reduce((n, v) => n + (v.blob?.length ?? 0), 0);
+        this.cache.set(id, s);
+        return s;
+      })().finally(() => this.loading.delete(id));
+      this.loading.set(id, reading);
+    }
+    return reading;
   }
 
   /** Blob characters stored in every space (open ones counted exactly, the rest by file size). */
@@ -153,19 +185,24 @@ export class SyncStore {
    * Applies client changes; older revisions lose. Returns the new seq.
    * `out.rejected` lists the keys this server already holds a newer (or the
    * same) revision of: the client must merge them and send them again instead
-   * of counting them as uploaded. `out.invalid` lists revisions too far ahead.
+   * of counting them as uploaded. `out.held` gives the revision held for each of
+   * those: the same one means the record is already here (blobs are sealed with a
+   * random IV, so a retry never looks identical). `out.invalid` lists revisions
+   * too far ahead.
    */
   async push(id, items, out = {}) {
     if (!Array.isArray(items) || items.length > LIMITS.maxPushItems) throw httpError(400, 'invalid items');
     const clean = items.map(sanitize);
     if (clean.some((i) => !i)) throw httpError(400, 'invalid item');
     out.rejected = [];
+    out.held = [];
     out.invalid = [];
     if (!clean.length && !this.cache.has(id)) return (await this.space(id, false)).seq;
     const s = await this.space(id);
     const maxRev = this.now() + LIMITS.maxRevAheadMs;
-    let changed = false;
-    let total;
+    // Read before the loop: nothing may wait between looking at a record and replacing it.
+    let total = await this.#totalChars();
+    const st = this.#state(id);
     for (const item of clean) {
       if (item.rev > maxRev) {
         out.invalid.push(item.key);
@@ -174,25 +211,28 @@ export class SyncStore {
       const cur = s.items[item.key];
       if (cur && cur.rev >= item.rev && cur.rev <= maxRev) {
         // Same revision and same content: a retry of what we already hold.
-        if (!(cur.rev === item.rev && cur.blob === item.blob && cur.deleted === item.deleted)) out.rejected.push(item.key);
+        if (!(cur.rev === item.rev && cur.blob === item.blob && cur.deleted === item.deleted)) {
+          out.rejected.push(item.key);
+          if (cur.deleted === item.deleted) out.held.push({ key: item.key, rev: cur.rev });
+        }
         continue;
       }
       if (!cur && Object.keys(s.items).length >= LIMITS.maxItemsPerSpace) throw httpError(413, 'space full');
       const grow = (item.blob?.length ?? 0) - (cur?.blob?.length ?? 0);
       if (grow > 0 && s.chars + grow > LIMITS.maxSpaceChars) throw httpError(413, 'space full');
-      if (grow > 0 && (total ??= await this.#totalChars()) + grow > LIMITS.maxTotalChars)
-        throw httpError(507, 'server full');
-      if (total !== undefined) total += Math.max(grow, 0);
+      if (grow > 0 && total + grow > LIMITS.maxTotalChars) throw httpError(507, 'server full');
+      total += grow;
       s.chars += grow;
       s.seq += 1;
       s.items[item.key] = { ...item, seq: s.seq };
-      changed = true;
+      // Counted one by one: if a later item is refused (space full), the ones
+      // before it are already in memory and must still reach the disk.
+      st.gen += 1;
     }
     if (out.claim && TOKEN_RE.test(out.claim) && !s.writeHash) {
       s.writeHash = sha256(out.claim);
-      changed = true;
+      st.gen += 1;
     }
-    if (changed) this.#state(id).gen += 1;
     // Also when nothing changed: a retry of a push whose write failed finds its
     // revisions already in memory, and must not hear "OK" until they're on disk.
     if (this.dirty(id)) await this.save(id);

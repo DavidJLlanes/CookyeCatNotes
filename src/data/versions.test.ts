@@ -104,4 +104,27 @@ describe('historial de versiones', () => {
     await repo.putNotes([words(item, 'leche x2')]);
     expect(await repo.listVersions('p')).toEqual([]);
   });
+
+  it('lo que quedó a medias en una pestaña cerrada no se pierde si ya hay algo más nuevo guardado', async () => {
+    const { repo } = setup();
+    const journal = words(createNote('a', Date.now()), 'escrito justo antes de cerrar');
+    later(1000);
+    await repo.putNotes([words(journal, 'llegó de otro dispositivo')]);
+    await repo.recover([journal]);
+    expect((await repo.exportAll()).notes[0]?.text).toBe('llegó de otro dispositivo');
+    expect((await repo.listVersions('a')).map((v) => v.text)).toEqual(['escrito justo antes de cerrar']);
+  });
+
+  it('importar una copia con registros incompletos no estropea nada y guarda lo que había', async () => {
+    const { repo } = setup();
+    const mine = words(createNote('a', 1), 'mío');
+    await repo.putNotes([mine]);
+    later(1000);
+    const partial = { id: 'b', doc: mine.doc, updatedAt: 5, title: 'sin etiquetas' } as Note;
+    const notes = [words(mine, 'de la copia'), partial, null as unknown as Note, { id: 'c' } as Note];
+    expect(await repo.importAll({ app: 'cookyecatnotes', version: 2, exportedAt: 1, notes, labels: [] })).toBe(2);
+    const all = (await repo.exportAll()).notes;
+    expect(all.find((n) => n.id === 'b')?.labels).toEqual([]);
+    expect((await repo.listVersions('a')).map((v) => v.text)).toEqual(['mío']);
+  });
 });

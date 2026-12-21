@@ -170,3 +170,22 @@ test('the server computes repeats in Madrid time by default', async () => {
   assert.equal(nextOccurrence(at, 'daily') - at, 25 * 3600_000);
   process.env.TZ = saved ?? 'Europe/Madrid';
 });
+
+test('a reminder list uploaded while its push is on the way does not send it twice', async () => {
+  const store = new Store(await mkdtemp(join(tmpdir(), 'ccn-')));
+  await store.load();
+  const clock = 1_000_000;
+  const config = { basePath: '/notas-api', allowOrigin: 'https://djl.com.es', maxBodyBytes: 512 * 1024, pushHosts: ['push.example'] };
+  const subscription = { endpoint: 'https://push.example/abc', keys: { p256dh: 'k', auth: 'a' } };
+  const list = () => [{ id: 'n1', at: clock - 10, repeat: 'none', title: '', body: '' }];
+  let sent = 0;
+  const send = async () => {
+    sent += 1;
+    await store.upsert(subscription, list(), clock); // the app uploads the same list meanwhile
+  };
+  const { tick } = createApp({ config, store, publicKey: 'PUB', now: () => clock, send });
+  await store.upsert(subscription, list(), clock);
+  await tick();
+  await tick();
+  assert.equal(sent, 1);
+});

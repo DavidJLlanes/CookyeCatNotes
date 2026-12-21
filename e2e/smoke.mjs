@@ -218,6 +218,18 @@ async function phone(browser) {
     await waitFor(page, (n) => n.some((x) => x.text === 'Nota desde el móvil'), 'crear nota en el móvil');
     await scan(page, 'el editor en el móvil');
   });
+  // Opened straight into a note: the home-screen shortcut and a tapped reminder.
+  await step(page, 'abrir la app en una nota', async () => {
+    await page.goto(BASE + '?new=1');
+    await page.locator('.ProseMirror:focus').waitFor({ timeout: 8000 });
+    await page.keyboard.type('Desde el atajo');
+    const all = await waitFor(page, (n) => n.some((x) => x.text === 'Desde el atajo'), 'el atajo «Nueva nota» abre la app y guarda');
+    const id = all?.find((x) => x.text === 'Desde el atajo')?.id;
+    if (!id) return;
+    await page.goto(BASE + '?note=' + id);
+    await page.locator('.ProseMirror').waitFor({ timeout: 8000 });
+    check((await editor(page).innerText()).includes('Desde el atajo'), 'tocar un aviso con la app cerrada abre su nota');
+  });
   await ctx.close();
 }
 

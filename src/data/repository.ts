@@ -1,6 +1,6 @@
 import type { AssetPart, Attachment } from '@/core/media';
 import Dexie, { liveQuery } from 'dexie';
-import type { Label, Note } from '@/core/note';
+import { createNote, type Label, type Note } from '@/core/note';
 import { newId } from '@/core/id';
 import { deepEqual, mergeNote } from '@/core/noteMerge';
 import { NotesDatabase, type NoteVersion, type SyncKey } from './db';
@@ -72,15 +72,25 @@ export interface SyncAdapter {
   /**
    * Applies server changes; stale ones are skipped. A note with local changes
    * not uploaded yet is merged with the remote version, never overwritten.
+   * Resolves true when a note came back whose photos were already deleted
+   * here: the engine must read the space again from the start to get them.
    */
-  applyRemote(changes: SyncChange[]): Promise<void>;
+  applyRemote(changes: SyncChange[]): Promise<boolean>;
+  /**
+   * Call once everything on the server has been applied: photos whose files
+   * another device deleted, but that a note kept here still shows, go up again.
+   */
+  healMedia(): Promise<void>;
   /**
    * The server holds a deletion this device can't verify (not sealed with the
    * sync code): keep our copy and queue it with a revision that beats it.
    */
   outbid(items: { key: SyncKey; rev: number }[]): Promise<void>;
-  /** Queues every existing record, e.g. when a device joins a sync space. */
-  markAllChanged(): Promise<void>;
+  /**
+   * Queues every existing record, e.g. when a device joins a sync space.
+   * `held` = revisions the server is known to have: those are not queued.
+   */
+  markAllChanged(held?: ReadonlyMap<string, number>): Promise<void>;
   /** Local changes not uploaded yet. */
   pendingCount(): Promise<number>;
   /** True when this device holds nothing at all (fresh or wiped storage). */
@@ -105,6 +115,11 @@ function sameWords(a: Note, b: Note): boolean {
   return a.title === b.title && a.text === b.text && deepEqual(a.doc, b.doc);
 }
 
+/** The least a record of a backup file needs to be a note. */
+function isNoteLike(n: Partial<Note> | null): boolean {
+  return typeof n?.id === 'string' && n.id !== '' && n.doc?.type === 'doc' && typeof n.updatedAt === 'number';
+}
+
 function worthKeeping(note: Note): boolean {
   return !note.shop && (note.title.trim() !== '' || note.text.trim() !== '');
 }
@@ -116,6 +131,8 @@ function nextRev(known: number, now: number): number {
 
 export class DexieNotesRepository implements NotesRepository, SyncAdapter {
   private readonly listeners = new Set<() => void>();
+  /** Pieces deleted on the server that a note here still shows (see healMedia). */
+  private readonly suspects = new Set<SyncKey>();
 
   constructor(private readonly db: NotesDatabase = new NotesDatabase()) {}
 
@@ -262,6 +279,8 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
       await this.db.notes.bulkPut(written);
       if (parts.length) await this.db.mediaParts.bulkPut(parts);
       await this.track([...written.map((n) => `n:${n.id}` as const), ...parts.map((p) => `m:${p.id}` as const)]);
+      // Deleted by another device while it was being edited here: it comes back with its photos.
+      await this.trackMedia(notes.filter((n, i) => !old[i] && expected?.has(n.id)));
       const attached = new Set(written.flatMap((n) => n.media?.map((m) => m.id) ?? []));
       await this.cleanAssets(old.flatMap((n) => n?.media?.filter((m) => !attached.has(m.id)) ?? []));
     });
@@ -284,8 +303,14 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
       const newer: Note[] = [];
       for (const [i, n] of notes.entries()) {
         const stored = current[i];
-        if (stored && stored.updatedAt >= n.updatedAt) continue;
-        newer.push(await this.withCompleteMedia(n, stored));
+        if (stored && stored.updatedAt >= n.updatedAt) {
+          // Something newer is stored, but these words may exist nowhere else: keep them in the history.
+          await this.keepVersions([{ before: n, after: stored }], true);
+          continue;
+        }
+        const note = await this.withCompleteMedia(n, stored);
+        newer.push(note);
+        if (stored) await this.keepVersions([{ before: stored, after: note }]);
       }
       if (!newer.length) return;
       await this.db.notes.bulkPut(newer);
@@ -316,17 +341,66 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
 
   private async cleanAssets(candidates: Attachment[]): Promise<void> {
     if (!candidates.length) return;
-    const ids = new Set(candidates.map((m) => m.id));
-    await this.db.notes.each((n) => {
-      n.media?.forEach((m) => ids.delete(m.id));
-    });
-    const orphans = await this.db.mediaParts
-      .where('assetId')
-      .anyOf([...ids])
-      .primaryKeys();
-    if (!orphans.length) return;
-    await this.db.mediaParts.bulkDelete(orphans);
+    const orphans = await this.dropUnused(candidates.map((m) => m.id));
     await this.track(orphans.map((id) => `m:${id}` as const));
+  }
+
+  /** Assets shown by a note of this device, and those of notes that can still be recovered. */
+  private async assetsInUse(): Promise<{ live: Set<string>; graves: Set<string> }> {
+    const live = new Set<string>();
+    const graves = new Set<string>();
+    await this.db.notes.each((n) => n.media?.forEach((m) => live.add(m.id)));
+    await this.db.graveyard.each((g) => g.note.media?.forEach((m) => graves.add(m.id)));
+    return { live, graves };
+  }
+
+  /** Deletes from this device the files of these assets that nothing needs. Returns the ids of the pieces. */
+  private async dropUnused(assetIds: string[]): Promise<string[]> {
+    if (!assetIds.length) return [];
+    const { live, graves } = await this.assetsInUse();
+    const unused = [...new Set(assetIds)].filter((id) => !live.has(id) && !graves.has(id));
+    const pieces = await this.db.mediaParts.where('assetId').anyOf(unused).primaryKeys();
+    await this.db.mediaParts.bulkDelete(pieces);
+    return pieces;
+  }
+
+  /** Queues the files of these notes that are on this device. */
+  private async trackMedia(notes: Note[]): Promise<void> {
+    const assets = notes.flatMap((n) => n.media?.map((m) => m.id) ?? []);
+    if (!assets.length) return;
+    const pieces = await this.db.mediaParts.where('assetId').anyOf(assets).primaryKeys();
+    await this.track(pieces.map((id) => `m:${id}` as const));
+  }
+
+  /**
+   * A note that stays (or came back) after this device deleted its files: the
+   * deletions still waiting to go up are called off and the pieces forgotten,
+   * so they can be received again. Returns whether there was any.
+   */
+  private async reclaimMedia(notes: Note[]): Promise<boolean> {
+    const keys = notes.flatMap(
+      (n) => n.media?.flatMap((m) => Array.from({ length: m.parts }, (_, i) => `m:${m.id}_${i}` as const)) ?? [],
+    );
+    if (!keys.length) return false;
+    const [queued, stored] = await Promise.all([
+      this.db.outbox.bulkGet(keys),
+      this.db.mediaParts.bulkGet(keys.map((k) => k.slice(2))),
+    ]);
+    const lost = keys.filter((_, i) => queued[i] && !stored[i]);
+    await this.db.outbox.bulkDelete(lost);
+    await this.db.revs.bulkDelete(lost);
+    return lost.length > 0;
+  }
+
+  async healMedia(): Promise<void> {
+    if (!this.suspects.size) return;
+    const keys = [...this.suspects];
+    await this.tx(async () => {
+      const { live } = await this.assetsInUse();
+      const pieces = await this.db.mediaParts.bulkGet(keys.map((k) => k.slice(2)));
+      await this.track(keys.filter((_, i) => pieces[i] && live.has(pieces[i]!.assetId)));
+    });
+    keys.forEach((k) => this.suspects.delete(k));
   }
 
   async readAsset(media: Attachment): Promise<Blob | null> {
@@ -405,9 +479,9 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
     return key.startsWith('n:') ? this.db.notes : this.db.labels;
   }
 
-  async applyRemote(changes: SyncChange[]): Promise<void> {
-    if (!changes.length) return;
-    await this.db.transaction('rw', this.tables, async () => {
+  async applyRemote(changes: SyncChange[]): Promise<boolean> {
+    if (!changes.length) return false;
+    return this.db.transaction('rw', this.tables, async () => {
       const keys = changes.map((c) => c.key);
       const [known, bases, pending] = await Promise.all([
         this.db.revs.bulkGet(keys),
@@ -416,6 +490,11 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
       ]);
       const conflicts: Note[] = [];
       const relabeled: SyncKey[] = [];
+      /** Notes kept or brought back against a deletion: their photos must not go. */
+      const kept: Note[] = [];
+      /** Files deleted elsewhere, and files of notes that dropped them: looked at once the notes are settled. */
+      const goneParts: SyncKey[] = [];
+      const dropped: string[] = [];
       for (const [i, c] of changes.entries()) {
         const id = c.key.slice(2);
         const knownRev = known[i]?.rev ?? 0;
@@ -423,7 +502,11 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
         const isNote = c.key.startsWith('n:');
         const localPending = Boolean(pending[i]);
         // Already seen (our own upload echoed back, or an older server version).
-        if (base ? c.rev <= base.rev : c.rev <= knownRev && !(isNote && localPending)) continue;
+        if (base ? c.rev <= base.rev : c.rev <= knownRev && !(isNote && localPending)) {
+          // Our own label or photo echoed back: it did arrive, even if the answer to that upload got lost.
+          if (!isNote && pending[i]?.rev === c.rev) await this.db.outbox.delete(c.key);
+          continue;
+        }
         if (isNote) await this.db.bases.put({ key: c.key, rev: c.rev, data: (c.data as Note | null) ?? null });
 
         if (isNote && localPending) {
@@ -443,8 +526,11 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
             await this.keepVersions([{ before: local, after: merged }]);
             await this.db.notes.put(merged);
             if (conflict) conflicts.push(conflict);
+            kept.push(merged);
+            dropped.push(...(local.media?.map((m) => m.id) ?? []));
           } else if (!local && remote) {
             await this.db.notes.put(remote);
+            kept.push(remote);
             await this.db.outbox.delete(c.key);
             await this.db.revs.put({ key: c.key, rev: Math.max(c.rev, knownRev) });
             continue;
@@ -484,9 +570,11 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
           if (isNote) {
             const local = await this.db.notes.get(id);
             if (local) await this.keepVersions([{ before: local, after: c.data as Note }]);
+            dropped.push(...(local?.media?.map((m) => m.id) ?? []));
           }
           await (table as typeof this.db.notes).put({ ...(c.data as Note), id });
         }
+        else if (c.key.startsWith('m:')) goneParts.push(c.key);
         else {
           if (isNote) {
             const local = await this.db.notes.get(id);
@@ -503,7 +591,19 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
         await this.track(conflicts.map((n) => `n:${n.id}` as const));
       }
       await this.track(relabeled);
+      const expired = this.db.graveyard.where('deletedAt').below(Date.now() - GRAVEYARD_MS);
+      dropped.push(...(await expired.toArray()).flatMap((g) => g.note.media?.map((m) => m.id) ?? []));
       await this.db.graveyard.where('deletedAt').below(Date.now() - GRAVEYARD_MS).delete();
+      // Files go only when no note here shows them and none that can still be
+      // recovered needs them. The deletion of a file may arrive before the
+      // change to its note, or belong to a note that was kept: healMedia decides.
+      const pieces = (await this.db.mediaParts.bulkGet(goneParts.map((k) => k.slice(2)))).filter((p) => p !== undefined);
+      if (pieces.length) {
+        const { live } = await this.assetsInUse();
+        pieces.filter((p) => live.has(p.assetId)).forEach((p) => this.suspects.add(`m:${p.id}`));
+      }
+      await this.dropUnused([...pieces.map((p) => p.assetId), ...dropped]);
+      return this.reclaimMedia([...kept, ...conflicts]);
     });
   }
 
@@ -536,11 +636,13 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
       updatedAt: Math.max(now, note.updatedAt + 1),
     }));
     const n = await this.importAll({ app: 'cookyecatnotes', version: 2, exportedAt: now, notes, labels: [] });
+    // Their files stayed on this device; everywhere else they were deleted.
+    await this.tx(() => this.trackMedia(notes));
     await this.db.graveyard.bulkDelete(graves.map((g) => g.id));
     return n;
   }
 
-  async markAllChanged(): Promise<void> {
+  async markAllChanged(held?: ReadonlyMap<string, number>): Promise<void> {
     await this.tx(async () => {
       const [notes, labels, parts] = await Promise.all([
         this.db.notes.toCollection().primaryKeys(),
@@ -558,7 +660,7 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
       const now = Date.now();
       const entries = keys.map((key, i) => ({ key, rev: known[i]?.rev ?? now }));
       await this.db.revs.bulkPut(entries);
-      await this.db.outbox.bulkPut(entries);
+      await this.db.outbox.bulkPut(entries.filter((e) => held?.get(e.key) !== e.rev));
     });
   }
 
@@ -608,10 +710,14 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
       });
       if (labels.length) await this.db.labels.bulkPut(labels);
       // Restoring an old backup must never roll back notes edited since.
-      const current = await this.db.notes.bulkGet(backup.notes.map((n) => n.id));
+      const current = await this.db.notes.bulkGet(backup.notes.map((n) => n?.id ?? ''));
       const notes = backup.notes
-        .filter((n, i) => !current[i] || current[i]!.updatedAt < n.updatedAt)
+        .filter((n, i) => isNoteLike(n) && (!current[i] || current[i]!.updatedAt < n.updatedAt))
+        // Fields an old or hand-edited file lacks get their defaults, so no card fails to draw.
+        .map((n) => ({ ...createNote(n.id, n.createdAt ?? n.updatedAt), ...n }))
         .map((n) => (relabel.size ? { ...n, labels: n.labels.map((id) => relabel.get(id) ?? id) } : n));
+      const stored = new Map(current.flatMap((n) => (n ? [[n.id, n] as const] : [])));
+      await this.keepVersions(notes.flatMap((n) => (stored.has(n.id) ? [{ before: stored.get(n.id)!, after: n }] : [])));
       await this.db.notes.bulkPut(notes);
       await this.track([
         ...notes.map((n) => `n:${n.id}` as const),

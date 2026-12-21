@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createApp } from '../src/app.js';
 import { Store } from '../src/store.js';
-import { SyncStore } from '../src/sync.js';
+import { LIMITS, SyncStore } from '../src/sync.js';
 
 test('sync API: push, last-writer-wins, paginated pull, persistence', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ccn-sync-'));
@@ -104,7 +104,7 @@ test('once a space has a write token, knowing its id is not enough to write', as
   assert.equal((await push({ items: [{ key: 'n:one', rev: 3, deleted: true }], token: '2'.repeat(64) })).status, 403);
   const ok = await push({ items: [item(3)], token });
   assert.equal(ok.status, 200);
-  assert.deepEqual(await ok.json(), { seq: 3, rejected: [], invalid: [] });
+  assert.deepEqual(await ok.json(), { seq: 3, rejected: [], held: [], invalid: [] });
   // The token never leaves the server's disk in a pull.
   assert.equal(JSON.stringify(await (await fetch(url)).json()).includes('writeHash'), false);
   server.close();
@@ -141,4 +141,51 @@ test('with an app password, giving an old space its write token takes the passwo
   assert.equal((await push({ items: [], token, authKey: key })).status, 200);
   assert.equal(await sync.checkWrite(space, token), 'ok');
   server.close();
+});
+
+test('two devices writing at once right after a restart both reach the disk', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-sync-'));
+  const space = 'f'.repeat(64);
+  const item = (key) => ({ key, rev: 5, deleted: false, blob: 'QUJD' });
+  await new SyncStore(dir).push(space, [item('n:zero')]);
+  for (let round = 0; round < 20; round++) {
+    const sync = new SyncStore(dir); // nothing in memory yet
+    const keys = [0, 1, 2].map((i) => `n:r${round}-${i}`);
+    await Promise.all([sync.pull(space, 0), ...keys.map((k) => sync.push(space, [item(k)]))]);
+    const saved = (await new SyncStore(dir).pull(space, 0)).items.map((i) => i.key);
+    for (const k of keys) assert.ok(saved.includes(k), `${k} was answered OK and lost`);
+  }
+});
+
+test('a push cut short by "space full" does not acknowledge records that never reached the disk', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-sync-'));
+  const sync = new SyncStore(dir);
+  const space = '9'.repeat(64);
+  const item = (key) => ({ key, rev: 5, deleted: false, blob: 'QUJD' });
+  const max = LIMITS.maxItemsPerSpace;
+  LIMITS.maxItemsPerSpace = 1;
+  try {
+    await assert.rejects(sync.push(space, [item('n:one'), item('n:two')]), { status: 413 });
+    await sync.push(space, [item('n:one')]); // the retry is told "OK"
+  } finally {
+    LIMITS.maxItemsPerSpace = max;
+  }
+  assert.equal((await new SyncStore(dir).pull(space, 0)).items.length, 1);
+});
+
+test('a refused push says which revision the server holds', async () => {
+  const sync = new SyncStore(await mkdtemp(join(tmpdir(), 'ccn-sync-')));
+  const space = '8'.repeat(64);
+  await sync.push(space, [{ key: 'm:pic_0', rev: 7, deleted: false, blob: 'QUJD' }]);
+  const out = {};
+  await sync.push(space, [{ key: 'm:pic_0', rev: 7, deleted: false, blob: 'WFla' }], out);
+  assert.deepEqual([out.rejected, out.held], [['m:pic_0'], [{ key: 'm:pic_0', rev: 7 }]]);
+});
+
+test('a damaged space file is a server error, not a bad request', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ccn-sync-'));
+  const space = '7'.repeat(64);
+  await mkdir(join(dir, 'sync'));
+  await writeFile(join(dir, 'sync', `${space}.json`), '{"seq":3,"ite');
+  await assert.rejects(new SyncStore(dir).push(space, [{ key: 'n:a', rev: 1, deleted: false, blob: 'QUJD' }]), /damaged/);
 });

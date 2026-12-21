@@ -202,7 +202,11 @@ export async function change(next: string): Promise<void> {
     const oldKeys = await deriveKeys(old, remote.salt);
     const salt = newSalt();
     const keys = await deriveKeys(next, salt);
-    await api.change(oldKeys, salt, keys, await vaultFor(keys, useSync.getState().code));
+    // The vault holds the only copy of the sync code other browsers can reach:
+    // carry over the server's, and never replace it with an empty one.
+    const { vault } = await api.login(oldKeys);
+    const saved = vault ? await openVault(oldKeys, vault).then((v) => v.syncCode, () => null) : null;
+    await api.change(oldKeys, salt, keys, await vaultFor(keys, saved ?? ensureSyncCode()));
     rememberSession(keys, salt);
   } else if (remote && !remote.configured) {
     await createOnServer(next);

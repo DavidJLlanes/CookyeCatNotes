@@ -73,11 +73,19 @@ export const noteActions = {
     const source = store.notes[sourceId];
     const target = store.notes[targetId];
     if (!source || !target || source.locked || target.locked) return;
-    const before = { doc: target.doc, text: target.text, labels: target.labels };
+    const before = { doc: target.doc, text: target.text, labels: target.labels, media: target.media, reminder: target.reminder };
     const doc = mergeDocs(target.doc, source.title, source.doc);
     feedback('drop');
     hintExit(sourceId, 'merge');
-    store.update(targetId, { doc, text: docToText(doc), labels: [...new Set([...target.labels, ...source.labels])] });
+    store.update(targetId, {
+      doc,
+      text: docToText(doc),
+      labels: [...new Set([...target.labels, ...source.labels])],
+      // Photos, recordings and the reminder come along: the absorbed note is
+      // emptied from the trash in 30 days and would take them with it.
+      ...(source.media?.length && { media: [...(target.media ?? []), ...source.media] }),
+      ...(!target.reminder && source.reminder && { reminder: source.reminder }),
+    });
     store.trash(sourceId);
     useUi.getState().toast(t.merge.done, {
       label: t.toast.undo,

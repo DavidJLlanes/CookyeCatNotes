@@ -58,6 +58,14 @@ export interface AgendaMeta {
 
 export const dayNoteId = (day: DayKey): string => `agenda-${day}`;
 
+/**
+ * The page of a day. A "(otra versión)" copy made before 1.35.3 also carries
+ * the day: it is just a note, and must not stand in for the real page.
+ */
+export function isDayPage(note: { id: string; agenda?: AgendaMeta }): boolean {
+  return Boolean(note.agenda?.day) && note.id === dayNoteId(note.agenda!.day!);
+}
+
 const pad = (n: number): string => String(n).padStart(2, '0');
 
 export function toKey(date: Date): DayKey {
@@ -232,7 +240,7 @@ export function agendaAlerts(notes: Iterable<AgendaNote>, from: number, to: numb
   const routines: { id: string; routine: Routine }[] = [];
   for (const n of notes) {
     if (n.trashedAt !== null || !n.agenda) continue;
-    if (n.agenda.day) pages.set(n.agenda.day, n.agenda);
+    if (isDayPage(n)) pages.set(n.agenda.day!, n.agenda);
     else if (n.agenda.routine) routines.push({ id: n.id, routine: n.agenda.routine });
   }
   const timedRoutines = routines.filter((r) => r.routine.time && isAlert(r.routine.alert));

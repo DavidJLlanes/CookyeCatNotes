@@ -3,7 +3,7 @@ import { createNote, type RichDoc } from '@/core/note';
 import { NotesDatabase } from '@/data/db';
 import { DexieNotesRepository } from '@/data/repository';
 import { dayNoteId } from '@/core/agenda';
-import { ensureDay, saveEvent } from '@/features/agenda/agendaActions';
+import { activityToNote, addActivity, ensureDay, saveEvent } from '@/features/agenda/agendaActions';
 import { useNotes } from './notesStore';
 
 const doc = (text: string): RichDoc => ({
@@ -162,5 +162,13 @@ describe('store de notas: nada se pierde', () => {
     const day = '2026-09-09';
     useNotes.getState().update(ensureDay(day).id, { seal: 'special' });
     await until(async () => (await stored(dayNoteId(day)))?.seal === 'special');
+  });
+
+  it('la nota creada desde una actividad se guarda aunque no se escriba nada más en ella', async () => {
+    const day = '2026-09-10';
+    const item = addActivity(day, 'Preparar viaje');
+    activityToNote(day, item, null);
+    const noteId = useNotes.getState().notes[dayNoteId(day)]!.agenda!.activities![0]!.noteId!;
+    await until(async () => (await stored(noteId))?.title === 'Preparar viaje');
   });
 });
