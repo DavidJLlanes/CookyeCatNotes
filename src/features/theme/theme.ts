@@ -113,9 +113,20 @@ export function switchTheme(next: ThemePreference, origin?: { x: number; y: numb
   const x = origin?.x ?? window.innerWidth / 2;
   const y = origin?.y ?? 0;
   const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  // iOS reads the status bar colour from what the reveal shows first: the OLD
+  // page. Paint the top strip in the new theme before that picture is taken,
+  // so the bar changes the moment the toggle is tapped, not when the reveal ends.
+  const root = document.documentElement;
+  const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.capTheme = next === 'system' ? (systemDark ? 'dark' : 'light') : next;
   const transition = doc.startViewTransition(apply) as { ready: Promise<void>; finished?: Promise<void> };
-  // The status bar must be read from the real page, not the transition's snapshot.
-  void transition.finished?.then(() => requestAnimationFrame(refreshPageBackground));
+  const settle = (): void => {
+    delete root.dataset.capTheme;
+    // The page background (what iOS uses under full-screen layers) catches up too.
+    requestAnimationFrame(refreshPageBackground);
+  };
+  if (transition.finished) void transition.finished.then(settle, settle);
+  else window.setTimeout(settle, 700);
   void transition.ready.then(() => {
     document.documentElement.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },

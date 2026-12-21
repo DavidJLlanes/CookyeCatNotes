@@ -89,6 +89,14 @@
   pointer-events: none;
 }
 
+/* Set just before the theme's circular reveal: the strip is already in the new theme. */
+:global(:root[data-cap-theme='light']) .statusCap {
+  background-color: #f6f2ec;
+}
+:global(:root[data-cap-theme='dark']) .statusCap {
+  background-color: #14110f;
+}
+
 /* Desktop: its own top bar already carries the paper colour at the top edge. */
 @media (min-width: 721px) {
   .statusCap {
