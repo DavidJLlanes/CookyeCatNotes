@@ -173,6 +173,7 @@
   background: var(--crystal-button);
   box-shadow: var(--crystal-line);
 }
-:root[data-liquid] :is(.bar .search:focus-within, .pill:focus-within) {
-  box-shadow: var(--crystal-depth), 0 0 0 2px var(--brand-2);
+/* The mobile pill also contains menu, layout and theme buttons. */
+:root[data-liquid] :is(.bar .search, .pill):has(input[type='search']:focus) {
+  box-shadow: inset 0 0 0 2px var(--brand-2), var(--crystal-depth);
 }

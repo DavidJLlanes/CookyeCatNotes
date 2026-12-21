@@ -240,6 +240,29 @@ async function phone(browser) {
     await page.locator('.ProseMirror').waitFor({ timeout: 8000 });
     check((await editor(page).innerText()).includes('Desde el atajo'), 'tocar un aviso con la app cerrada abre su nota');
   });
+  await step(page, 'cristal y tema móvil', async () => {
+    await page.evaluate(() => {
+      const settings = JSON.parse(localStorage.getItem('ccn.settings'));
+      Object.assign(settings.state, { liquidGlass: true, theme: 'light', reducedMotion: true });
+      localStorage.setItem('ccn.settings', JSON.stringify(settings));
+    });
+    await page.goto(BASE);
+    const input = page.locator('html[data-liquid] header input[type="search"]').first();
+    await input.waitFor({ timeout: 8000 });
+    const shadow = () => input.evaluate(el => getComputedStyle(el.closest('label').parentElement).boxShadow);
+    const original = await shadow();
+    const toggle = page.locator('header button:has(span[data-theme])').first();
+    for (const theme of ['dark', 'light']) {
+      await toggle.tap();
+      await page.waitForSelector('html[data-theme="' + theme + '"]', { timeout: 4000 });
+    }
+    await toggle.focus();
+    await page.waitForTimeout(400);
+    check(await shadow() === original, 'volver al tema claro no deja un borde en la barra');
+    await input.focus();
+    await page.waitForTimeout(400);
+    check(await shadow() !== original, 'el buscador conserva el indicador de foco');
+  });
   await ctx.close();
 }
 
