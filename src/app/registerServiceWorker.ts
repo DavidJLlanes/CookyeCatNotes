@@ -7,19 +7,29 @@ const CHECK_EVERY_MS = 60 * 60 * 1000;
 /** Min. gap between two checks triggered by returning to the app. */
 const MIN_GAP_MS = 5 * 60 * 1000;
 
+/** Something half-written would be lost by a reload: a note, an open sheet (an agenda event…) or a field with focus. */
+function busy(): boolean {
+  const field = document.activeElement;
+  return (
+    Boolean(useUi.getState().editor) ||
+    document.querySelector('[role="dialog"]') !== null ||
+    (field instanceof HTMLElement && (field.isContentEditable || field.matches('input, textarea, select')))
+  );
+}
+
 export function registerServiceWorker(): void {
   if (!('serviceWorker' in navigator) || import.meta.env.DEV) return;
   let pending = false;
   const update = registerSW({
     immediate: true,
     onNeedRefresh() {
-      // Nothing being edited: switch to the new version straight away.
-      if (!useUi.getState().editor) {
+      // Nothing being written: switch to the new version straight away.
+      if (!busy()) {
         void update(true);
         return;
       }
       // Editing: offer it now, and apply it by itself as soon as the app goes
-      // to the background with the editor closed.
+      // to the background with nothing half-written.
       pending = true;
       useUi.getState().toast(t.toast.updateReady, { label: t.toast.reload, run: () => void update(true) });
     },
@@ -38,7 +48,7 @@ export function registerServiceWorker(): void {
       };
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') check();
-        else if (pending && !useUi.getState().editor) void update(true);
+        else if (pending && !busy()) void update(true);
       });
       window.addEventListener('online', () => check(true));
       window.setInterval(() => check(true), CHECK_EVERY_MS);
