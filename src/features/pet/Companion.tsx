@@ -125,14 +125,13 @@ function Visits() {
   const total = items.length;
   const previous = useRef({ day, done, total });
   const blocked = useUi((s) => Boolean(s.dialog || s.drawerOpen || s.editor || s.query));
-  const onboarded = useSettings((s) => s.onboarded);
   const reduced = useReducedEffects();
   const [hidden, setHidden] = useState(document.hidden);
   const [visit, setVisit] = useState(0);
   const [party, setParty] = useState('');
   const [step, setStep] = useState(0);
   const outfit = useOutfit(now);
-  const paused = blocked || !onboarded || hidden;
+  const paused = blocked || hidden;
   useEffect(() => {
     const refresh = () => setHidden(document.hidden);
     document.addEventListener('visibilitychange', refresh);
