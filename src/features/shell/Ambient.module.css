@@ -88,9 +88,15 @@
   background-color: var(--bg);
   pointer-events: none;
 }
+/* A pixel taller for a moment after a theme change: makes iOS read the colour again. */
+:global(:root[data-status-nudge]) .statusCap {
+  height: calc(var(--safe-top) + 8px);
+}
+
 /* Desktop: its own top bar already carries the paper colour at the top edge. */
 @media (min-width: 721px) {
-  .statusCap {
+  .statusCap,
+  :global(:root[data-status-nudge]) .statusCap {
     height: var(--safe-top);
   }
 }
