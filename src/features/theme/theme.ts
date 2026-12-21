@@ -35,6 +35,41 @@ function syncThemeColor(theme: ResolvedTheme = currentTheme()): void {
   meta.name = 'theme-color';
   meta.content = color;
   document.head.appendChild(meta);
+  nudgeStatusBar();
+}
+
+/**
+ * iOS 26+ ignores theme-color and copies the status bar colour from the strip
+ * at the top of the page (.statusCap), but it does not always notice when only
+ * that strip's colour changes. Moving the strip by a pixel for a couple of
+ * frames, and scrolling a pixel and back, makes it look again.
+ */
+let nudging = 0;
+function nudgeStatusBar(): void {
+  if (typeof window === 'undefined') return;
+  const root = document.documentElement;
+  cancelAnimationFrame(nudging);
+  nudging = requestAnimationFrame(() => {
+    root.dataset.statusNudge = '';
+    const y = window.scrollY;
+    const room = document.scrollingElement ? document.scrollingElement.scrollHeight - window.innerHeight : 0;
+    const step = y < room ? 1 : y > 0 ? -1 : 0;
+    if (step) window.scrollTo(0, y + step);
+    nudging = requestAnimationFrame(() => {
+      nudging = requestAnimationFrame(() => {
+        delete root.dataset.statusNudge;
+        if (step && Math.abs(window.scrollY - (y + step)) < 1) window.scrollTo(0, y);
+      });
+    });
+  });
+}
+
+// Coming back to the app (home-screen app reopened, tab shown again): read again.
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') nudgeStatusBar();
+  });
+  window.addEventListener('pageshow', () => nudgeStatusBar());
 }
 
 /** The open note asks for its colour on the browser/status bar; null gives it back. */
