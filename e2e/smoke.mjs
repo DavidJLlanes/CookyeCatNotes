@@ -1,4 +1,4 @@
-import { testBinding } from './binding.mjs';
+import { testBinding, testClosedCover } from './binding.mjs';
 /**
  * Smoke test of the built app in a real browser, run by CI on every push and
  * pull request. It covers what unit tests can't see: the app loads without
@@ -379,6 +379,7 @@ async function phone(browser) {
     await step(page, 'encuadernación móvil', () => testBinding(page, check));
     await testDayWriting(page, check, true);
   });
+  await step(page, 'portada permanente', () => testClosedCover(page, check));
   await ctx.close();
 }
 
