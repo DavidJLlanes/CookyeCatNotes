@@ -9,7 +9,7 @@
   padding: 3px;
   border-radius: var(--radius-pill);
   background: var(--surface-3);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
+  box-shadow: inset var(--cast-contact) 3px rgba(0, 0, 0, 0.12);
   transition: background-color 0.25s var(--ease-out);
 }
 
@@ -22,8 +22,8 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: linear-gradient(145deg, #fffdf5, var(--ivory) 65%, var(--metal-glint));
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 3px 8px rgba(0, 0, 0, 0.2);
+  background: linear-gradient(var(--light-angle), #fffdf5, var(--ivory) 65%, var(--metal-glint));
+  box-shadow: var(--cast-contact) 0 rgba(255, 255, 255, 0.8) inset, calc(3 * var(--light-x)) calc(3 * var(--light-y)) 8px rgba(0, 0, 0, 0.2);
 }
 
 /* Segmented */
@@ -94,7 +94,7 @@
 .button[data-variant='primary'] {
   color: #fff;
   background: var(--brand-grad);
-  box-shadow: var(--brass-rim), 0 8px 20px -8px rgba(89, 46, 16, 0.64);
+  box-shadow: var(--brass-rim), calc(8 * var(--light-x)) calc(8 * var(--light-y)) 20px -8px rgba(89, 46, 16, 0.64);
 }
 
 .button[data-variant='ghost'] { background: transparent; }
@@ -116,7 +116,7 @@
   box-shadow: var(--crystal-depth);
 }
 :root[data-liquid] :is(.segmented, .switch:not([data-on])) {
-  box-shadow: inset 0 2px 6px var(--crystal-low), 0 1px 0 var(--crystal-edge);
+  box-shadow: inset calc(2 * var(--light-x)) calc(2 * var(--light-y)) 6px var(--crystal-low), var(--cast-contact) 0 var(--crystal-edge);
 }
 :root[data-liquid] :is(.knob) {
   background: var(--crystal-glaze), #fff7e7;

@@ -21,16 +21,16 @@
 }
 
 [data-note-border='gold'] > .note-trim {
-  --foil: linear-gradient(126deg, #825017, #eac364 11%, #fff1ae 17%,
+  --foil: linear-gradient(var(--light-angle), #825017, #eac364 11%, #fff1ae 17%,
     #ae721f 30%, #ffdb77 46%, #89541a 60%, #edc565 75%, #fff4bb 84%, #94591b);
-  box-shadow: inset 0 0 0 1px #784314ad, inset 0 0 0 4px #ffe7a76b,
+  box-shadow: var(--metal-bevel), var(--metal-contact), inset 0 0 0 1px #784314ad, inset 0 0 0 4px #ffe7a76b,
     inset 0 0 0 5px #98652298;
 }
 [data-note-border='metal'] > .note-trim {
   --foil: repeating-linear-gradient(165deg, #fff4 0 1px, transparent 1px 3px),
-    linear-gradient(115deg, #394551, #d7e1eb 13%, #788897 25%, #f9fcff 42%,
+    linear-gradient(var(--light-angle), #394551, #d7e1eb 13%, #788897 25%, #f9fcff 42%,
       #566374 54%, #9daeba 65%, #fff 78%, #485566 95%);
-  box-shadow: inset 0 0 0 1px #263440bc, inset 0 0 0 4px #415164a8;
+  box-shadow: var(--metal-bevel), var(--metal-contact), inset 0 0 0 1px #263440bc, inset 0 0 0 4px #415164a8;
 }
 :is([data-note-border='gold'], [data-note-border='metal']) > .note-trim::before {
   content: '';

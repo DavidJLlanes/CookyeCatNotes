@@ -35,12 +35,12 @@
   -webkit-tap-highlight-color: transparent;
   filter: brightness(.94) saturate(.95);
   transition: transform .32s cubic-bezier(.22, 1, .36, 1), filter .25s;
-  background: linear-gradient(145deg, #fff2, transparent 60%, #14050048),
+  background: linear-gradient(var(--light-angle), #fff2, transparent 60%, #14050048),
     linear-gradient(var(--leather-wash), var(--leather-wash)),
     url('@/ui/textures/leather.webp') 0 0 / 240px, var(--leather);
   color: #fff1c8;
   text-shadow: 0 1px 1px #1e0802, 0 -1px 0 #200900;
-  box-shadow: inset 0 1px 1px #ffe4ba70, inset 0 -2px 3px #1e080280, 2px 3px 4px #270c0844;
+  box-shadow: inset var(--cast-contact) 1px #ffe4ba70, inset 0 -2px 3px #1e080280, var(--cast-button) 5px #270c0844;
 }
 
 .tab::before {
@@ -139,8 +139,8 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 25%, #fff6cf, #bd874a 46%, #5b330c 80%);
-  box-shadow: 0 1px 2px #180900;
+  background: radial-gradient(circle at var(--light-source), #fff6cf, #bd874a 46%, #5b330c 80%);
+  box-shadow: var(--cast-contact) 2px #180900;
   filter: var(--hardware);
 }
 .tab[data-active] .label { text-decoration: underline; text-underline-offset: 3px; }

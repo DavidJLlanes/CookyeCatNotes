@@ -1,3 +1,3 @@
 .watch { display:flex; align-items:center; justify-content:center; gap:18px; margin:0; }
-.watch svg { width:clamp(72px,13dvh,108px); color:#5f361a; filter: drop-shadow(0 3px 2px #35180252); }
+.watch svg { width:clamp(72px,13dvh,108px); color:#5f361a; filter: drop-shadow(calc(3 * var(--light-x)) calc(3 * var(--light-y)) 2px #35180252); }
 .watch figcaption { font: 500 30px var(--font-display); font-variant-numeric:tabular-nums; letter-spacing:.04em; }

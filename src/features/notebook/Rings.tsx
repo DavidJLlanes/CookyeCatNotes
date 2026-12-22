@@ -115,8 +115,8 @@ export function Rings({ spread }: { spread: boolean }) {
                 <Hole x={holeR} y={y} fill={g('hole')} />
                 <defs><g id={g('wire'+y)}>
                 {/* Upper half over everything: shadow on the paper, dark rim, gold, specular line. */}
-                <path d={top} transform="translate(2.2 4)" stroke="#2a1606" strokeOpacity="0.16" strokeWidth="8" />
-                <path d={top} transform="translate(1 2)" stroke="#2a1606" strokeOpacity="0.24" strokeWidth="6.4" />
+                <path d={top} className={styles.cast} stroke="#2a1606" strokeOpacity="0.16" strokeWidth="8" />
+                <path d={top} className={styles.contact} stroke="#2a1606" strokeOpacity="0.24" strokeWidth="6.4" />
                 <path d={top} stroke="var(--chocolate)" strokeWidth="6.8" />
                 <path d={top} stroke={`url(#${g('ring')})`} strokeWidth="5.4" />
                 <path d={arc(-2)} stroke="#4a2509" strokeOpacity=".87" strokeWidth="1.45" />
@@ -216,8 +216,8 @@ function Plate({ x, w, h, ys, id }: { x: number; w: number; h: number; ys: numbe
       </defs>
 
       {/* Shadow on the leather: a tight contact shadow and a soft wide one. */}
-      <rect x={left + 3} y={top + 6} width={w} height={bottom - top} rx={w / 2} fill="#140802" opacity="0.18" />
-      <rect x={left + 1.5} y={top + 3} width={w} height={bottom - top} rx={w / 2} fill="#140802" opacity="0.32" />
+      <rect className={styles.plateShade} x={left} y={top} width={w} height={bottom - top} rx={w / 2} fill="#140802" opacity="0.18" />
+      <rect className={styles.plateContact} x={left} y={top} width={w} height={bottom - top} rx={w / 2} fill="#140802" opacity="0.32" />
 
       {/* Body. */}
       <rect x={left} y={top} width={w} height={bottom - top} rx={w / 2} fill={`url(#${body})`} />
@@ -250,7 +250,7 @@ function Plate({ x, w, h, ys, id }: { x: number; w: number; h: number; ys: numbe
       {/* Flared end plates with a rivet each. */}
       {[top, bottom].map((cy, i) => (
         <g key={cy}>
-          <rect x={left - 3} y={cy - (i ? 12 : 4)} width={w + 6} height={16} rx={8} fill="#140802" opacity="0.3" transform="translate(1.5 3)" />
+          <rect x={left - 3} y={cy - (i ? 12 : 4)} width={w + 6} height={16} rx={8} fill="#140802" opacity="0.3" className={styles.plateContact} />
           <rect x={left - 3} y={cy - (i ? 12 : 4)} width={w + 6} height={16} rx={8} fill={`url(#${cap})`} />
           <rect x={left - 2.5} y={cy - (i ? 11.5 : 3.5)} width={w + 5} height={15} rx={7.5} fill="none" stroke="#3a2405" strokeOpacity="0.7" strokeWidth="1" />
           <path d={`M${left+1} ${cy+(i?-9:0)}h${w-2}`} stroke="#fff4c9" strokeWidth=".8" opacity=".75" />

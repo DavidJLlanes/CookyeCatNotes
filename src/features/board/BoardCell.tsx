@@ -94,7 +94,9 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
   const liftedSheet = useRef<HTMLDivElement>(null);
   const lift = useMotionValue(1);
   const tilt = useMotionValue(0);
-  const kind = leaving && !reduced ? exitHints.get(cellKey) : undefined;
+  // A ghost keeps the action it was created for, even after a rapid undo.
+  const [leavingAs] = useState(() => leaving ? exitHints.get(cellKey) : undefined);
+  const kind = reduced ? undefined : leavingAs;
   const destination = kind === 'archive' || kind === 'trash' ? kind : undefined;
   const swipeX = useMotionValue(swipedTo);
   useLayoutEffect(() => {

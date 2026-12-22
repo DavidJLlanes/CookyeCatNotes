@@ -154,8 +154,8 @@
   opacity: 0;
   will-change: transform, opacity;
   box-shadow:
-    0 0 2px rgba(60, 35, 10, 0.25),
-    0 0 26px rgba(25, 12, 2, 0.32);
+    var(--cast-contact) 2px rgba(60, 35, 10, 0.25),
+    var(--cast-button) 26px rgba(25, 12, 2, 0.32);
 }
 
 .deck[data-spread] .penumbra,

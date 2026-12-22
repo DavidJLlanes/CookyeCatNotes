@@ -6,6 +6,11 @@ export async function testBinding(page, check) {
   check(await glyph('Personalizar encuadernación') === 'binder' && await glyph('Eventos') === 'palette',
     'encuadernación y eventos tienen iconos distintos');
   const before = await book.boundingBox();
+  const shadows = await book.locator('[data-jaw]').first().evaluate(jaw => {
+    const art = jaw.closest('svg');
+    return Array.from(art.querySelectorAll('defs path')).some(path => getComputedStyle(path).translate === '2px 4px');
+  });
+  check(shadows, 'la luz de las anillas sigue la dirección del papel');
   await button('Personalizar encuadernación').click({ timeout: 5000 });
   const sheet = page.getByRole('dialog', { name: 'Encuadernación' });
   await sheet.getByRole('button', { name: 'Verde inglés' }).click({ timeout: 4000 });

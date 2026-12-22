@@ -155,6 +155,14 @@ async function desktop(browser) {
     );
   });
 
+  await step(page, 'luz del papel', async () => {
+    const lit = await page.locator('[data-note-card]').first().evaluate(el => {
+      const shadow = getComputedStyle(el).boxShadow;
+      return shadow.includes('1px 2px') && shadow.includes('6px 12px');
+    });
+    check(lit, 'las sombras de la nota siguen el eje de luz');
+  });
+
   await step(page, 'índice y fichero', async () => {
     const mode = name => page.getByRole('button', { name, exact:true }).click({timeout:4000});
     await mode('Índice A–Z');
@@ -453,7 +461,9 @@ async function phone(browser) {
         },direction);
         const copy = page.locator('[data-destination="' + destination + '"]').first();
         await copy.waitFor({state:'attached',timeout:3000});
+        const start = await page.evaluate(() => performance.now());
         await copy.waitFor({state:'detached',timeout:3000});
+        check(await page.evaluate(() => performance.now()) - start > 440, 'salida completa de ' + destination);
       });
       await page.getByRole('button',{name:'Deshacer',exact:true}).last().click({timeout:4000});
       await card.waitFor({timeout:4000});

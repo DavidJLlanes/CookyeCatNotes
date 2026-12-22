@@ -6,9 +6,14 @@ export type ExitKind = 'trash' | 'archive' | 'merge';
 
 export const exitHints = new Map<string, ExitKind>();
 
+const expiry = new Map<string, number>();
 export function hintExit(id: string, kind: ExitKind): void {
   exitHints.set(id, kind);
-  setTimeout(() => exitHints.delete(id), 1500);
+  window.clearTimeout(expiry.get(id));
+  expiry.set(id, window.setTimeout(() => {
+    exitHints.delete(id);
+    expiry.delete(id);
+  }, 1500));
 }
 
 /**

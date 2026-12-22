@@ -1,3 +1,4 @@
+@import './light.css';
 /* Design tokens. Components only use these variables, never raw values. */
 
 /* Subtle tactile paper grain (pre-baked 32x32 PNG) + design tokens. */
@@ -77,11 +78,11 @@
   --stitch: color-mix(in srgb, var(--champagne) 80%, var(--ivory));
   --art-shadow: color-mix(in srgb, var(--chocolate) 32%, transparent);
   --art-halo: color-mix(in srgb, var(--honey) 56%, transparent);
-  --cookie-grad: linear-gradient(145deg, #93542c, #7d4024 55%, var(--leather));
+  --cookie-grad: linear-gradient(var(--light-angle), #93542c, #7d4024 55%, var(--leather));
   --brand-1: var(--honey);
   --brand-2: var(--caramel);
   --brand-3: #84451f;
-  --brand-grad: linear-gradient(145deg, var(--brand-1), var(--brand-2) 55%, var(--brand-3));
+  --brand-grad: linear-gradient(var(--light-angle), var(--brand-1), var(--brand-2) 55%, var(--brand-3));
 
   /* Light surfaces */
   --bg: #f6f2ec;
@@ -99,10 +100,10 @@
   --scrim: rgba(28, 20, 12, 0.32);
   --danger: #d9443a;
 
-  --shadow-1: 0 0.5px 1px rgba(60, 35, 10, 0.06), 0 2px 4px -1px rgba(60, 35, 10, 0.05), 0 6px 14px -6px rgba(60, 35, 10, 0.08);
-  --shadow-2: 0 1px 2px rgba(60, 35, 10, 0.05), 0 4px 10px -2px rgba(60, 35, 10, 0.06), 0 14px 32px -10px rgba(60, 35, 10, 0.14);
-  --shadow-3: 0 2px 6px rgba(60, 35, 10, 0.06), 0 12px 28px -6px rgba(60, 35, 10, 0.14), 0 36px 80px -16px rgba(60, 35, 10, 0.22);
-  --shadow-lift: 0 18px 40px rgba(60, 35, 10, 0.22), 0 6px 14px rgba(60, 35, 10, 0.12);
+  --shadow-1: 0 0.5px 1px rgba(60, 35, 10, 0.06), calc(2 * var(--light-x)) calc(2 * var(--light-y)) 4px -1px rgba(60, 35, 10, 0.05), calc(6 * var(--light-x)) calc(6 * var(--light-y)) 14px -6px rgba(60, 35, 10, 0.08);
+  --shadow-2: 0 1px 2px rgba(60, 35, 10, 0.05), var(--cast-button) 10px -2px rgba(60, 35, 10, 0.06), calc(14 * var(--light-x)) calc(14 * var(--light-y)) 32px -10px rgba(60, 35, 10, 0.14);
+  --shadow-3: 0 2px 6px rgba(60, 35, 10, 0.06), var(--cast-sheet) 28px -6px rgba(60, 35, 10, 0.14), calc(36 * var(--light-x)) calc(36 * var(--light-y)) 80px -16px rgba(60, 35, 10, 0.22);
+  --shadow-lift: 0 18px 40px rgba(60, 35, 10, 0.22), calc(6 * var(--light-x)) calc(6 * var(--light-y)) 14px rgba(60, 35, 10, 0.12);
 
   /* Note palette (light) */
   --note-default: #fcf3e1;
@@ -120,21 +121,21 @@
   --note-border-default: rgba(60, 40, 20, 0.12);
 
   /* Card material: top light edge, hairline, tinted two-layer shadow. */
-  --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(118, 72, 22, 0.17);
+  --card-edge: inset var(--cast-contact) 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(118, 72, 22, 0.17);
   --card-shadow-tint: rgba(90, 55, 25, 0.16);
   --card-glow: rgba(255, 255, 255, 0.55);
   /* Resting card: hairline + three soft layers instead of a hard border. */
   --card-rest:
     var(--card-edge),
-    0 0.5px 1px color-mix(in oklab, var(--card-shadow-tint) 45%, transparent),
-    0 3px 8px -3px color-mix(in oklab, var(--card-shadow-tint) 50%, transparent),
-    0 12px 24px -14px color-mix(in oklab, var(--card-shadow-tint) 70%, transparent);
+    calc(0.5 * var(--light-x)) calc(0.5 * var(--light-y)) 1px color-mix(in oklab, var(--card-shadow-tint) 45%, transparent),
+    calc(3 * var(--light-x)) calc(3 * var(--light-y)) 8px -3px color-mix(in oklab, var(--card-shadow-tint) 50%, transparent),
+    var(--cast-sheet) 24px -14px color-mix(in oklab, var(--card-shadow-tint) 70%, transparent);
   /* Inner 1px edge for floating panels: soft hairline + lit top edge. */
-  --panel-edge: inset 0 0 0 1px rgba(118, 72, 22, 0.17), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --panel-edge: inset 0 0 0 1px rgba(118, 72, 22, 0.17), inset var(--cast-contact) 0 rgba(255, 255, 255, 0.8);
   --card-sheen: rgba(255, 255, 255, 0.5);
   --grain-opacity: 0.055;
   --patina: radial-gradient(ellipse 50% 50%, transparent 62%, rgba(128, 74, 16, 0.025) 100%, rgba(116, 61, 10, 0.095) 145%);
-  --brass-rim: inset 0 0 0 1px rgba(153, 99, 36, 0.32), inset 0 1px 0 rgba(255, 249, 220, 0.85);
+  --brass-rim: inset 0 0 0 1px rgba(153, 99, 36, 0.32), inset var(--cast-contact) 0 rgba(255, 249, 220, 0.85);
   --grain-blend: multiply;
 
   /*
@@ -171,10 +172,10 @@
   --scrim: rgba(0, 0, 0, 0.55);
   --danger: #ff6b5e;
 
-  --shadow-1: 0 0.5px 1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3), 0 6px 14px -6px rgba(0, 0, 0, 0.4);
-  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 10px -2px rgba(0, 0, 0, 0.35), 0 14px 32px -10px rgba(0, 0, 0, 0.5);
-  --shadow-3: 0 12px 28px rgba(0, 0, 0, 0.45), 0 32px 80px rgba(0, 0, 0, 0.55);
-  --shadow-lift: 0 18px 40px rgba(0, 0, 0, 0.6), 0 6px 14px rgba(0, 0, 0, 0.4);
+  --shadow-1: 0 0.5px 1px rgba(0, 0, 0, 0.4), calc(2 * var(--light-x)) calc(2 * var(--light-y)) 4px -1px rgba(0, 0, 0, 0.3), calc(6 * var(--light-x)) calc(6 * var(--light-y)) 14px -6px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.35), var(--cast-button) 10px -2px rgba(0, 0, 0, 0.35), calc(14 * var(--light-x)) calc(14 * var(--light-y)) 32px -10px rgba(0, 0, 0, 0.5);
+  --shadow-3: 0 12px 28px rgba(0, 0, 0, 0.45), calc(32 * var(--light-x)) calc(32 * var(--light-y)) 80px rgba(0, 0, 0, 0.55);
+  --shadow-lift: 0 18px 40px rgba(0, 0, 0, 0.6), calc(6 * var(--light-x)) calc(6 * var(--light-y)) 14px rgba(0, 0, 0, 0.4);
 
   --note-default: #211c19;
   --note-rose: #3e2a2a;
@@ -190,14 +191,14 @@
   --note-graphite: #302d2b;
   --note-border-default: rgba(255, 245, 235, 0.12);
 
-  --card-edge: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 0 0 1px rgba(255, 255, 255, 0.055);
+  --card-edge: inset var(--cast-contact) 0 rgba(255, 255, 255, 0.09), inset 0 0 0 1px rgba(255, 255, 255, 0.055);
   --card-shadow-tint: rgba(0, 0, 0, 0.5);
   --card-glow: rgba(255, 255, 255, 0.06);
-  --panel-edge: inset 0 0 0 1px rgba(244, 194, 118, 0.16), inset 0 1px 0 rgba(255, 240, 225, 0.08);
+  --panel-edge: inset 0 0 0 1px rgba(244, 194, 118, 0.16), inset var(--cast-contact) 0 rgba(255, 240, 225, 0.08);
   --card-sheen: rgba(255, 245, 235, 0.045);
   --grain-opacity: 0.055;
   --patina: radial-gradient(ellipse 50% 50%, transparent 62%, rgba(13, 6, 2, 0.06) 100%, rgba(13, 6, 2, 0.22) 145%);
-  --brass-rim: inset 0 0 0 1px rgba(224, 179, 105, 0.27), inset 0 1px 0 rgba(255, 229, 174, 0.16);
+  --brass-rim: inset 0 0 0 1px rgba(224, 179, 105, 0.27), inset var(--cast-contact) 0 rgba(255, 229, 174, 0.16);
   --grain-blend: overlay;
 
   --paper-night: rgba(48, 30, 12, 0.2);

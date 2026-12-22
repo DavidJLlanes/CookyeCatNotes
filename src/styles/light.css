@@ -1,0 +1,15 @@
+/* One stationary light above and left of the desk. All elevations project
+   along the same vector. Themes change pigment, never the light direction. */
+:root {
+  --light-x: .5px;
+  --light-y: 1px;
+  --light-angle: 153.435deg;
+  --light-source: 28% 16%;
+  --cast-contact: var(--light-x) var(--light-y);
+  --cast-button: calc(4 * var(--light-x)) calc(4 * var(--light-y));
+  --cast-sheet: calc(12 * var(--light-x)) calc(12 * var(--light-y));
+  --cast-book: calc(24 * var(--light-x)) calc(24 * var(--light-y));
+  --cast-raised: calc(18 * var(--light-x)) calc(18 * var(--light-y));
+  --metal-bevel: inset var(--cast-contact) 0 #fff6cfac, inset calc(-1 * var(--light-x)) calc(-1 * var(--light-y)) 1px #35160988;
+  --metal-contact: inset var(--cast-button) 4px -2px #4c280b55;
+}

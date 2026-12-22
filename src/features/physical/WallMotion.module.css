@@ -33,7 +33,7 @@
   top:62%; height:34%;
   background:linear-gradient(100deg,#75411c,#fff1ad,#a2692d) center 50% / 28% 22% no-repeat,
     linear-gradient(#f2cc88,#d59b52 65%,#ad6a32);
-  box-shadow:inset 0 2px 1px #fff0bf,inset 0 -3px 4px #69370d6b,0 6px 12px #23100644;
+  box-shadow:inset calc(2 * var(--light-x)) calc(2 * var(--light-y)) 1px #fff0bf,inset 0 -3px 4px #69370d6b,0 6px 12px #23100644;
 }
 .stage[data-destination='trash']::before, .stage[data-destination='trash']::after {
   left:32%; width:36%; top:65%; height:32%;

@@ -93,7 +93,7 @@
 .handle {
   position:absolute; inset:24% 4% 4%; z-index:4; pointer-events:none; border-radius:8px;
   background:linear-gradient(100deg,#401907,#aa6434 38%,#894023 74%,#421706);
-  box-shadow:inset 0 2px 2px #ffc88599,inset 0 -5px 0 #30140d,0 5px 6px #300e0870;
+  box-shadow:inset calc(2 * var(--light-x)) calc(2 * var(--light-y)) 2px #ffc88599,inset 0 -5px 0 #30140d,0 5px 6px #300e0870;
 }
 .handle::before {
   content:''; position:absolute; left:31%; width:38%; height:96%; bottom:39%; border-radius:45%;
