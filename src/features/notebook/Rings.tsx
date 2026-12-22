@@ -46,13 +46,10 @@ export function Rings({ spread }: { spread: boolean }) {
       {h > 0 && (
         <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className={styles.svg}>
           <defs>
-            {/* Across the wire: lit top, warm body, deep shade, a little reflected light. */}
-            <linearGradient id={g('ring')} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="var(--metal-light)" />
-              <stop offset="0.2" stopColor="var(--metal-glint)" />
-              <stop offset="0.5" stopColor="var(--champagne)" />
-              <stop offset="0.82" stopColor="var(--metal-shade)" />
-              <stop offset="1" stopColor="var(--metal-shade)" />
+            {/* Reflections along the arc, crossed with the wire's bevel below. */}
+            <linearGradient id={g('ring')}>
+              {['#855123','#ffdfa0','#a6692c','#f9d487','#fff7cb','#d39e52','#8a511d','#ffe195','#633313'].map((color, i) =>
+                <stop key={i} offset={i / 8} stopColor={color} />)}
             </linearGradient>
             {/* A band of light that runs once across the gold when the planner appears. */}
             <linearGradient id={g('sheen')} gradientUnits="userSpaceOnUse" x1="-40" y1="0" x2="0" y2="0">
@@ -84,6 +81,8 @@ export function Rings({ spread }: { spread: boolean }) {
 
           {ys.map((y) => {
             const top = `M${holeL} ${y} A${rx} ${ry} 0 0 1 ${holeR} ${y}`;
+            // Parallel contours follow the curve right down to both feet.
+            const arc = (r: number) => `M${holeL - r} ${y} A${rx + r} ${ry + r} 0 0 1 ${holeR + r} ${y}`;
             return (
               <g key={y} fill="none" strokeLinecap="round">
                 {/* Punched holes in the paper (a single page has its only hole on the right). */}
@@ -94,7 +93,12 @@ export function Rings({ spread }: { spread: boolean }) {
                 <path d={top} transform="translate(1 2)" stroke="#2a1606" strokeOpacity="0.24" strokeWidth="6.4" />
                 <path d={top} stroke="var(--chocolate)" strokeWidth="6.8" />
                 <path d={top} stroke={`url(#${g('ring')})`} strokeWidth="5.4" />
-                <path d={top} transform="translate(-0.3 -1.3)" stroke="#fffdf2" strokeOpacity="0.85" strokeWidth="1.1" />
+                <path d={arc(-2)} stroke="#4a2509" strokeOpacity=".87" strokeWidth="1.45" />
+                <path d={arc(-.9)} stroke="#8a4815" strokeOpacity=".64" strokeWidth=".85" />
+                <path d={arc(1.95)} stroke="#fff1bc" strokeOpacity=".78" strokeWidth=".65" />
+                <path d={arc(.85)} stroke="#fffbee" strokeOpacity=".94" strokeWidth="1.05" />
+                <path d={`M${cx} ${y-ry-2.8}v5.6`} stroke="#49240e" strokeWidth=".8" />
+                <path d={`M${cx+.9} ${y-ry-2.4}v4.8`} stroke="#fff6d2" strokeWidth=".68" />
                 <path d={top} stroke={`url(#${g('sheen')})`} strokeWidth="4.2" />
               </g>
             );
@@ -139,15 +143,22 @@ function Plate({ x, w, h, ys, id }: { x: number; w: number; h: number; ys: numbe
           <stop offset="0.36" stopColor="var(--metal-glint)" />
           <stop offset="0.44" stopColor="var(--metal-light)" />
           <stop offset="0.54" stopColor="var(--metal-glint)" />
-          <stop offset="0.74" stopColor="var(--metal-shade)" />
+          <stop offset="0.66" stopColor="#985b21" />
+          <stop offset="0.73" stopColor="#6b3919" />
+          <stop offset="0.82" stopColor="#cb9148" />
+          <stop offset="0.86" stopColor="#f4ce81" />
           <stop offset="0.92" stopColor="var(--leather)" />
           <stop offset="1" stopColor="#3e2705" />
         </linearGradient>
         <linearGradient id={cap} gradientUnits="userSpaceOnUse" x1={left - 4} y1="0" x2={left + w + 4} y2="0">
           <stop offset="0" stopColor="var(--chocolate)" />
-          <stop offset="0.25" stopColor="#c9993e" />
+          <stop offset="0.12" stopColor="#f9da8c" />
+          <stop offset="0.22" stopColor="#99622b" />
+          <stop offset="0.32" stopColor="#e6b968" />
           <stop offset="0.42" stopColor="var(--metal-light)" />
           <stop offset="0.6" stopColor="var(--champagne)" />
+          <stop offset=".76" stopColor="#854817" />
+          <stop offset=".87" stopColor="#f4ce81" />
           <stop offset="1" stopColor="var(--chocolate)" />
         </linearGradient>
         <radialGradient id={rivet} cx="0.38" cy="0.32" r="0.75">
@@ -172,6 +183,12 @@ function Plate({ x, w, h, ys, id }: { x: number; w: number; h: number; ys: numbe
       <rect x={left} y={top} width={w} height={bottom - top} rx={w / 2} fill={`url(#${body})`} />
       <rect x={left} y={top} width={w} height={bottom - top} rx={w / 2} fill={`url(#${gloss})`} />
       <rect x={left + 0.5} y={top + 0.5} width={w - 1} height={bottom - top - 1} rx={w / 2} fill="none" stroke="#3a2405" strokeOpacity="0.7" strokeWidth="1" />
+      {[left + 3, left + w - 4].map((sx) => (
+        <g key={sx}>
+          <path d={`M${sx} ${top+11}V${bottom-11}`} stroke="#522605" opacity=".52" strokeWidth=".8" />
+          <path d={`M${sx+.8} ${top+11}V${bottom-11}`} stroke="#fff8d8" opacity=".66" strokeWidth=".65" />
+        </g>
+      ))}
       {/* Seam where the two hinged halves meet, with its lit lip. */}
       <path d={`M${x + 1} ${top + 18} V${bottom - 18}`} stroke="#5a3a0a" strokeOpacity="0.55" strokeWidth="1" />
       <path d={`M${x + 2} ${top + 18} V${bottom - 18}`} stroke="var(--metal-light)" strokeOpacity="0.5" strokeWidth="0.7" />
@@ -196,6 +213,8 @@ function Plate({ x, w, h, ys, id }: { x: number; w: number; h: number; ys: numbe
           <rect x={left - 3} y={cy - (i ? 12 : 4)} width={w + 6} height={16} rx={8} fill="#140802" opacity="0.3" transform="translate(1.5 3)" />
           <rect x={left - 3} y={cy - (i ? 12 : 4)} width={w + 6} height={16} rx={8} fill={`url(#${cap})`} />
           <rect x={left - 2.5} y={cy - (i ? 11.5 : 3.5)} width={w + 5} height={15} rx={7.5} fill="none" stroke="#3a2405" strokeOpacity="0.7" strokeWidth="1" />
+          <path d={`M${left+1} ${cy+(i?-9:0)}h${w-2}`} stroke="#fff4c9" strokeWidth=".8" opacity=".75" />
+          <path d={`M${left+1} ${cy+(i?1:9)}h${w-2}`} stroke="#69370e" strokeWidth="1.3" opacity=".64" />
           <circle cx={x} cy={i ? cy - 22 : cy + 22} r={4.4} fill="#3a2405" opacity="0.55" />
           <circle cx={x - 0.4} cy={i ? cy - 22.5 : cy + 21.5} r={3.8} fill={`url(#${rivet})`} />
           <circle cx={x - 0.4} cy={i ? cy - 22.5 : cy + 21.5} r={1.3} fill="var(--chocolate)" opacity="0.75" />
