@@ -140,7 +140,7 @@ export const DayPage = memo(function DayPage({ day, meta: given, routines, onPre
       </div>
 
       <div className={styles.section} data-journal="">
-        {!hidden && <DayBody key={day} day={day} />}
+        {!hidden && <DayBody key={day} day={day} note={current} />}
       </div>
     </section>
   );

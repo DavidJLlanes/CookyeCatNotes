@@ -1,3 +1,5 @@
+import { WritingPicker } from '@/features/writing/WritingPicker';
+import type { Writing } from '@/core/writing';
 import { PersonalityPicker } from '@/features/personality/PersonalityPicker';
 import type { Personality } from '@/core/personality';
 import { useState } from 'react';
@@ -152,9 +154,9 @@ export function BorderPicker({ color, paper, border, stitch, onChange }: BorderP
   );
 }
 
-const sharedSections = ['Color', 'Borde', 'Papel', 'Sello'] as const;
+const sharedSections = ['Color', 'Borde', 'Papel', 'Sello', 'Escritura'] as const;
 const noteSections = [...sharedSections, 'Detalles'] as const;
-type Appearance = Personality & Pick<Note, 'color' | 'paper' | 'border' | 'stitch' | 'seal'>;
+type Appearance = Writing & Personality & Pick<Note, 'color' | 'paper' | 'border' | 'stitch' | 'seal'>;
 
 export function AppearancePicker({ note, save, details }: {
   note: Appearance;
@@ -176,6 +178,7 @@ export function AppearancePicker({ note, save, details }: {
       stitch={note.stitch} onChange={(border, stitch) => save({ border, stitch })} />}
     {section === 'Papel' && <PaperPicker color={note.color} paper={note.paper} onChange={(paper) => save({ paper })} />}
     {section === 'Sello' && <SealPicker value={note.seal} choose={(seal) => save({ seal })} />}
+    {section === 'Escritura' && <WritingPicker note={note} save={save} />}
     {section === 'Detalles' && details && <PersonalityPicker note={{...note, ...details}} save={save} />}
   </>;
 }

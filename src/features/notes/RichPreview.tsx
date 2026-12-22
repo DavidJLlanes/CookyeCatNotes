@@ -1,3 +1,4 @@
+import { isInk } from '@/core/writing';
 import { completeAt } from '@/ui/burst';
 import { previewDoc } from '@/core/preview';
 import { Fragment, useMemo, type ReactNode } from 'react';
@@ -84,6 +85,9 @@ function renderMarks(node: RichNode, key: number, words: string[]): ReactNode {
   let el: ReactNode = highlightText(node.text ?? '', words);
   for (const mark of node.marks ?? []) {
     switch (mark.type) {
+      case 'classicInk':
+        if (isInk(mark.attrs?.shade)) el = <span data-writing-ink={mark.attrs.shade}>{el}</span>;
+        break;
       case 'bold':
         el = <strong>{el}</strong>;
         break;

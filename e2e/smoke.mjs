@@ -1,3 +1,4 @@
+import { testWriting } from './writing.mjs';
 import { testBinding, testClosedCover } from './binding.mjs';
 /**
  * Smoke test of the built app in a real browser, run by CI on every push and
@@ -247,6 +248,7 @@ async function phone(browser) {
     await checkSaveButton(page);
     await scan(page, 'el editor en el móvil');
   });
+  await step(page, 'escritura y papelería', () => testWriting(page, check));
   // Opened straight into a note: the home-screen shortcut and a tapped reminder.
   await step(page, 'abrir la app en una nota', async () => {
     await page.goto(BASE + '?new=1');

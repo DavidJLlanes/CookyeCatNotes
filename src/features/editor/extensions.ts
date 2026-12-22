@@ -1,3 +1,4 @@
+import { InkMark } from '@/features/writing/inkMark';
 import Highlight from '@tiptap/extension-highlight';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Placeholder } from '@tiptap/extensions';
@@ -24,5 +25,6 @@ export function createExtensions(placeholder: string): Extensions {
       closeSingleQuote: '”',
     }),
     Ink,
+    InkMark,
   ];
 }

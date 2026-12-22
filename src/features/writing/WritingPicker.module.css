@@ -1,0 +1,13 @@
+.picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; color: var(--text); }
+.picker fieldset { border: 0; min-width: 0; padding: 0; margin: 0; }
+.picker legend { padding: 0 0 6px; font-size: 14px; font-weight: 650; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+  min-height: 40px; font-size: 13px; border-radius: 14px; border: 1px solid var(--line); color: inherit; }
+.row button[aria-pressed='true'] { border-color: currentColor; background: var(--enamel); font-weight: 650; }
+.row i { width: 14px; height: 14px; background: currentColor; border-radius: 50%; }
+.sample {
+  position: relative; isolation: isolate; min-height: 82px; padding: 12px 14px;
+  border-radius: 10px; background-color: var(--surface); box-shadow: var(--card-edge);
+}
+.sample p { margin: 0; line-height: 1.65; }

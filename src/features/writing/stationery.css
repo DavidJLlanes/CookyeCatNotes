@@ -1,0 +1,84 @@
+@import '@fontsource/caveat/latin-400.css';
+@import '@fontsource/special-elite/latin-400.css';
+
+/* The planner keeps light stock in both themes. */
+:root, [data-agenda-day] {
+  --ink-royal: #193e93;
+  --ink-sepia: #704020;
+  --ink-charcoal: #242323;
+  --ink-bottle: #125039;
+  --ink-burgundy: #811936;
+}
+:root[data-theme='dark'] {
+  --ink-royal: #afccff;
+  --ink-sepia: #f0bf8c;
+  --ink-charcoal: #e0ddd7;
+  --ink-bottle: #91e2b9;
+  --ink-burgundy: #ffafbd;
+}
+[data-writing-ink='royal'] { --pigment: var(--ink-royal); }
+[data-writing-ink='sepia'] { --pigment: var(--ink-sepia); }
+[data-writing-ink='charcoal'] { --pigment: var(--ink-charcoal); }
+[data-writing-ink='bottle'] { --pigment: var(--ink-bottle); }
+[data-writing-ink='burgundy'] { --pigment: var(--ink-burgundy); }
+[data-writing-ink][data-writing-ink], [data-manuscript][data-writing-ink] > div { color: var(--pigment); }
+
+[data-face='hand'] { --writing-font: 'Caveat', cursive; --writing-size: 1.36em; }
+[data-face='script'] { --writing-font: var(--font-script); --writing-size: 1.48em; }
+[data-face='editorial'] { --writing-font: var(--font-display); --writing-size: 1.05em; }
+[data-face='typewriter'] { --writing-font: 'Special Elite', var(--font-mono); --writing-size: 1em; }
+[data-face] > p, [data-manuscript][data-face] > div {
+  font-family: var(--writing-font);
+  font-size: var(--writing-size);
+}
+[data-inscription] {
+  display: block; text-align: right; color: var(--text-2);
+  font: 400 20px/1.3 'Caveat', cursive; margin: 3px 0 8px;
+}
+[data-manuscript] { position: relative; isolation: isolate; }
+[data-ruling] { --rule: color-mix(in srgb, var(--text) 13%, transparent); }
+[data-ruling='lined'] { background-image: linear-gradient(transparent calc(100% - 1px), var(--rule) 0); background-size: 100% 1.68em; }
+[data-ruling='grid'] {
+  background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+[data-ruling='dots'] {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--text) 24%, transparent) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+[data-ruling='music'] {
+  background-image: linear-gradient(transparent 8px, var(--rule) 8px 9px, transparent 9px 16px,
+    var(--rule) 16px 17px, transparent 17px 24px, var(--rule) 24px 25px,
+    transparent 25px 32px, var(--rule) 32px 33px, transparent 33px 40px, var(--rule) 40px 41px, transparent 41px);
+  background-size: 100% 64px;
+}
+[data-watermark='rosette'] { --watermark-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20160%20160%22%20fill%3D%22none%22%20stroke%3D%22%2399652f%22%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(0%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(10%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(20%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(30%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(40%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(50%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(60%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(70%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(80%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(90%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(100%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(110%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(120%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(130%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(140%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(150%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(160%2080%2080)%22%2F%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%2280%22%20rx%3D%2226%22%20ry%3D%2276%22%20transform%3D%22rotate(170%2080%2080)%22%2F%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%2280%22%20r%3D%2252%22%2F%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%2280%22%20r%3D%2249%22%2F%3E%3C%2Fsvg%3E"); }
+[data-watermark='diamond'] { --watermark-art: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20160%20160%22%20fill%3D%22none%22%20stroke%3D%22%23986538%22%20stroke-width%3D%221.6%22%3E%3Cpath%20transform%3D%22rotate(0%2080%2080)%22%20d%3D%22M80%2080C24%2050%2099%204%2080%202C61%204%20136%2050%2080%2080M80%2044C43%205%209%2063%2048%2052C68%2046%2037%2026%2039%2044M80%2044Q93%2030%20121%2039L80%205%2039%2039%22%2F%3E%3Cpath%20transform%3D%22rotate(90%2080%2080)%22%20d%3D%22M80%2080C24%2050%2099%204%2080%202C61%204%20136%2050%2080%2080M80%2044C43%205%209%2063%2048%2052C68%2046%2037%2026%2039%2044M80%2044Q93%2030%20121%2039L80%205%2039%2039%22%2F%3E%3Cpath%20transform%3D%22rotate(180%2080%2080)%22%20d%3D%22M80%2080C24%2050%2099%204%2080%202C61%204%20136%2050%2080%2080M80%2044C43%205%209%2063%2048%2052C68%2046%2037%2026%2039%2044M80%2044Q93%2030%20121%2039L80%205%2039%2039%22%2F%3E%3Cpath%20transform%3D%22rotate(270%2080%2080)%22%20d%3D%22M80%2080C24%2050%2099%204%2080%202C61%204%20136%2050%2080%2080M80%2044C43%205%209%2063%2048%2052C68%2046%2037%2026%2039%2044M80%2044Q93%2030%20121%2039L80%205%2039%2039%22%2F%3E%3Cpath%20d%3D%22M80%2020L140%2080%2080%20140%2020%2080Z%22%2F%3E%3C%2Fsvg%3E"); }
+[data-watermark]::before {
+  content: ''; pointer-events: none; position: absolute; inset: 0; z-index: -1;
+  background: var(--watermark-art) center / min(70%, 240px) 100% no-repeat;
+  opacity: .14;
+}
+[data-cap] > p:first-child::first-letter,
+[data-manuscript][data-cap] > div > :is(p,h1,h2,h3,h4):first-child:not(.is-empty)::first-letter {
+  font: 600 2.45em/.98 var(--font-display);
+  color: var(--pigment, var(--brand-3));
+  margin-right: .04em;
+}
+[data-manuscript] u {
+  text-decoration: none;
+  background: linear-gradient(178deg, transparent 42%, currentColor 48% 63%, transparent 73%) 0 100% / 29px 4px repeat-x,
+    linear-gradient(182deg, transparent 31%, currentColor 47% 60%, transparent 71%) 0 100% / 41px 3px repeat-x;
+  padding-bottom: .07em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+[data-manuscript] > div hr {
+  width: min(72%, 190px);
+  height: 25px;
+  margin: 14px auto;
+  border: none;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20200%2026%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.3%22%3E%3Cpath%20d%3D%22M0%2013H60Q70%2013%2076%208C92-5%20100%2019%2079%2019C61%2019%2061%204%2069%207M200%2013H140Q130%2013%20124%208C108-5%20100%2019%20121%2019C139%2019%20139%204%20131%207M100%203L107%2013%20100%2023%2093%2013Z%22%2F%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%2213%22%20r%3D%222%22%20fill%3D%22black%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+  opacity: .78;
+}

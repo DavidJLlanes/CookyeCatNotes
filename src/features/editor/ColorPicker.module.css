@@ -134,7 +134,7 @@
 
 .sections {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 4px;
   margin-bottom: 16px;
   border-radius: 22px;
@@ -142,7 +142,7 @@
   box-shadow: inset 0 1px 3px #44241124;
 }
 .sections[data-details] {
-  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(60px, 1.3fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .sections button {
   min-height: 40px;
@@ -155,4 +155,8 @@
 .sections [aria-pressed='true'] {
   background: var(--bg-elevated);
   box-shadow: var(--card-edge), 0 2px 5px #45230b30;
+}
+
+@media (max-width: 480px) {
+  .sections { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

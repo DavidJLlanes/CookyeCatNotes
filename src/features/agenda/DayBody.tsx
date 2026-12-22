@@ -1,3 +1,6 @@
+import { Inscription, manuscript } from '@/features/writing/Manuscript';
+import { Handwriting } from '@/features/writing/PenPad';
+import type { Note } from '@/core/note';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect, useRef, useState } from 'react';
 import { deepEqual } from '@/core/noteMerge';
@@ -18,7 +21,7 @@ import styles from './DayBody.module.css';
  * lists, checkboxes, highlights). The note behind it is only created when the
  * first character is typed.
  */
-export function DayBody({ day }: { day: DayKey }) {
+export function DayBody({ day, note }: { day: DayKey; note?: Note }) {
   // Read once for the first render; later changes are applied by the subscription below, without re-rendering.
   const [initial] = useState(() => useNotes.getState().notes[dayNoteId(day)]?.doc);
   const applied = useRef(initial);
@@ -75,7 +78,9 @@ export function DayBody({ day }: { day: DayKey }) {
         </div>
       )}
       <div className={styles.scroll} data-writing-scroll="">
-        <EditorContent editor={editor} className={styles.body} />
+        <Inscription note={note} />
+        <EditorContent editor={editor} className={styles.body} {...manuscript(note)} />
+        {!!note?.handwriting?.length && <Handwriting strokes={note.handwriting} />}
       </div>
     </div>
   );

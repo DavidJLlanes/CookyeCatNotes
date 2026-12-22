@@ -1,3 +1,4 @@
+import { InkTools } from '@/features/writing/InkTools';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { motion } from 'motion/react';
 import { feedback } from '@/features/sound/feedback';
@@ -142,6 +143,7 @@ export function WritingBar({ editor }: { editor: Editor }) {
   return (
     <div className={styles.writing} role="toolbar" aria-label={t.format.toolbar}>
       <div className={styles.scroller}>
+        <InkTools editor={editor} />
         <Tools editor={editor} tools={WRITE} />
       </div>
       <span className={styles.sep} />

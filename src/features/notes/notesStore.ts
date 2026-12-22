@@ -1,3 +1,4 @@
+import { copyWriting } from '@/core/writing';
 import { copyPersonality } from '@/core/personality';
 import type { AssetPart, Attachment } from '@/core/media';
 import { useUi } from '@/features/shell/uiStore';
@@ -504,6 +505,7 @@ export const useNotes = create<NotesStore>()((set, get) => {
         paper: src.paper,
         border: src.border,
         ...copyPersonality(src),
+        ...copyWriting(src),
         labels: [...src.labels],
         archived: src.archived,
         locked: src.locked,

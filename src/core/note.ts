@@ -1,3 +1,4 @@
+import type { Writing } from './writing';
 import type { Personality } from './personality';
 import type { AgendaMeta } from './agenda';
 import type { ShopItem } from './shopping';
@@ -66,7 +67,7 @@ export type NoteBorder = 'gold' | 'metal' | 'die-cut' | 'aged';
 export type Paper = 'cotton' | 'recycled' | 'parchment' | 'washi' | 'card';
 export type Seal = 'done' | 'important' | 'special' | 'favorite' | 'pending';
 
-export interface Note extends Personality {
+export interface Note extends Personality, Writing {
   seal?: Seal | null;
   /** Independent thread colour, keyed by the original ink palette. */
   stitch?: Seal | null;
@@ -152,12 +153,13 @@ export function editedAt(note: Pick<Note, 'editedAt' | 'updatedAt'>): number {
   return note.editedAt ?? note.updatedAt;
 }
 
-export function isNoteEmpty(note: Pick<Note, 'title' | 'text' | 'reminder' | 'doc' | 'media' | 'seal' | 'stitch'>): boolean {
+export function isNoteEmpty(note: Pick<Note, 'title' | 'text' | 'reminder' | 'doc' | 'media' | 'seal' | 'stitch' | 'handwriting'>): boolean {
   return (
     note.title.trim() === '' &&
     note.text.trim() === '' &&
     !note.seal &&
     !note.stitch &&
+    !note.handwriting?.length &&
     !note.media?.length &&
     note.reminder === null &&
     !docHasCheckedTasks(note.doc)

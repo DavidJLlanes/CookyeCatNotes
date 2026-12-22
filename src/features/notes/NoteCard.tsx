@@ -1,3 +1,5 @@
+import { Inscription, manuscript, styledBody } from '@/features/writing/Manuscript';
+import { Handwriting } from '@/features/writing/PenPad';
 import { canBleedPhoto, Details, Fold, Folio, sheetAttributes } from '@/features/personality/Details';
 import '@/ui/stationery.css';
 import { memo, useLayoutEffect, useRef, useState } from 'react';
@@ -50,6 +52,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
   const autoHeading =
     !hidden &&
     !note.title &&
+    !styledBody(note) &&
     first?.type === 'paragraph' &&
     first.content?.every((n) => n.type === 'text' && !n.marks?.length) &&
     firstLine(note) === docToText({ type: 'doc', content: [first] });
@@ -97,7 +100,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
       data-pinned={note.pinned || undefined}
       data-bare-photo={
         (!hidden &&
-          canBleedPhoto(note) &&
+          canBleedPhoto(note) && !note.handwriting?.length && !note.dateInscription &&
           photos.length > 0 &&
           !title &&
           !hasBody &&
@@ -114,6 +117,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
     >
       {!hidden && <WaxSeal place="card" value={note.seal} />}
       {!hidden && <Details note={note} />}
+      {!hidden && <Inscription note={note} />}
       {!hidden && photos[0] && <PhotoThumb photo={photos[0]} more={photos.length - 1} fixed={mode === 'grid'} />}
       {!hidden && audios.map((media) => <MediaView key={media.id} noteId={note.id} media={media} query={highlight} />)}
       {!hidden && title && (
@@ -124,7 +128,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
       {hidden ? (
         <LockedPreview />
       ) : hasBody ? (
-        <div className={styles.body} ref={overflow.ref} data-overflow={overflow.value || undefined}>
+        <div className={styles.body} {...manuscript(note)} ref={overflow.ref} data-overflow={overflow.value || undefined}>
           <RichPreview
             doc={note.doc}
             omitFirst={!!autoHeading}
@@ -134,9 +138,10 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
           />
         </div>
       ) : (
-        !title && !note.media?.length && <p className={styles.placeholder}>{t.note.bodyPlaceholder}</p>
+        !title && !note.media?.length && !note.handwriting?.length && <p className={styles.placeholder}>{t.note.bodyPlaceholder}</p>
       )}
 
+      {!hidden && !!note.handwriting?.length && <Handwriting strokes={note.handwriting} />}
       {!hidden && (reminder || note.agenda?.day || noteLabels.length > 0 || showTime) && (
         <div className={styles.meta}>
           {reminder && (

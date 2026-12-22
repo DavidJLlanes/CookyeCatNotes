@@ -1,3 +1,5 @@
+import { Inscription, manuscript, styledBody } from '@/features/writing/Manuscript';
+import { Handwriting } from '@/features/writing/PenPad';
 import { Details, Fold, Folio, sheetAttributes } from '@/features/personality/Details';
 import '@/ui/stationery.css';
 import { documentSnapshot, snapshotText } from './documentSnapshot';
@@ -329,7 +331,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   // shows as the title, so the editor sets it the same way and the empty
   // "Título" field steps aside (it comes back on focus, e.g. with Tab).
   const firstBlock = note?.doc.content?.[0];
-  const lead = !!note && !note.title.trim() && firstBlock?.type === 'paragraph' && (firstBlock.content?.length ?? 0) > 0;
+  const lead = !!note && !styledBody(note) && !note.title.trim() && firstBlock?.type === 'paragraph' && (firstBlock.content?.length ?? 0) > 0;
 
   // Autosize the title.
   useLayoutEffect(() => {
@@ -535,6 +537,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
 
           <div className={styles.scroll} data-lead={lead || undefined}>
             <Details note={note} />
+            <Inscription note={note} />
             <textarea
               ref={titleRef}
               className={styles.title}
@@ -558,7 +561,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                 <MediaView media={media} noteId={note.id} editable={!trashed} />
               </div>
             ))}
-            <EditorContent editor={editor} className={styles.body} />
+            <EditorContent editor={editor} className={styles.body} {...manuscript(note)} />
+            {!!note.handwriting?.length && <Handwriting strokes={note.handwriting} />}
 
             <AnimatePresence initial={false}>
               {(reminder || noteLabels.length > 0) && (
