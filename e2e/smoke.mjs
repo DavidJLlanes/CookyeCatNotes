@@ -245,7 +245,10 @@ async function phone(browser) {
     const decorate = async (...choices) => {
       await trigger.click({ timeout: 5000 });
       const tray = page.getByRole('dialog', { name: 'Personalizar nota', exact: true });
-      for (const name of choices) await tray.getByRole('button', { name, exact: true }).click({ timeout: 4000 });
+      for (const name of choices) {
+        console.log('    · Personalizar nota → ' + name);
+        await tray.getByRole('button', { name, exact: true }).click({ timeout: 4000 });
+      }
       await page.keyboard.press('Escape');
       await tray.waitFor({ state: 'hidden', timeout: 4000 });
     };

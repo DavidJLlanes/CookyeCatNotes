@@ -129,18 +129,18 @@ export function SealPicker({ value, choose }: { value?: Seal | null; choose(key:
   };
   return <div className={styles.tray} role="group" aria-label="Sello de tinta">
     {keys.map((key) => (
-      <button key={key} type="button" aria-pressed={key === selected} onClick={() => pick(key)}>
+      <button key={key} type="button" aria-label={stamps[key][1]} aria-pressed={key === selected} onClick={() => pick(key)}>
         <img src={stamps[key][0]} alt={stamps[key][1]} draggable={false} />
       </button>
     ))}
-    <button type="button" aria-pressed={!selected} onClick={() => pick(null)}>Sin sello</button>
+    <button type="button" aria-label="Sin sello" aria-pressed={!selected} onClick={() => pick(null)}>Sin sello</button>
   </div>;
 }
 
 export function ThreadPicker({ value, choose }: { value: Seal; choose(key: Seal): void }) {
   return <div role="group" aria-label="Color del hilo" className={styles.tray}>
     {keys.map((key) => (
-      <button key={key} type="button" aria-pressed={key === value} onClick={() => choose(key)}>
+      <button key={key} type="button" aria-label={palette[key].name} aria-pressed={key === value} onClick={() => choose(key)}>
         <Stitch value={key} />{palette[key].name}
       </button>
     ))}
