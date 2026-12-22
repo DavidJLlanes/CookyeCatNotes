@@ -117,11 +117,15 @@ async function testFoldedPaper(book, check) {
   const covered = await flap.evaluate(el => {
     const paper = el.querySelector('[data-side="left"]');
     const page = el.querySelector('[data-mode] > section');
-    return paper && page && el.offsetWidth > 0 &&
+    const layer = el.closest('[data-turn-layer]');
+    const rings = layer?.previousElementSibling;
+    return layer && rings && Number(getComputedStyle(layer).zIndex) > Number(getComputedStyle(rings).zIndex) &&
+      Math.abs(layer.offsetHeight - el.offsetHeight) <= 1 &&
+      paper && page && el.offsetWidth > 0 &&
       Math.abs(paper.offsetWidth - el.offsetWidth) <= 1 &&
       Math.abs(paper.offsetWidth - page.offsetWidth) <= 1;
   });
-  check(covered, 'el papel cubre todo el contenido del reverso al pasar la hoja');
+  check(covered, 'el reverso cubre la hoja y pasa por encima de las anillas');
   await flap.evaluate(el => new Promise(resolve => {
     const settled = () => el.getAnimations().length ? requestAnimationFrame(settled) : resolve(true);
     settled();

@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import styles from './PageCurl.module.css';
 
@@ -128,6 +129,12 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
   }
 
   const deck = useRef<HTMLDivElement>(null);
+  const [layer, setLayer] = useState<HTMLElement | null>(null);
+  const attachDeck = useCallback((node: HTMLDivElement | null) => {
+    deck.current = node;
+    setLayer(spread && node ? node.closest('[data-book-spread]')?.querySelector<HTMLElement>('[data-turn-layer]') ?? null : null);
+  }, [spread]);
+  const lifted = useRef<HTMLDivElement>(null);
   const penumbra = useRef<HTMLSpanElement>(null);
   const cast = useRef<HTMLSpanElement>(null);
   const g = useRef({
@@ -140,7 +147,7 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
     /** How the next turn starts: corner height and position. */
     plan: null as { cy: number; P?: Vec } | null,
     swallowClick: false,
-    els: null as null | { clip: HTMLElement; inner: HTMLElement; flap: HTMLElement | null; shade: HTMLElement | null },
+    els: null as null | { folds: { clip: HTMLElement; inner: HTMLElement }[]; flap: HTMLElement | null; shade: HTMLElement | null },
   });
 
   const earlier = turn ? (turn.dir > 0 === turn.committed ? turn.other : pageKey) : pageKey;
@@ -156,15 +163,19 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
     s.P = p;
     const q = pose(p, r, null);
     if (!q) {
-      els.clip.style.transform = '';
-      els.inner.style.transform = '';
+      for (const { clip, inner } of els.folds) {
+        clip.style.transform = '';
+        inner.style.transform = '';
+      }
       if (els.flap) els.flap.style.visibility = 'hidden';
       if (penumbra.current) penumbra.current.style.opacity = '0';
       if (cast.current) cast.current.style.opacity = '0';
       return;
     }
-    els.clip.style.transform = q.clip;
-    els.inner.style.transform = q.inner;
+    for (const { clip, inner } of els.folds) {
+      clip.style.transform = q.clip;
+      inner.style.transform = q.inner;
+    }
     if (els.flap) {
       els.flap.style.visibility = 'visible';
       els.flap.style.transform = q.flap;
@@ -232,10 +243,11 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
       }
       const list = poses as Pose[];
       const timing: KeyframeAnimationOptions = { duration: opts.dur, easing: 'linear', fill: 'forwards' };
-      const running: Animation[] = [
-        els.clip.animate(list.map((q) => ({ transform: q.clip })), timing),
-        els.inner.animate(list.map((q) => ({ transform: q.inner })), timing),
-      ];
+      const clips = list.map(q => ({ transform: q.clip }));
+      const counters = list.map(q => ({ transform: q.inner }));
+      const running = els.folds.flatMap(({ clip, inner }) => [
+        clip.animate(clips, timing), inner.animate(counters, timing),
+      ]);
       if (els.flap) {
         els.flap.style.visibility = 'visible';
         running.push(els.flap.animate(list.map((q) => ({ transform: q.flap })), timing));
@@ -279,11 +291,17 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
     const clip = top?.firstElementChild as HTMLElement | null;
     const inner = clip?.firstElementChild as HTMLElement | null;
     if (!clip || !inner) return;
+    // Both layers use exactly the same fold and counter-transform.
+    const folds = [{ clip, inner }];
+    const upper = lifted.current;
+    if (upper && upper.firstElementChild instanceof HTMLElement) {
+      folds.push({ clip: upper, inner: upper.firstElementChild });
+    }
+    const surface = upper ?? inner;
     s.els = {
-      clip,
-      inner,
-      flap: inner.querySelector<HTMLElement>('[data-flap]'),
-      shade: inner.querySelector<HTMLElement>('[data-flap-shade]'),
+      folds,
+      flap: surface.querySelector<HTMLElement>('[data-flap]'),
+      shade: surface.querySelector<HTMLElement>('[data-flap-shade]'),
     };
     if (s.bound === turn.id) return;
     s.bound = turn.id;
@@ -477,10 +495,26 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
     );
   }
 
+  const flap = turn && (
+    <div className={styles.flapBound} aria-hidden="true">
+      <span ref={penumbra} className={styles.penumbra} />
+      <div className={styles.flap} data-flap="">
+        {spread ? (
+          <div className={styles.mirror}>
+            <span className={styles.paper} data-side="left" />
+            <div className={styles.backPage}>{render(later, { live: false, first: true })}</div>
+          </div>
+        ) : (
+          <span className={styles.paper} data-back="" />
+        )}
+        <span className={styles.flapShade} data-flap-shade="" />
+      </div>
+    </div>
+  );
   const keys = turn ? [later, earlier] : [pageKey];
   return (
     <div
-      ref={deck}
+      ref={attachDeck}
       className={styles.deck}
       data-spread={spread || undefined}
       onClickCapture={(e) => {
@@ -543,6 +577,15 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
         if (e.pointerType === 'mouse' && s.peek && !s.drag && s.rig) animate(s.rig.C, { dur: 260, done: settle });
       }}
     >
+      {turn && layer && createPortal(
+        <div className={styles.deck} data-spread="">
+          <div className={styles.sheet} data-role="top">
+            <div className={styles.clip} ref={lifted}>
+              <div className={styles.inner}>{flap}</div>
+            </div>
+          </div>
+        </div>, layer,
+      )}
       {keys.map((key) => {
         const role = !turn ? 'solo' : key === earlier ? 'top' : 'under';
         const live = key === pageKey;
@@ -560,22 +603,7 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
                     <span className={styles.paper} />
                   ))}
                 {render(key, { live })}
-                {role === 'top' && (
-                  <div className={styles.flapBound} aria-hidden="true">
-                    <span ref={penumbra} className={styles.penumbra} />
-                    <div className={styles.flap} data-flap="">
-                      {spread ? (
-                        <div className={styles.mirror}>
-                          <span className={styles.paper} data-side="left" />
-                          <div className={styles.backPage}>{render(later, { live: false, first: true })}</div>
-                        </div>
-                      ) : (
-                        <span className={styles.paper} data-back="" />
-                      )}
-                      <span className={styles.flapShade} data-flap-shade="" />
-                    </div>
-                  </div>
-                )}
+                {role === 'top' && !layer && flap}
               </div>
             </div>
           </div>

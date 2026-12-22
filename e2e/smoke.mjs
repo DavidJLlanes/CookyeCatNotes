@@ -241,6 +241,20 @@ async function desktop(browser) {
     await page.getByRole('dialog').first().waitFor({ timeout: 4000 });
     await page.waitForTimeout(500);
     await scan(page, 'los ajustes');
+    const paperFinish = await page.locator('[role="dialog"][data-paper]').first().evaluate(panel => {
+      const root = document.documentElement;
+      const previous = root.dataset.theme;
+      try {
+        return ['light', 'dark'].every(theme => {
+          root.dataset.theme = theme;
+          return getComputedStyle(panel).getPropertyValue('--enamel').includes('#fff4dc');
+        });
+      } finally {
+        if (previous) root.dataset.theme = previous;
+        else delete root.dataset.theme;
+      }
+    });
+    check(paperFinish, 'botones de marfil en los ajustes de papel en ambos temas');
     const glass = page.getByRole('switch', { name: 'Cristal líquido', exact: true });
     const finish = () => glass.evaluate(el => getComputedStyle(el.closest('[role="dialog"]')).backgroundImage);
     const original = await finish();

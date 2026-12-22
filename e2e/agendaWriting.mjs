@@ -44,6 +44,9 @@ export async function testDayWriting(page, check, phone) {
   await write.click({ timeout: 5000 });
   const active = page.locator('[data-writing-page]');
   await active.locator('.ProseMirror:focus').waitFor({ timeout: 4000 });
+  const done = active.getByRole('button', { name: 'Guardar y volver a la agenda' });
+  check(await done.evaluate(el => getComputedStyle(el).backgroundColor === 'rgb(255, 244, 220)'),
+    'Listo tiene un fondo marfil sobre el papel');
   if (phone) await keyboard(page, 360, 28);
   const words = 'Diario de viaje ' + (phone ? 'Una tarde en el museo. '.repeat(60) : 'Segunda hoja.');
   await page.keyboard.insertText(words);

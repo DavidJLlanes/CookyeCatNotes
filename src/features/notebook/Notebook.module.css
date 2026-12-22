@@ -660,3 +660,12 @@
   8% { transform: translate3d(calc(var(--latched) + 40px),0,0) rotate(-4deg); }
   100% { transform: translate3d(0,0,0); }
 }
+
+/* Only the lifted paper passes over the metal. The flat pages stay below. */
+.pages[data-turn-layer] {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.pages[data-turn-layer]:empty { display: none; }

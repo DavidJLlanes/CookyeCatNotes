@@ -51,8 +51,9 @@ export function Notebook({ spread, children, topTabs, sideTabs, planner }: Noteb
           <GiltEdges spread={spread} />
           {spread && <span className={styles.leaf} data-side="left" aria-hidden="true" />}
           <span className={styles.leaf} data-side="right" aria-hidden="true" />
-          <div className={styles.pages}>{children}</div>
+          <div className={styles.pages} data-paper-controls="">{children}</div>
           <Rings spread={spread} />
+          {spread && <div className={styles.pages} data-turn-layer="" data-paper-controls="" aria-hidden="true" inert />}
           {topTabs}
           {sideTabs}
           {planner && binding.ribbon && <Ribbon planner={planner} />}
