@@ -152,15 +152,15 @@
     transform: translateY(-50%);
     gap: 5px;
   }
-  .tabs[data-side='right'] .tab:is([data-active], :active),
   .tabs[data-side='right'] .tab {
     width: 42px;
     height: min(94px, calc((var(--book-h) - 90px) / 4));
     padding: 1px 3px 1px 9px;
     border-radius: 0 9px 9px 0;
-    transform: none;
     flex-direction: row;
   }
+  .tabs[data-side='right'] .tab:is([data-active], :active),
+  .tabs[data-side='right'] .tab { transform: none; }
   .tabs[data-side='right'] .tab::before { inset: 3px; border-radius: 0 7px 7px 0; }
   .tabs[data-side='right'] .tab:nth-child(2) { margin-bottom: 60px; }
   .tabs[data-side='right'] .tab .label { writing-mode: vertical-rl; font-size: 9px; letter-spacing: 0; }

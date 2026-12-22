@@ -569,3 +569,79 @@
   filter: drop-shadow(0 1px 0 #230e05);
 }
 :global([data-writing]) .book[data-binding] .strap { visibility: hidden; }
+
+/* Desktop only. Reserve the full spread throughout, so neither the text nor
+   the scroll positions reflow. The 40px offset balances the 80px tab margin. */
+.book[data-spread] {
+  container-type: inline-size;
+  --front-half: min(25cqi, calc((var(--book-h) + 38px) * .30));
+  --center-offset: 40px;
+  --turn: 820ms cubic-bezier(.37, .04, .18, 1) both;
+  --travel: normal;
+}
+.book[data-spread][data-binding='closing'] { --travel: reverse; }
+
+.book[data-spread] > .flap {
+  left: calc(50% + var(--center-offset) - var(--front-half));
+  right: auto;
+  width: calc(2 * var(--front-half));
+  border-radius: 12px 20px 20px 12px;
+  box-shadow: inset 0 0 0 1px #230d0599, 0 2px 4px #210c0544, 0 26px 48px -16px #28110388;
+  transform-origin: left center;
+  animation: desktop-turn var(--turn);
+  animation-direction: var(--travel);
+}
+.book[data-spread] .work[data-front] .imprint {
+  text-align: center;
+  left: 53%;
+  top: 49%;
+  font-size: clamp(14px, 2.45dvh, 18px);
+}
+.book[data-spread] .monogram { text-indent: .13em; font-size: clamp(32px, 5dvh, 42px); }
+.book[data-spread][data-binding='closed'] > .flap { animation: none; }
+.book[data-spread][data-binding='closed'] > .cover { visibility: hidden; }
+.book[data-spread][data-binding='closed']::before { transform: scaleX(.48); }
+.book[data-spread] .strap {
+  --latched: calc(-50cqi + var(--center-offset) + var(--front-half) - 40px);
+  transition: none;
+}
+.book[data-spread][data-binding='closed'] .strap {
+  translate: none;
+  transform: translate3d(var(--latched), 0, 0);
+}
+.book[data-spread]:is([data-binding='opening'], [data-binding='closing']) > .cover {
+  animation: desktop-reveal var(--turn);
+  animation-direction: var(--travel);
+}
+.book[data-spread]:is([data-binding='opening'], [data-binding='closing']) .strap {
+  animation: desktop-snap var(--turn);
+  animation-direction: var(--travel);
+}
+
+/* The embossed face travels left as it turns away. The spread opens
+   underneath from the same footprint and settles at its natural width. */
+@keyframes desktop-turn {
+  0% { transform: perspective(1900px) translate3d(0,0,0) rotateY(0deg); }
+  12% { transform: perspective(1900px) translate3d(-1%,0,3px) rotateY(-5deg); }
+  68% { transform: perspective(1900px) translate3d(-32%,0,0) rotateY(-91deg); }
+  100% { transform: perspective(1900px) translate3d(-48%,0,0) rotateY(-150deg); }
+}
+@keyframes desktop-reveal {
+  0%, 9% {
+    transform: translate3d(var(--center-offset),0,0);
+    clip-path: inset(1px calc(50% - var(--front-half) + 1px) round 20px);
+  }
+  78% {
+    transform: translate3d(0,0,0);
+    clip-path: inset(0 0 round 20px);
+  }
+  100% {
+    transform: translate3d(0,0,0);
+    clip-path: inset(-100px -130px round 20px);
+  }
+}
+@keyframes desktop-snap {
+  0% { transform: translate3d(var(--latched),0,0); }
+  12% { transform: translate3d(calc(var(--latched) + 42px),0,0) rotate(-4deg); }
+  78%, 100% { transform: translate3d(0,0,0); }
+}

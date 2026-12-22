@@ -20,8 +20,37 @@ export async function testBinding(page, check) {
   const closed = await book.boundingBox();
   check(Math.abs(before.width - closed.width) < 1 && Math.abs(before.height - closed.height) < 1,
     'el broche mantiene el tamaño de la agenda');
+  const desktop = await book.evaluate(el => el.hasAttribute('data-spread'));
+  const front = book.locator('[data-book-front]');
+  const face = await front.boundingBox();
+  if (desktop) {
+    check(Math.abs(face.width / face.height - 0.6) < 0.01 &&
+      Math.abs(face.x + face.width / 2 - closed.x - closed.width / 2 - 40) < 2,
+      'portada vertical centrada en el espacio de la agenda y sus pestañas');
+    check(!await book.locator('[data-book-spread]').isVisible(), 'sin hojas visibles al cerrar');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+  } else {
+    check(Math.abs(face.width - closed.width) < 1, 'portada móvil conserva el ancho original');
+  }
   await button('Abrir agenda').click({ timeout: 5000 });
+  if (desktop) {
+    const movesLeft = await front.evaluate(el => {
+      const turn = el.getAnimations()[0];
+      if (!turn) return false;
+      const duration = Number(turn.effect.getTiming().duration);
+      turn.currentTime = 0;
+      const start = el.getBoundingClientRect().left;
+      turn.currentTime = duration * 0.35;
+      return el.getBoundingClientRect().left < start - 10;
+    }, null, { timeout: 1500 });
+    check(movesLeft, 'la tapa gira hacia la izquierda en escritorio');
+  }
   await page.locator('[data-binding="open"]').waitFor({ timeout: 3000 });
+  if (desktop) {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const spread = await book.locator('[data-book-spread]').boundingBox();
+    check(Math.abs(spread.width - before.width) < 1, 'doble página a su ancho original');
+  }
   check(await book.getByRole('tab').count() === 4, 'cuatro separadores de cuero');
   await page.getByRole('button', { name: /^Ir al marcapáginas/ }).click({ timeout: 4000 });
   await page.locator('[data-agenda-day]').first().waitFor({ timeout: 4000 });

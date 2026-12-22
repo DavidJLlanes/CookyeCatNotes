@@ -26,6 +26,12 @@ export function Notebook({ spread, children, topTabs, sideTabs, planner }: Noteb
   const binding = useSettings(s => s.binding);
   const owner = useSettings(s => s.name);
   const cover = useCover(!!planner && binding.startClosed, still);
+  const front = cover.state !== 'open' && (
+    <span className={styles.flap} data-book-front="" aria-hidden="true"
+      onAnimationEnd={event => { if (event.target === event.currentTarget) cover.settle(); }}>
+      <Leatherwork front initials={monogram(owner, binding.initials)} />
+    </span>
+  );
   return (
     <div
       className={styles.book}
@@ -37,7 +43,7 @@ export function Notebook({ spread, children, topTabs, sideTabs, planner }: Noteb
       data-side-tabs={sideTabs && spread ? '' : undefined}
       data-opening={cover.state === 'opening' || undefined}
     >
-      <div className={styles.cover}>
+      <div className={styles.cover} data-book-spread="">
         <Leatherwork />
         <div className={styles.inner} inert={cover.closed || cover.moving}>
           <GiltEdges spread={spread} />
@@ -49,13 +55,9 @@ export function Notebook({ spread, children, topTabs, sideTabs, planner }: Noteb
           {sideTabs}
           {planner && binding.ribbon && <Ribbon planner={planner} />}
         </div>
-        {cover.state !== 'open' && (
-          <span className={styles.flap} aria-hidden="true"
-            onAnimationEnd={event => { if (event.target === event.currentTarget) cover.settle(); }}>
-            <Leatherwork front initials={monogram(owner, binding.initials)} />
-          </span>
-        )}
+        {!spread && front}
       </div>
+      {spread && front}
       <button type="button" className={styles.strap} aria-expanded={!cover.closed}
         aria-label={cover.closed ? 'Abrir agenda' : 'Cerrar agenda'} onClick={cover.toggle}>
         <span className={styles.snap} />
