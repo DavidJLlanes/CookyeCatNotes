@@ -12,8 +12,14 @@ export async function testBinding(page, check) {
   await sheet.getByRole('button', { name: 'Plata envejecida' }).click();
   await sheet.getByLabel('Iniciales en oro').fill('djl');
   await sheet.getByRole('button', { name: /^Marcar el/ }).click();
+  await sheet.getByRole('button', {name:'Bajar Agenda',exact:true}).click({timeout:4000});
+  await page.emulateMedia({ reducedMotion:'no-preference' });
   await page.keyboard.press('Escape');
   await sheet.waitFor({ state: 'hidden', timeout: 4000 });
+  check(await book.locator('[role="tab"]').nth(1).innerText().then(s => s.toLowerCase().includes('agenda')),
+    'nuevo orden de separadores');
+  check(await book.locator('[data-jaw]').count() === 12, 'seis anillas con dos mitades');
+  await page.emulateMedia({ reducedMotion:'reduce' });
   await button('Cerrar agenda').click({ timeout: 5000 });
   await page.locator('[data-binding="closed"]').waitFor({ timeout: 3000 });
   check(await book.getByText('DJL', { exact: true }).isVisible(), 'iniciales doradas en la portada');

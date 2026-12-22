@@ -1,3 +1,4 @@
+import { useTilt } from '@/features/physical/tilt';
 import { todayKey } from '@/core/agenda';
 import { useSettings } from '@/features/settings/settingsStore';
 import { monogram } from './binding/binding';
@@ -23,6 +24,7 @@ interface NotebookProps {
 
 /** The same stationery shell is used for shopping and the dated planner. */
 export function Notebook({ spread, children, topTabs, sideTabs, planner }: NotebookProps) {
+  useTilt();
   const still = useUi((s) => inNotebook(s.previous) && inNotebook(s.section.kind));
   const binding = useSettings(s => s.binding);
   const owner = useSettings(s => s.name);

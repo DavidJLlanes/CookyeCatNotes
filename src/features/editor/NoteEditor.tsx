@@ -1,3 +1,4 @@
+import { Envelope, Pigment } from '@/features/physical/PaperEffects';
 import { Inscription, manuscript, styledBody } from '@/features/writing/Manuscript';
 import { Handwriting } from '@/features/writing/PenPad';
 import { Details, Fold, Folio, sheetAttributes } from '@/features/personality/Details';
@@ -49,11 +50,16 @@ export function NoteEditorHost() {
   const state = useUi((s) => s.editor);
   const locked = useNotes((s) => (state ? Boolean(s.notes[state.noteId]?.locked) : false));
   const unlocked = useUnlocked();
+  const requested = useRef<string | null>(null);
   const needsUnlock = Boolean(state) && locked && !unlocked;
 
   // Private note: ask Face ID / fingerprint first; give up closes the request.
   useEffect(() => {
-    if (!needsUnlock) return;
+    if (!needsUnlock) {
+      if (!state) requested.current = null;
+      return;
+    }
+    requested.current = state!.noteId;
     let alive = true;
     void usePrivacy
       .getState()
@@ -67,7 +73,7 @@ export function NoteEditorHost() {
   }, [needsUnlock, state?.noteId]);
 
   if (!state || needsUnlock) return null;
-  return <NoteEditor key={state.noteId} noteId={state.noteId} origin={state.origin} isNew={state.isNew} />;
+  return <NoteEditor unveil={locked && requested.current === state.noteId} key={state.noteId} noteId={state.noteId} origin={state.origin} isNew={state.isNew} />;
 }
 
 function cardFace(noteId: string): HTMLElement | null {
@@ -75,12 +81,13 @@ function cardFace(noteId: string): HTMLElement | null {
 }
 
 interface NoteEditorProps {
+  unveil: boolean;
   noteId: string;
   origin: OriginRect | null;
   isNew: boolean;
 }
 
-function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
+function NoteEditor({ noteId, origin, isNew, unveil }: NoteEditorProps) {
   const note = useNotes((s) => s.notes[noteId]);
   const labels = useNotes((s) => s.labels);
   const store = useNotes.getState();
@@ -490,6 +497,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           ['--note-bg' as string]: `var(--note-${note.color})`,
         }}
       >
+        {unveil && !reduced && <Envelope />}
+        <Pigment color={note.color} />
         {note.folded && <Fold />}
         {note.border && <i className="note-trim" aria-hidden="true" />}
         <Stitch value={note.border ? null : note.stitch} />

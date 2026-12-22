@@ -1,0 +1,38 @@
+.wash {
+  position:absolute; inset:0; pointer-events:none; overflow:hidden; border-radius:inherit;
+  opacity:0; z-index:1; mix-blend-mode:multiply;
+}
+.wash i {
+  position:absolute; width:165%; height:165%; left:-47%; top:-14%; border-radius:49% 52% 45% 55%;
+  box-shadow:0 0 16px 9px currentColor; color:#96662229; transform-origin:50% 50%;
+}
+.envelope {
+  position:absolute; inset:0; z-index:12; pointer-events:none;
+  background:radial-gradient(ellipse,#745034,#291911); border-radius:inherit;
+  animation:reveal 850ms both;
+}
+.envelope > div {
+  position:absolute; left:14%; right:14%; height:47%; top:34%; perspective:900px;
+  background:#976138; border-radius:6px; box-shadow:0 12px 25px #130a0580;
+  animation:lower 800ms cubic-bezier(.35,.03,.24,1) both;
+}
+.envelope i, .envelope b, .envelope span { position:absolute; inset:0; border-radius:5px; }
+.envelope i {
+  transform-origin:50% 0; background:linear-gradient(#fbdfa6,#cd975c);
+  clip-path:polygon(0 0,100% 0,100% 7%,52% 61%,48% 61%,0 7%);
+  animation:unseal 780ms both;
+}
+.envelope b {
+  inset:5% 5% 1%; background:repeating-linear-gradient(transparent 0 21px,#99632c33 21px 22px),#f8ebcf;
+  box-shadow:0 0 6px #37120060,inset 0 0 0 7px #faedce,inset 0 0 0 8px #94622c77;
+  animation:extract 800ms both;
+}
+.envelope span {
+  clip-path:polygon(0 3%,50% 62%,100% 3%,100% 100%,0 100%);
+  background:conic-gradient(from 131deg at 50% 53%,#c89759,#f8da9c 95deg,#d49e63 96deg,#deb57c 214deg,#f3d9a8);
+}
+@keyframes unseal { 0%,12% {transform:rotateX(0);z-index:2} 32% {z-index:2} 33% {z-index:0} 55%,100% {transform:rotateX(174deg);z-index:0} }
+@keyframes extract { 0%,35% {transform:translateY(0)} 68% {transform:translateY(-65%) rotate(-3deg)} 100% {transform:translateY(-112%) scale(1.25)} }
+@keyframes lower { 0% {transform:translateY(12%) rotate(2deg)} 48% {transform:translateY(0)} 100% {transform:translateY(52%)} }
+@keyframes reveal { 0%,62% {opacity:1} 100% {opacity:0} }
+@media (prefers-reduced-motion:reduce) { .envelope { display:none; } }

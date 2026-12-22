@@ -21,3 +21,10 @@
   display: block;
   overflow: visible;
 }
+
+.rings::after {
+  content:''; position:absolute; top:7%; bottom:7%; left:10px; width:14px;
+  pointer-events:none; mix-blend-mode:screen;
+  background:linear-gradient(165deg, transparent 40%,#fff5cd9e 50%,transparent 60%) center var(--tilt-position,-90%) / 100% 220% no-repeat;
+}
+.rings[data-spread]::after { left:calc(50% - 9px); width:18px; }

@@ -405,6 +405,27 @@ async function phone(browser) {
       });
       console.log('    · Cadencia', label, stats);
     };
+    await card.tap({timeout:4000});
+    await page.getByRole('button',{name:'Personalizar nota',exact:true}).click({timeout:5000});
+    const tray = page.getByRole('dialog',{name:'Personalizar nota',exact:true});
+    const press = name => tray.getByRole('button',{name,exact:true}).click({timeout:4000});
+    await tray.locator('[role=radio][aria-checked=false]').first().click({timeout:4000});
+    await press('Sello');
+    await measure('estampar',async () => {
+      await press('Favorito');
+      await tray.locator('[data-stamp="favorite"]').waitFor({timeout:3000});
+      await page.waitForTimeout(710);
+    });
+    await press('Borde');
+    await measure('coser',async () => {
+      await press('Verde bosque');
+      await tray.locator('[data-stitch=done] mask path').first().waitFor({state:'attached',timeout:3000});
+      await page.waitForTimeout(1050);
+    });
+    await page.keyboard.press('Escape');
+    await tray.waitFor({state:'hidden',timeout:4000});
+    await page.keyboard.press('Escape');
+    await editor(page).waitFor({state:'detached',timeout:4000});
     for (let i = 0; i < 3; i++) {
       await measure('abrir', async () => {
         await card.tap({ timeout: 4000 });

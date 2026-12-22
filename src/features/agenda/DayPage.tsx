@@ -1,3 +1,4 @@
+import { Pigment } from '@/features/physical/PaperEffects';
 import { DateDial } from '@/features/period/Calendar';
 import { memo, useMemo, useState } from 'react';
 import { dayNoteId, dayItems, todayKey, type AgendaMeta, type DayKey } from '@/core/agenda';
@@ -80,6 +81,7 @@ export const DayPage = memo(function DayPage({ day, meta: given, routines, onPre
         }
       }}
     >
+      <Pigment color={current?.color ?? 'default'} />
       {current?.border ? <i className="note-trim" aria-hidden="true" /> : <Stitch value={current?.stitch} />}
       {!hidden && <>
         <div className={styles.appearance}>

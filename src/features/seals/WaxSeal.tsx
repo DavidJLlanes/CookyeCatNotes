@@ -1,5 +1,5 @@
 import { useReducedEffects } from '@/ui/useReducedEffects';
-import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useId, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { dayNoteId, type DayKey } from '@/core/agenda';
 import type { Seal } from '@/core/note';
 import { useUnlocked } from '@/features/privacy/privacyStore';
@@ -58,28 +58,46 @@ function sew(svg: SVGSVGElement) {
   svg.querySelectorAll('path').forEach(path => {
     path.setAttribute('d', d);
     path.setAttribute('pathLength', String(pitch));
+    if (path.parentElement?.localName === 'mask') path.setAttribute('stroke-dasharray', pitch + ' ' + pitch);
   });
 }
 
 export function Stitch({ value }: { value?: Seal | null }) {
   const thread = validSeal(value);
   const ref = useRef<SVGSVGElement>(null);
+  const previous = useRef(thread);
+  const reduced = useReducedEffects();
+  const mask = 'seam' + useId().replace(/:/g,'');
   useLayoutEffect(() => {
+    const changed = previous.current !== thread;
+    previous.current = thread;
     const svg = ref.current;
     if (!svg) return;
     sew(svg);
+    const needle = svg.querySelector('mask path');
+    const pitch = Number(needle?.getAttribute('pathLength'));
+    const steps = Math.max(1,pitch/10);
+    const sewing = !reduced && changed && pitch && needle?.animate ? needle.animate(
+      [{ strokeDashoffset: String(pitch) }, { strokeDashoffset:'0' }],
+      { duration: Math.min(1480, 360 + steps * 5), easing:'steps(' + steps + ',end)' },
+    ) : null;
     const observer = new ResizeObserver(() => sew(svg));
     observer.observe(svg);
-    return () => observer.disconnect();
-  }, [thread]);
+    return () => { observer.disconnect(); sewing?.cancel(); };
+  }, [thread, reduced]);
   if (!thread) return null;
   const { ink, shine } = palette[thread];
   return <svg ref={ref} aria-hidden="true" className={styles.stitch} data-stitch={thread}
     style={{ '--thread': ink, '--shine': shine } as CSSProperties}>
+    <defs><mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+      <path stroke="white" strokeWidth="7" strokeLinecap="butt" />
+    </mask></defs>
+    <g mask={'url(#' + mask + ')'}>
     <path stroke="#fff4d8" opacity=".58" strokeWidth="2.7" strokeDasharray="6.4 3.6" strokeDashoffset="-1.8" />
     <path stroke="#391c0c80" strokeWidth="2.4" strokeDasharray=".12 9.88" strokeDashoffset=".06" />
     <path stroke="currentColor" strokeWidth="1.85" strokeDasharray="6.4 3.6" strokeDashoffset="-1.8" />
     <path stroke={shine} strokeWidth=".55" strokeDasharray="4.3 5.7" strokeDashoffset="-2.85" transform="translate(0 -.35)" />
+    </g>
   </svg>;
 }
 
@@ -106,12 +124,26 @@ export function WaxSeal({ place, value }: { place: 'card' | 'editor' | 'day'; va
     const changed = last.current !== seal;
     last.current = seal;
     if (reduced || !changed || !seal) return;
-    art.current?.animate?.([
-      { transform: 'translateY(-8px) scale(1.38)', opacity: 0 },
-      { transform: 'scale(.88)', opacity: 1, offset: .47 },
-      { transform: 'scale(1.06)', offset: .72 },
-      { transform: 'scale(1)' },
-    ], { duration: 380, easing: 'ease-out' });
+    const image = art.current;
+    if (!image?.animate) return;
+    const handle = document.createElement('span');
+    handle.className = styles.handle;
+    handle.setAttribute('aria-hidden','true');
+    image.parentElement?.append(handle);
+    const press = handle.animate([
+      {transform:'translateY(-85%) rotate(-7deg) scale(1.16)',opacity:0},
+      {transform:'translateY(-28%) rotate(-1deg)',opacity:1,offset:.24},
+      {transform:'scale(1.04,.89)',opacity:1,offset:.37},
+      {transform:'scale(1,.96)',opacity:1,offset:.51},
+      {transform:'translateY(-70%) rotate(5deg)',opacity:0},
+    ], {duration:640,easing:'ease-in-out'});
+    press.onfinish = () => handle.remove();
+    const ink = image.animate([
+      {opacity:0,transform:'scale(.98)'},{opacity:0,offset:.36},
+      {opacity:1,transform:'scale(1.035,.94)',offset:.47},
+      {opacity:.85,transform:'scale(1)',offset:.78},{opacity:1},
+    ],{duration:700});
+    return () => { press.cancel(); ink.cancel(); handle.remove(); };
   }, [seal, reduced]);
   if (!seal) return null;
   const [src, name] = stamps[seal];

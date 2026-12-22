@@ -16,7 +16,16 @@ export const metals = {
   bronze: ['Bronce', '#8e693e', 'saturate(.74) brightness(.77) contrast(1.12)'],
 } as const;
 
+export const dividers = ['agenda','shopping','reminders','notes'] as const;
+export type Divider = typeof dividers[number];
+export function dividerOrder(order?: Divider[]) {
+  return Array.from(new Set([...(Array.isArray(order) ? order : []), ...dividers]))
+    .filter((id): id is Divider => dividers.includes(id));
+}
+
 export interface Binding {
+  tilt?: boolean;
+  order?: Divider[];
   leather: keyof typeof leathers;
   metal: keyof typeof metals;
   initials: string | null;

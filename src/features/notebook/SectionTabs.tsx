@@ -1,9 +1,13 @@
+import { useSettings } from '@/features/settings/settingsStore';
+import { dividerOrder, type Divider } from './binding/binding';
 import { sectionKey, type Section } from '@/features/notes/selectors';
 import { useUi } from '@/features/shell/uiStore';
 import { t } from '@/i18n';
 import { IndexTabs } from './IndexTabs';
 
-type Divider = 'agenda' | 'shopping' | 'notes' | 'reminders';
+export const dividerLabels = {
+  agenda:t.nav.agenda, shopping:t.nav.shoppingShort, reminders:t.nav.remindersShort, notes:t.nav.notes,
+};
 
 const SECTIONS: Record<Divider, Section> = {
   agenda: { kind: 'agenda' },
@@ -18,6 +22,7 @@ const SECTIONS: Record<Divider, Section> = {
  * On phones the menu does this job and the page keeps its width.
  */
 export function SectionTabs() {
+  const order = useSettings(s => s.binding.order);
   const current = useUi((s) => sectionKey(s.section));
   const active = (Object.keys(SECTIONS) as Divider[]).find((k) => sectionKey(SECTIONS[k]) === current) ?? 'agenda';
   return (
@@ -29,12 +34,7 @@ export function SectionTabs() {
         useUi.getState().setSection(SECTIONS[id]);
         window.scrollTo({ top: 0 });
       }}
-      tabs={[
-        { id: 'agenda', label: t.nav.agenda },
-        { id: 'shopping', label: t.nav.shoppingShort },
-        { id: 'reminders', label: t.nav.remindersShort },
-        { id: 'notes', label: t.nav.notes },
-      ]}
+      tabs={dividerOrder(order).map(id => ({ id, label: dividerLabels[id] }))}
     />
   );
 }

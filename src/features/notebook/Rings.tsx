@@ -1,3 +1,5 @@
+import { useSettings } from '@/features/settings/settingsStore';
+import { useReducedEffects } from '@/ui/useReducedEffects';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import styles from './Rings.module.css';
 
@@ -11,6 +13,27 @@ import styles from './Rings.module.css';
 export function Rings({ spread }: { spread: boolean }) {
   const id = useId().replace(/:/g, '');
   const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedEffects();
+  const order = useSettings(s => s.binding.order?.join(','));
+  const last = useRef(order);
+  useLayoutEffect(() => {
+    const changed = last.current !== order;
+    last.current = order;
+    if (!changed || reduced || !ref.current) return;
+    const jaws = Array.from(ref.current.querySelectorAll<SVGGElement>('[data-jaw]'));
+    const hinges = jaws.map(jaw => {
+      const angle = Number(jaw.dataset.jaw) * (spread ? 21 : 29);
+      return jaw.animate([
+        {transform:'rotate(0deg)'},
+        {transform:'rotate('+angle+'deg)',offset:.28},
+        {transform:'rotate('+angle*.91+'deg)',offset:.55},
+        {transform:'rotate(0deg)',offset:.82},
+        {transform:'rotate('+angle*.06+'deg)',offset:.91},
+        {transform:'rotate(0deg)'},
+      ],{duration:760,delay:140,easing:'ease-in-out'});
+    });
+    return () => hinges.forEach(animation => animation.cancel());
+  },[order,reduced,spread]);
   const [h, setH] = useState(0);
 
   useLayoutEffect(() => {
@@ -46,6 +69,8 @@ export function Rings({ spread }: { spread: boolean }) {
       {h > 0 && (
         <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className={styles.svg}>
           <defs>
+            <clipPath id={g('west')}><rect width={cx+.15} height={h}/></clipPath>
+            <clipPath id={g('east')}><rect x={cx} width={w-cx} height={h}/></clipPath>
             {/* Reflections along the arc, crossed with the wire's bevel below. */}
             <linearGradient id={g('ring')}>
               {['#855123','#ffdfa0','#a6692c','#f9d487','#fff7cb','#d39e52','#8a511d','#ffe195','#633313'].map((color, i) =>
@@ -56,7 +81,7 @@ export function Rings({ spread }: { spread: boolean }) {
               <stop offset="0" stopColor="#fff" stopOpacity="0" />
               <stop offset="0.5" stopColor="#fffbe8" stopOpacity="0.95" />
               <stop offset="1" stopColor="#fff" stopOpacity="0" />
-              <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to={`${w + 40} 0`} begin="0.5s" dur="1.3s" fill="freeze" />
+              {!reduced && <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to={`${w + 40} 0`} begin="0.5s" dur="1.3s" fill="freeze" />}
             </linearGradient>
             <radialGradient id={g('hole')} cx="0.5" cy="0.4" r="0.6">
               <stop offset="0" stopColor="#1e1309" stopOpacity="0.95" />
@@ -88,6 +113,7 @@ export function Rings({ spread }: { spread: boolean }) {
                 {/* Punched holes in the paper (a single page has its only hole on the right). */}
                 {spread && <Hole x={holeL} y={y} fill={g('hole')} />}
                 <Hole x={holeR} y={y} fill={g('hole')} />
+                <defs><g id={g('wire'+y)}>
                 {/* Upper half over everything: shadow on the paper, dark rim, gold, specular line. */}
                 <path d={top} transform="translate(2.2 4)" stroke="#2a1606" strokeOpacity="0.16" strokeWidth="8" />
                 <path d={top} transform="translate(1 2)" stroke="#2a1606" strokeOpacity="0.24" strokeWidth="6.4" />
@@ -100,6 +126,13 @@ export function Rings({ spread }: { spread: boolean }) {
                 <path d={`M${cx} ${y-ry-2.8}v5.6`} stroke="#49240e" strokeWidth=".8" />
                 <path d={`M${cx+.9} ${y-ry-2.4}v4.8`} stroke="#fff6d2" strokeWidth=".68" />
                 <path d={top} stroke={`url(#${g('sheen')})`} strokeWidth="4.2" />
+                </g></defs>
+                {[-1,1].map(side => <g key={side} data-jaw={side}
+                  style={{ transformOrigin: (side < 0 ? holeL : holeR) + 'px ' + y + 'px' }}>
+                  <g clipPath={'url(#' + g(side < 0 ? 'west' : 'east') + ')'}>
+                    <use href={'#' + g('wire'+y)} />
+                  </g>
+                </g>)}
               </g>
             );
           })}

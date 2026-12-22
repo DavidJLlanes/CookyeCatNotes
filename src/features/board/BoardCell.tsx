@@ -1,3 +1,4 @@
+import physical from '@/features/physical/WallMotion.module.css';
 import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { feedback } from '@/features/sound/feedback';
@@ -90,7 +91,9 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
   const y = useMotionValue(placement.y);
   const lift = useMotionValue(1);
   const tilt = useMotionValue(0);
-  const swipeX = useMotionValue(swipedTo);
+  const kind = leaving && !reduced ? exitHints.get(cellKey) : undefined;
+  const destination = kind === 'archive' || kind === 'trash' ? kind : undefined;
+  const swipeX = useMotionValue(destination ? 0 : swipedTo);
   const threshold = Math.min(120, placement.width * 0.33);
   const revealOpacity = useTransform(swipeX, (v) => Math.min(1, Math.abs(v) / (threshold * 0.6)));
   const revealScale = useTransform(swipeX, (v) =>
@@ -255,6 +258,16 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
   const activate = (clientX: number, clientY: number, startDrag = () => cb.current.onDragStart(cellKey)): void => {
     const s = g.current;
     if (!startDrag()) return;
+    if (!reduced && ref.current) {
+      const node = ref.current;
+      const rect = node.getBoundingClientRect();
+      const u = Math.max(0,Math.min(1,(clientX-rect.left)/rect.width));
+      const v = Math.max(0,Math.min(1,(clientY-rect.top)/rect.height));
+      node.style.setProperty('--pickup', u*100 + '% ' + v*100 + '%');
+      node.style.setProperty('--hinge', (1-u)*100 + '% ' + (1-v)*100 + '%');
+      node.style.setProperty('--pitch', ((v-.5)*12 || 2) + 'deg');
+      node.style.setProperty('--roll', ((.5-u)*13 || -2) + 'deg');
+    }
     s.active = true;
     s.suppressClick = true;
     s.startX = clientX;
@@ -290,6 +303,11 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
       const v = swipeX.get();
       const action = v > 0 ? cb.current.swipe?.right : cb.current.swipe?.left;
       if (action && Math.abs(v) >= threshold) {
+        if (!reduced && (action.icon === 'archive' || action.icon === 'trash')) {
+          action.run();
+          void animate(swipeX, 0, spring.bouncy);
+          return;
+        }
         void animate(swipeX, Math.sign(v) * placement.width * 1.1, { duration: 0.22, ease: [0.4, 0, 1, 1] }).then(
           () => {
             // If the card stays (e.g. unarchive shown in place), bring it back.
@@ -447,7 +465,8 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     <motion.div
       ref={ref}
       data-cell-key={cellKey}
-      className={[styles.cell, draggable ? 'no-callout' : '', fixedHeight ? styles.fixed : ''].join(' ')}
+      data-destination={destination}
+      className={[styles.cell, destination ? physical.stage : '', draggable ? 'no-callout' : '', fixedHeight ? styles.fixed : ''].join(' ')}
       data-dragging={dragging || undefined}
       data-dormant={dormant || undefined}
       data-exiting={leaving || undefined}
@@ -468,7 +487,7 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
         leave: () =>
           // Only explicit actions (trash, archive, merge, swipe) play an exit. A card that
           // merely scrolled out of the window or was filtered away is removed at once.
-          Math.abs(swipeX.get()) > 1
+          destination ? { opacity: 0, transition: { duration:.10, delay:.56 } } : Math.abs(swipeX.get()) > 1
             ? { opacity: 0, transition: { duration: 0.14 } }
             : exitHints.has(cellKey)
               ? { opacity: 0, transition: { duration: 0.3, delay: 0.12 } }
@@ -507,7 +526,8 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
       )}
       <motion.div style={{ x: swipeX, height: fixedHeight ? '100%' : undefined }}>
         <motion.div
-          className={styles.inner}
+          className={[styles.inner, dragging && !reduced ? physical.lift :
+            destination === 'archive' ? physical.file : destination === 'trash' ? physical.crush : ''].join(' ')}
           variants={{
             // Never offset `y` on entrance: a vertical slide reads as a jump.
             hidden: isHeader ? { scale: 1, y: 0 } : { scale: 0.96, y: 0 },
@@ -519,21 +539,8 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
             magnet: { scale: 1.06, y: 0, transition: spring.jelly },
             gone: () => {
               const kind = exitHints.get(cellKey);
-              if (kind === 'trash') {
-                // Crumple, tip over and drop.
-                return {
-                  scaleX: [1, 0.82, 0.5],
-                  scaleY: [1, 0.9, 0.42],
-                  rotate: [0, -6, 14],
-                  y: [0, -14, 140],
-                  transition: { duration: 0.5, ease: [0.5, 0, 0.75, 0] },
-                };
-              }
               if (kind === 'merge') {
                 return { scale: 0.3, opacity: 0, transition: { duration: 0.28, ease: [0.4, 0, 1, 1] } };
-              }
-              if (kind === 'archive') {
-                return { scale: 0.4, y: -90, rotate: -4, transition: { duration: 0.42, ease: [0.4, 0, 0.2, 1] } };
               }
               return { scale: 1, transition: { duration: 0 } };
             },

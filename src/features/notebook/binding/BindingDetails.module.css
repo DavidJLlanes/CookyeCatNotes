@@ -8,6 +8,7 @@
   width: 98%;
   border-radius: 9px;
   background:
+    linear-gradient(165deg, transparent 45%,#fffbd9 50%,transparent 55%) center var(--tilt-position, -90%) / 100% 220% no-repeat,
     linear-gradient(160deg, #51290244, transparent 20%, #fff8cc88 34%, transparent 40% 74%, #fff0ae88),
     repeating-linear-gradient(90deg, #996020 0 .6px, #f3cf77 .8px 1.7px, #b57a2f 2px);
   box-shadow: 1px 2px 3px #371a0788;

@@ -227,6 +227,7 @@ export function AgendaView() {
       <div ref={stage} className={styles.stage}>
         <Notebook spread={spread} sideTabs={<SectionTabs />} planner={{
           day: bindingDay,
+          ribbonLeft: spread && (mode === 'month' ? monthStart(bookmark) === month : bookmark === selected),
           bookmarkLabel: 'Ir al marcapáginas · ' + longDate(bookmark),
           jump: () => openDay(bookmark),
         }}>

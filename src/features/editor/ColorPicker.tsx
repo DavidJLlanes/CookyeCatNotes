@@ -1,3 +1,4 @@
+import { Pigment } from '@/features/physical/PaperEffects';
 import { WritingPicker } from '@/features/writing/WritingPicker';
 import type { Writing } from '@/core/writing';
 import { PersonalityPicker } from '@/features/personality/PersonalityPicker';
@@ -5,7 +6,7 @@ import type { Personality } from '@/core/personality';
 import { useState } from 'react';
 import type { Note } from '@/core/note';
 import '@/ui/stationery.css';
-import { SealPicker, Stitch, ThreadPicker, validSeal } from '@/features/seals/WaxSeal';
+import { SealPicker, WaxSeal, Stitch, ThreadPicker, validSeal } from '@/features/seals/WaxSeal';
 import { AnimatePresence, motion } from 'motion/react';
 import { NOTE_COLORS, type Seal, type NoteBorder, type NoteColor, type Paper } from '@/core/note';
 import { feedback } from '@/features/sound/feedback';
@@ -173,6 +174,14 @@ export function AppearancePicker({ note, save, details }: {
           onClick={() => select(name)}>{name}</button>
       ))}
     </div>
+    {['Color','Sello','Borde'].includes(section) && (
+      <div aria-hidden="true" style={{position:'relative',isolation:'isolate',borderRadius:12,height:70,overflow:'hidden',
+        background:'var(--note-' + note.color + ')',boxShadow:'inset 0 0 0 1px #8f633955',pointerEvents:'none'}}>
+        <Pigment color={note.color} />
+        <Stitch value={note.border ? null : note.stitch} />
+        <WaxSeal place="editor" value={note.seal} />
+      </div>
+    )}
     {section === 'Color' && <ColorPicker value={note.color} onChange={(color) => save({ color })} />}
     {section === 'Borde' && <BorderPicker color={note.color} paper={note.paper} border={note.border}
       stitch={note.stitch} onChange={(border, stitch) => save({ border, stitch })} />}

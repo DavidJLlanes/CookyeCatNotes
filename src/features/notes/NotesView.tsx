@@ -1,3 +1,4 @@
+import { useTilt } from '@/features/physical/tilt';
 import { Catalog, CatalogModes, type CatalogMode } from '@/features/period/Catalog';
 import { motion } from 'motion/react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
@@ -68,6 +69,7 @@ function LoadingShapes() {
 }
 
 export function NotesView() {
+  useTilt();
   const notes = useWallNotes(),
     labels = useNotes((s) => s.labels),
     hydrated = useNotes((s) => s.hydrated);
