@@ -127,7 +127,7 @@ export function WaxSeal({ place, value }: { place: 'card' | 'editor' | 'day'; va
     const image = art.current;
     if (!image?.animate) return;
     const handle = document.createElement('span');
-    handle.className = styles.handle;
+    handle.className = styles.handle!;
     handle.setAttribute('aria-hidden','true');
     image.parentElement?.append(handle);
     const press = handle.animate([
