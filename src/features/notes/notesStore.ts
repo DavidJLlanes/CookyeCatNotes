@@ -153,6 +153,16 @@ function persistSoon(): void {
   );
 }
 
+export async function flushNotes(confirm = false): Promise<void> {
+  try {
+    await writePending();
+  } catch {
+    persistSoon();
+    return;
+  }
+  if (confirm && repo && !pending.size) useUi.getState().toast('Nota guardada', undefined, 1500, 'saved');
+}
+
 async function writePending(): Promise<void> {
   if (timer) clearTimeout(timer);
   timer = null;
@@ -519,14 +529,7 @@ export const useNotes = create<NotesStore>()((set, get) => {
       schedule(changed, true);
     },
 
-    flush: async () => {
-      try {
-        if (timer) clearTimeout(timer);
-        await writePending();
-      } catch {
-        persistSoon();
-      }
-    },
+    flush: () => flushNotes(),
 
     createLabel(name) {
       const trimmed = name.trim();

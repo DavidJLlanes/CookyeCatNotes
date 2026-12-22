@@ -16,6 +16,7 @@ export interface EditorFragment {
 }
 
 export interface Toast {
+  mark?: 'saved' | 'archive';
   id: number;
   message: string;
   action?: { label: string; run: () => void };
@@ -52,7 +53,7 @@ interface UiActions {
   /** The editor began closing; it stays mounted until its exit finishes and closeEditor() runs. */
   editorLeaving(noteId: string): void;
   closeEditor(): void;
-  toast(message: string, action?: Toast['action'], ms?: number): void;
+  toast(message: string, action?: Toast['action'], ms?: number, mark?: Toast['mark']): void;
   dismissToast(id: number): void;
 }
 
@@ -111,7 +112,7 @@ export const useUi = create<UiState & UiActions>()((set, get) => ({
   editorLeaving: (noteId) =>
     set((s) => (s.editor?.noteId === noteId && !s.editor.leaving ? { editor: { ...s.editor, leaving: true } } : s)),
   closeEditor: () => set({ editor: null }),
-  toast: (message, action, ms) => set((s) => ({ toasts: [...s.toasts.slice(-2), { id: ++toastSeq, message, action, ms }] })),
+  toast: (message, action, ms, mark) => set((s) => ({ toasts: [...s.toasts.slice(-2), { id: ++toastSeq, message, action, ms, mark }] })),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
 

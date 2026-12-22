@@ -27,7 +27,7 @@ export const noteActions = {
         useNotes.getState().setArchived(id, false);
         if (wasPinned) useNotes.getState().togglePin(id);
       },
-    });
+    }, undefined, 'archive');
   },
 
   unarchive(id: string): void {

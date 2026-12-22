@@ -10,7 +10,9 @@
 }
 
 .row[data-dragging] {
-  opacity: 0.4;
+  opacity: 0.78;
+  background: #d7a85a20;
+  box-shadow: inset 0 -2px #b17c42;
 }
 
 .row[data-virtual] .text {

@@ -263,6 +263,22 @@ async function phone(browser) {
     await saved('important', null, 'quitar el hilo conserva la tinta');
     await decorate('Sin sello', 'Azul petróleo');
     await saved(null, 'pending', 'retirar el sello y elegir otro hilo');
+    const evenStitch = async (container) => {
+      const seam = page.locator(container + ' > [data-stitch="pending"]').first();
+      await seam.waitFor({ timeout: 5000 });
+      return seam.evaluate(svg => {
+        const path = svg.querySelector('path');
+        const radius = parseFloat(getComputedStyle(svg.parentElement).borderTopLeftRadius);
+        const start = path.getPointAtLength(0);
+        const arc = path.getPointAtLength(path.getTotalLength() - (radius - start.y) * Math.PI / 4);
+        const gap = radius - Math.hypot(radius - arc.x, radius - arc.y);
+        return start.y > 0 && Math.abs(start.y - gap) < .15;
+      });
+    };
+    check(await evenStitch('[role="dialog"]'), 'el hilo mantiene el margen en la curva del editor');
+    await page.getByRole('button', { name: 'Guardar y volver a notas' }).click({ timeout: 5000 });
+    await page.locator('[data-mark="saved"]').waitFor({ timeout: 4000 });
+    check(await evenStitch('[data-note-card]'), 'el cosido se adapta al radio de la tarjeta');
   });
   await step(page, 'cristal y tema móvil', async () => {
     await page.evaluate(() => {

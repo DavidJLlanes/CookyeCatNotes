@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { dayNoteId, type DayKey } from '@/core/agenda';
 import type { Note, Seal } from '@/core/note';
 import { ensureDay } from '@/features/agenda/agendaActions';
@@ -36,15 +36,52 @@ const palette = {
   pending: { name: 'Azul petróleo', ink: '#345462', shine: '#81b6b9', glyph: 'M0-8a8 8 0 1 0 .01 0M0-5v5l4 2' },
 };
 
+// Offset each circular corner concentrically. Read the untransformed SVG
+// viewport so the wall's drag scale and editor opening pose never distort it.
+function sew(svg: SVGSVGElement) {
+  const edge = getComputedStyle(svg.parentElement!);
+  const w = svg.clientWidth;
+  const h = svg.clientHeight;
+  const inset = 6;
+  if (Math.min(w, h) <= 2 * inset) return;
+  const right = w - inset, bottom = h - inset;
+  const inner = (radius: string) => Math.max(0, Math.min(parseFloat(radius) || 0, w / 2, h / 2) - inset);
+  const tl = inner(edge.borderTopLeftRadius), tr = inner(edge.borderTopRightRadius);
+  const br = inner(edge.borderBottomRightRadius), bl = inner(edge.borderBottomLeftRadius);
+  const turn = (r: number, x: number, y: number) => r ? `A${r} ${r} 0 0 1 ${x} ${y}` : `L${x} ${y}`;
+  const d = [
+    `M${inset + tl} ${inset}H${right - tr}`, turn(tr, right, inset + tr),
+    `V${bottom - br}`, turn(br, right - br, bottom),
+    `H${inset + bl}`, turn(bl, inset, bottom - bl),
+    `V${inset + tl}`, turn(tl, inset + tl, inset), 'Z',
+  ].join(' ');
+  const length = 2 * (w + h - 4 * inset) - (2 - Math.PI / 2) * (tl + tr + br + bl);
+  const pitch = Math.max(1, Math.round(length / 10)) * 10;
+  svg.querySelectorAll('path').forEach(path => {
+    path.setAttribute('d', d);
+    path.setAttribute('pathLength', String(pitch));
+  });
+}
+
 export function Stitch({ value }: { value?: Seal | null }) {
   const thread = validSeal(value);
+  const ref = useRef<SVGSVGElement>(null);
+  useLayoutEffect(() => {
+    const svg = ref.current;
+    if (!svg) return;
+    sew(svg);
+    const observer = new ResizeObserver(() => sew(svg));
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [thread]);
   if (!thread) return null;
   const { ink, shine } = palette[thread];
-  return <svg aria-hidden="true" className={styles.stitch} data-stitch={thread}
+  return <svg ref={ref} aria-hidden="true" className={styles.stitch} data-stitch={thread}
     style={{ '--thread': ink, '--shine': shine } as CSSProperties}>
-    <rect width="100%" height="100%" rx="14" stroke="#29120170" strokeWidth="2.9" strokeDasharray=".2 9.8" />
-    <rect width="100%" height="100%" rx="14" stroke="currentColor" strokeWidth="2" strokeDasharray="6.8 3.2" strokeDashoffset="-1.6" />
-    <rect width="100%" height="100%" rx="14" stroke={shine} strokeWidth=".65" strokeDasharray="5 5" strokeDashoffset="-2.5" y="-.45" />
+    <path stroke="#fff4d8" opacity=".58" strokeWidth="2.7" strokeDasharray="6.4 3.6" strokeDashoffset="-1.8" />
+    <path stroke="#391c0c80" strokeWidth="2.4" strokeDasharray=".12 9.88" strokeDashoffset=".06" />
+    <path stroke="currentColor" strokeWidth="1.85" strokeDasharray="6.4 3.6" strokeDashoffset="-1.8" />
+    <path stroke={shine} strokeWidth=".55" strokeDasharray="4.3 5.7" strokeDashoffset="-2.85" transform="translate(0 -.35)" />
   </svg>;
 }
 

@@ -1,5 +1,6 @@
 import { memo, useRef, useState } from 'react';
-import { addDays, type DayItem, type DayKey } from '@/core/agenda';
+import { completeAt } from '@/ui/burst';
+import { addDays, nextState, type DayItem, type DayKey } from '@/core/agenda';
 import { useUi } from '@/features/shell/uiStore';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
@@ -58,7 +59,10 @@ export const ActivityRow = memo(function ActivityRow({ day, item }: ActivityRowP
         data-state={item.state}
         aria-label={`${t.agenda.setState}: ${STATE_LABEL[item.state]}`}
         title={STATE_LABEL[item.state]}
-        onClick={() => cycleState(day, item)}
+        onClick={(event) => {
+          if (nextState(item.state) === 'done') completeAt(event.currentTarget);
+          cycleState(day, item);
+        }}
       >
         {item.state === 'done' && <Icon name="check" size={14} strokeWidth={3} />}
       </button>
@@ -150,7 +154,8 @@ export const ActivityRow = memo(function ActivityRow({ day, item }: ActivityRowP
                 className={styles.stateOption}
                 data-state={s}
                 data-active={item.state === s || undefined}
-                onClick={() => {
+                onClick={(e) => {
+                  if (s === 'done' && item.state !== 'done') completeAt(e.currentTarget);
                   setState(day, item, s);
                   setMenu(false);
                 }}

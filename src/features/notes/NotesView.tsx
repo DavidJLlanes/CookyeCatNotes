@@ -348,7 +348,7 @@ export function NotesView() {
           },
         );
       },
-    });
+    }, undefined, exit === 'archive' ? 'archive' : undefined);
   }
   async function share() {
     if (chosen.some((id) => notes[id]?.locked) && !(await usePrivacy.getState().unlock())) return;

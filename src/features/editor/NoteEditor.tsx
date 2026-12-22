@@ -14,7 +14,7 @@ import { isReminderPending } from '@/core/reminder';
 import { LabelPicker } from '@/features/labels/LabelPicker';
 import { noteActions } from '@/features/notes/noteActions';
 import { Stitch, WaxSeal } from '@/features/seals/WaxSeal';
-import { useNotes } from '@/features/notes/notesStore';
+import { flushNotes, useNotes } from '@/features/notes/notesStore';
 import { ReminderPicker } from '@/features/reminders/ReminderPicker';
 import { reminderSetMessage } from '@/features/reminders/scheduler';
 import { cornerRadius, useUi, type OriginRect } from '@/features/shell/uiStore';
@@ -216,7 +216,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   }, []);
 
   const finishClose = useCallback(
-    async (opts: { toCard?: boolean } = {}) => {
+    async (opts: { toCard?: boolean; confirm?: boolean } = {}) => {
       if (closing.current) return;
       closing.current = true;
       setLeaving(true);
@@ -242,7 +242,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           run: () => useNotes.getState().restore(noteId),
         });
       }
-      void useNotes.getState().flush();
+      void flushNotes(Boolean(opts.confirm && current && !discard && current.trashedAt === null));
       feedback('soft');
 
       const el = panelRef.current;
@@ -331,7 +331,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   // Close instantly; tidy the history entry afterwards (history.back() can take
   // a few hundred ms on iOS, so we never wait for it).
   const close = useCallback(
-    (opts?: { toCard?: boolean }) => {
+    (opts?: { toCard?: boolean; confirm?: boolean }) => {
       void finishClose(opts);
       if ((history.state as { ccnEditor?: string } | null)?.ccnEditor === noteId) {
         ignorePop.current = true;
@@ -350,7 +350,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [close, panel]);
 
-  // Checklist delight: a little burst of confetti when an item is ticked.
+  // Checklist delight: a brass glint when an item is ticked.
   useEffect(() => {
     // Listened to on the panel, not on `editor.view.dom`. When the app opens
     // straight into a note (the «Nueva nota» shortcut, a tapped notification)
@@ -461,7 +461,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   const saveAndGoHome = (): void => {
     useUi.getState().setSection({ kind: 'notes' });
     useUi.getState().setQuery('');
-    close({ toCard: false });
+    close({ toCard: false, confirm: true });
   };
 
   const setReminder = (reminder: Reminder | null): void => {

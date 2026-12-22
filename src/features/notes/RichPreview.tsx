@@ -1,3 +1,4 @@
+import { completeAt } from '@/ui/burst';
 import { previewDoc } from '@/core/preview';
 import { Fragment, useMemo, type ReactNode } from 'react';
 import type { RichDoc, RichNode } from '@/core/note';
@@ -146,7 +147,10 @@ function renderNode(node: RichNode, key: number, words: string[], path: number[]
               aria-label="Marcar tarea"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
-              onChange={() => onTask(path)}
+              onChange={(event) => {
+                if (event.currentTarget.checked) completeAt(event.currentTarget);
+                onTask(path);
+              }}
             />
           ) : (
             <span className={styles.box} aria-hidden="true">

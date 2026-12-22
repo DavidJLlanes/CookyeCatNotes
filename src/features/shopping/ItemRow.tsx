@@ -1,3 +1,4 @@
+import { completeAt } from '@/ui/burst';
 import { memo, useRef, useState } from 'react';
 import type { Product } from '@/core/shopping';
 import { Popover } from '@/features/notebook/popover/Popover';
@@ -50,7 +51,10 @@ export const ItemRow = memo(function ItemRow({ item, list, fresh }: ItemRowProps
           aria-checked={checked}
           aria-label={list === 'pending' ? fmt(t.shopping.markBought, { name: item.name }) : item.pending ? t.shopping.removeFromList : t.shopping.addToList}
           data-checked={checked || undefined}
-          onClick={tick}
+          onClick={(e) => {
+            if (list === 'pending' && !leaving) completeAt(e.currentTarget);
+            tick();
+          }}
         >
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M4.5 10.5l3.6 3.6 7.8-8.6" />

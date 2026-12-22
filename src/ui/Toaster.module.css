@@ -113,3 +113,21 @@
 :root[data-theme='dark'] .action {
   color: #fff;
 }
+
+.mark { flex: none; width: 30px; height: 30px; color: #ffda95; margin-right: -6px; }
+:root[data-theme='dark'] .mark { color: #7d461d; }
+.tick { stroke-dasharray: 1; animation: sign 440ms ease-out both; }
+.page { animation: fileAway 540ms var(--ease-out) both; }
+@keyframes sign {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes fileAway {
+  from { transform: translateY(-9px) rotate(-8deg); opacity: 0; }
+  60% { transform: translateY(2px); opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tick, .page { animation: none; }
+}
