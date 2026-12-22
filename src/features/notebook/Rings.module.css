@@ -30,7 +30,5 @@
 .rings[data-spread]::after { left:calc(50% - 9px); width:18px; }
 
 /* Same projection as the raised enamel controls, in the SVG's pixel grid. */
-.cast { translate:var(--cast-button); }
-.contact { translate:calc(2 * var(--light-x)) calc(2 * var(--light-y)); }
 .plateContact { translate:calc(3 * var(--light-x)) calc(3 * var(--light-y)); }
 .plateShade { translate:calc(6 * var(--light-x)) calc(6 * var(--light-y)); }
