@@ -358,21 +358,21 @@
   column-gap: 0;
 }
 .stage[data-writing='journal'] .spread > section:not([data-writing-page]) { display: none; }
-.stage[data-writing='journal'] .spread[data-mode='day'] > section[data-writing-page]:nth-of-type(n) {
+.stage[data-writing='journal'] .spread[data-mode='day'] > section[data-writing-page] {
   margin: 11px;
   padding: 4px 7px;
   overflow: hidden;
   scrollbar-gutter: auto;
 }
-.stage[data-short] .spread[data-mode='day'] > section[data-writing-page]:nth-of-type(n) {
+.stage[data-short] .spread[data-mode='day'] > section[data-writing-page] {
   margin-block: 4px;
   padding-block: 0;
 }
 :global(html[data-agenda-writing]) .bar { visibility: hidden; }
 
 @media (min-width: 721px) {
-  .stage[data-writing='journal'] .spread[data-mode='day'] > section[data-writing-page]:nth-of-type(n) {
+  .stage[data-writing='journal'] .spread[data-mode='day'] > section[data-writing-page] {
     padding-inline: clamp(24px, 5vw, 64px);
   }
-  .stage[data-writing='activity'] { padding-inline: max(20px, (100% - 1120px) / 2); }
+  .stage[data-writing='activity'] { padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right), (100% - 1120px) / 2); }
 }

@@ -107,3 +107,12 @@
 }
 :global([data-short]) .heading button { min-height: 32px; }
 :global([data-short]) .wrap { gap: 1px; }
+
+/* Do not allocate a single accelerated texture for a journal many screens tall. */
+:global([data-writing='journal']) .body::before { will-change: auto; }
+:global([data-writing='journal']) .heading span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.heading button { flex: none; }

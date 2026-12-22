@@ -3,6 +3,47 @@ import { flushNotes } from '@/features/notes/notesStore';
 
 type Mode = 'activity' | 'journal';
 
+interface Session {
+  mode: Mode;
+  page: HTMLElement;
+  target: HTMLElement;
+  scroll: number;
+  y: number;
+}
+
+// Keep native scrolling on the sheet. Scrolling the document would make iOS
+// chase the caret and shift the entire keyboard accessory bar.
+function revealSelection(host: HTMLElement, session: Session) {
+  const { page, mode, target } = session;
+  if (mode === 'activity') {
+    const bounds = page.getBoundingClientRect();
+    const row = (target.closest('form') ?? target).getBoundingClientRect();
+    const form = row.height > bounds.height - 16 ? target.getBoundingClientRect() : row;
+    if (form.bottom > bounds.bottom - 8) page.scrollTop += form.bottom - bounds.bottom + 8;
+    else if (form.top < bounds.top + 8) page.scrollTop += form.top - bounds.top - 8;
+    return;
+  }
+  const scroller = target.closest<HTMLElement>('[data-writing-scroll]');
+  if (!scroller) return;
+  // Compact only once per session so a line at the threshold cannot oscillate.
+  if (!host.hasAttribute('data-long') && scroller.scrollHeight > scroller.clientHeight + 4) {
+    host.dataset.long = '';
+  }
+  const selection = window.getSelection();
+  if (!selection?.focusNode || !target.contains(selection.focusNode) || !selection.isCollapsed) return;
+  const range = document.createRange();
+  range.setStart(selection.focusNode, selection.focusOffset);
+  range.collapse(true);
+  const caret = range.getBoundingClientRect();
+  const node = selection.focusNode;
+  const line = caret.height ? caret : (node instanceof Element ? node : node.parentElement)?.getBoundingClientRect();
+  if (!line) return;
+  const box = scroller.getBoundingClientRect();
+  const gap = Math.min(22, box.height / 5);
+  if (line.bottom > box.bottom - gap) scroller.scrollTop += line.bottom - box.bottom + gap;
+  else if (line.top < box.top + gap) scroller.scrollTop += line.top - box.top - gap;
+}
+
 // Move the existing sheet, never the focused node. Remounting it dismisses
 // the iOS keyboard and breaks composition and the current selection.
 export function useAgendaWriting(stage: RefObject<HTMLDivElement | null>, active: boolean, reduced: boolean) {
@@ -11,10 +52,14 @@ export function useAgendaWriting(stage: RefObject<HTMLDivElement | null>, active
     if (!active || !host) return;
     const root = document.documentElement;
     const viewport = window.visualViewport;
-    let session: { mode: Mode; page: HTMLElement; target: HTMLElement; scroll: number; y: number } | null = null;
+    let session: Session | null = null;
     let frame = 0;
     let closeTimer = 0;
     let animation: Animation | undefined;
+    // Some browsers remove the editing input on Enter without firing focusout.
+    const removed = new MutationObserver(() => {
+      if (session && !host.contains(session.target)) finish();
+    });
 
     function animate(from: DOMRect, to: DOMRect) {
       animation?.cancel();
@@ -39,31 +84,7 @@ export function useAgendaWriting(stage: RefObject<HTMLDivElement | null>, active
     const reveal = () => {
       frame = 0;
       if (!session) return;
-      const { page, mode, target } = session;
-      if (mode === 'activity') {
-        const bounds = page.getBoundingClientRect();
-        const form = (target.closest('form') ?? target).getBoundingClientRect();
-        if (form.bottom > bounds.bottom - 8) page.scrollTop += form.bottom - bounds.bottom + 8;
-        else if (form.top < bounds.top + 8) page.scrollTop += form.top - bounds.top - 8;
-        return;
-      }
-      const scroller = target.closest<HTMLElement>('[data-writing-scroll]');
-      if (!scroller) return;
-      // Compact only once per session so a line at the threshold cannot oscillate.
-      if (scroller.scrollHeight > scroller.clientHeight + 4) host.dataset.long = '';
-      const selection = window.getSelection();
-      if (!selection?.focusNode || !target.contains(selection.focusNode) || !selection.isCollapsed) return;
-      const range = document.createRange();
-      range.setStart(selection.focusNode, selection.focusOffset);
-      range.collapse(true);
-      const caret = range.getBoundingClientRect();
-      const node = selection.focusNode;
-      const line = caret.height ? caret : (node instanceof Element ? node : node.parentElement)?.getBoundingClientRect();
-      if (!line) return;
-      const box = scroller.getBoundingClientRect();
-      const gap = Math.min(22, box.height / 5);
-      if (line.bottom > box.bottom - gap) scroller.scrollTop += line.bottom - box.bottom + gap;
-      else if (line.top < box.top + gap) scroller.scrollTop += line.top - box.top - gap;
+      revealSelection(host, session);
     };
     const schedule = () => {
       if (session && !frame) frame = requestAnimationFrame(reveal);
@@ -80,6 +101,7 @@ export function useAgendaWriting(stage: RefObject<HTMLDivElement | null>, active
       if (!session) return;
       const { page, scroll, y, mode } = session;
       session = null;
+      removed.disconnect();
       const from = host.getBoundingClientRect();
       delete page.dataset.writingPage;
       delete root.dataset.agendaWriting;
@@ -112,6 +134,10 @@ export function useAgendaWriting(stage: RefObject<HTMLDivElement | null>, active
       const from = host.getBoundingClientRect();
       const changed = session?.mode !== mode;
       session = { mode, page, target, scroll: session?.scroll ?? page.scrollTop, y: session?.y ?? window.scrollY };
+      removed.disconnect();
+      // Observe structural changes, not every text mutation in the editor.
+      if (mode === 'activity') removed.observe(page, { childList: true, subtree: true });
+      else if (page.parentElement) removed.observe(page.parentElement, { childList: true });
       size();
       page.dataset.writingPage = '';
       root.dataset.agendaWriting = mode;

@@ -32,6 +32,12 @@ export async function testDayWriting(page, check, phone) {
     await field.blur();
     await keyboard(page, null);
     await page.waitForSelector('html:not([data-agenda-writing])', { timeout: 2500 });
+    await day.getByText('Visitar el museo', { exact: true }).first().tap();
+    const editing = day.locator('li input:focus');
+    await editing.fill('Visitar el museo de arte', { timeout: 4000 });
+    await editing.press('Enter');
+    await page.waitForSelector('html:not([data-agenda-writing])', { timeout: 2500 });
+    check(await day.getByText('Visitar el museo de arte', { exact: true }).isVisible(), 'edita y cierra una actividad');
   }
   const count = await pages.count();
   const key = await day.getAttribute('data-agenda-day');
@@ -53,6 +59,19 @@ export async function testDayWriting(page, check, phone) {
   const tools = await active.getByRole('toolbar').boundingBox();
   check(tools && tools.y + tools.height <= (phone ? 388 : 800), 'herramientas por encima del teclado');
   if (phone) {
+    for (const [width, height, visible] of [[320, 568, 260], [844, 390, 188], [768, 1024, 560]]) {
+      await page.setViewportSize({ width, height });
+      await keyboard(page, visible);
+      await page.waitForFunction(() => {
+        const area = document.querySelector('[data-writing-page] [data-writing-scroll]');
+        if (!area || !area.contains(document.activeElement)) return false;
+        const rect = area.getBoundingClientRect();
+        const caret = window.getSelection()?.getRangeAt(0).getBoundingClientRect();
+        return rect.height > 55 && rect.right <= innerWidth && caret.bottom <= rect.bottom + 1 &&
+          caret.top >= rect.top - 1 && rect.bottom < visualViewport.height;
+      }, null, { timeout: 3500 });
+      check(true, 'cursor visible en ' + width + '×' + height);
+    }
     await active.getByRole('button', { name: 'Guardar y volver a la agenda' }).tap({ timeout: 3500 });
     await keyboard(page, null);
   } else await page.keyboard.press('Escape');

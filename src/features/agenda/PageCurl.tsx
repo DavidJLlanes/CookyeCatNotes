@@ -452,7 +452,7 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
         className={styles.deck}
         data-spread={spread || undefined}
         onPointerDown={(e) => {
-          if ((e.target as Element).closest('input, textarea, button, [contenteditable="true"]') || document.documentElement.dataset.agendaWriting) return;
+          if ((e.target as Element).closest('input, textarea, select, [data-agenda-day] button, [contenteditable="true"]') || document.documentElement.dataset.agendaWriting) return;
           g.current.drag =
             e.pointerType === 'touch' && swipeAnywhere
               ? { id: e.pointerId, type: 'touch', start: { x: e.clientX, y: e.clientY }, from: { x: 0, y: 0 }, dir: 0, edge: false, active: false, trail: [], gain: 1 }
@@ -497,9 +497,9 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
         const p = local(e);
         const zone = s.peek ? 1 : zoneOf(p, box.clientWidth);
         const target = e.target as Element;
-        if (target.closest('input, textarea, button, [contenteditable="true"]') || document.documentElement.dataset.agendaWriting) return;
+        if (target.closest('input, textarea, select, [data-agenda-day] button, [contenteditable="true"]') || document.documentElement.dataset.agendaWriting) return;
         const busy =
-          !!target.closest('input, textarea, select, [draggable="true"]') ||
+          !!target.closest('[draggable="true"]') ||
           !!(document.activeElement && box.contains(document.activeElement) && document.activeElement.closest('[contenteditable="true"]'));
         const anywhere = e.pointerType !== 'mouse' && swipeAnywhere && !busy;
         if (!zone && !anywhere) return;
