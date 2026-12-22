@@ -71,7 +71,7 @@
   min-height: 44px;
   padding: 0 18px;
   border-radius: 999px;
-  background: var(--text);
-  color: var(--bg);
+  background: #59321e;
+  color: #fff5dc;
   font-weight: 700;
 }

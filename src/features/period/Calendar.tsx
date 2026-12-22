@@ -78,8 +78,10 @@ export function DateDial({ day, children }: { day: string; children: ReactNode }
   const [picked, set] = useState('');
   const open = (key: string) => { set(''); useAgendaView.getState().openDay(key); };
   return <>
-    <button type="button" className={css.trigger} aria-label={'Calendario perpetuo · ' + longDate(day)}
-      title="Calendario perpetuo" onClick={() => set(day)}>{children}</button>
+    <button type="button" className={css.trigger}
+      title="Calendario perpetuo" onClick={() => set(day)}>
+      <span className="visually-hidden">Calendario perpetuo · </span>{children}
+    </button>
     {picked && <Sheet open paper title="Calendario perpetuo" onClose={() => set('')} width={430}>
       <Wheels value={picked} change={set} />
       <p className={css.date} aria-live="polite">{longDate(picked)} · {picked.slice(0,4)}</p>

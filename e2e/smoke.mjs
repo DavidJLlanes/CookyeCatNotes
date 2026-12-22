@@ -187,6 +187,11 @@ async function desktop(browser) {
     await page.getByRole('button', { name: 'Versiones anteriores' }).click();
     const dialog = page.getByRole('dialog', { name: 'Versiones anteriores' });
     await dialog.getByText('Primera versión de la nota').first().click();
+    await dialog.getByRole('button', { name: 'Restaurar esta versión' }).waitFor({ state: 'visible' });
+    await dialog.evaluate(async node => {
+      const transitions = node.getAnimations({subtree:true}).filter(a => a.effect?.getTiming().iterations !== Infinity);
+      await Promise.allSettled(transitions.map(a => a.finished));
+    });
     await scan(page, 'el historial de versiones');
     await dialog.getByRole('button', { name: 'Restaurar esta versión' }).click();
     await waitFor(page, (n) => n.some((x) => x.text === 'Primera versión de la nota'), 'restaurar la versión');
