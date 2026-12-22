@@ -34,16 +34,30 @@ export async function testBinding(page, check) {
   }
   await button('Abrir agenda').click({ timeout: 5000 });
   if (desktop) {
-    const movesLeft = await front.evaluate(el => {
-      const turn = el.getAnimations()[0];
-      if (!turn) return false;
-      const duration = Number(turn.effect.getTiming().duration);
-      turn.currentTime = 0;
-      const start = el.getBoundingClientRect().left;
-      turn.currentTime = duration * 0.35;
-      return el.getBoundingClientRect().left < start - 10;
+    const turn = await front.evaluate(el => {
+      const root = el.parentElement;
+      const base = root.querySelector('[data-book-spread]');
+      const inside = root.querySelector('[data-book-reverse]');
+      if (!inside || !inside.inert) return null;
+      const animations = [el, base, inside].map(node => node.getAnimations()[0]);
+      const at = fraction => {
+        for (const animation of animations) {
+          animation.currentTime = Number(animation.effect.getTiming().duration) * fraction;
+        }
+        const rect = el.getBoundingClientRect();
+        const table = base.getBoundingClientRect();
+        const hinge = table.left + table.width / 2;
+        const angle = new DOMMatrix(getComputedStyle(el).transform).m11;
+        const back = new DOMMatrix(getComputedStyle(inside).transform).m11;
+        return { angle, back, edge: angle > 0 ? rect.right : rect.left,
+          gap: Math.abs(hinge - (angle > 0 ? rect.left : rect.right)) };
+      };
+      return [at(0), at(.30), at(.64), at(.85)];
     }, null, { timeout: 1500 });
-    check(movesLeft, 'la tapa gira hacia la izquierda en escritorio');
+    check(turn?.every(frame => frame.gap < 2), 'la portada sigue unida al eje de las anillas');
+    check(turn && turn[0].angle > 0 && turn[0].back < 0 && turn[3].angle < 0 &&
+      turn[3].back > 0 && turn[3].edge < turn[0].edge - face.width,
+      'la tapa gira hacia la izquierda y muestra el interior al pasar de canto');
   }
   await page.locator('[data-binding="open"]').waitFor({ timeout: 3000 });
   if (desktop) {

@@ -576,13 +576,14 @@
   container-type: inline-size;
   --front-half: min(25cqi, calc((var(--book-h) + 38px) * .30));
   --center-offset: 40px;
-  --turn: 820ms cubic-bezier(.37, .04, .18, 1) both;
+  --turn: 920ms cubic-bezier(.42, .04, .24, 1) both;
   --travel: normal;
 }
 .book[data-spread][data-binding='closing'] { --travel: reverse; }
 
 .book[data-spread] > .flap {
-  left: calc(50% + var(--center-offset) - var(--front-half));
+  left: 50%;
+  transform: translateX(calc(var(--center-offset) - 50%));
   right: auto;
   width: calc(2 * var(--front-half));
   border-radius: 12px 20px 20px 12px;
@@ -609,39 +610,54 @@
   translate: none;
   transform: translate3d(var(--latched), 0, 0);
 }
-.book[data-spread]:is([data-binding='opening'], [data-binding='closing']) > .cover {
-  animation: desktop-reveal var(--turn);
+
+/* A fixed cut at the rings separates the stationary page from the inside
+   of the moving board. No expanding window over the open calendar. */
+.book[data-spread]:is([data-binding='opening'], [data-binding='closing']) > [data-book-spread] {
+  clip-path: inset(-120px -140px -120px 50%);
+  animation: desktop-base var(--turn);
   animation-direction: var(--travel);
 }
+.book[data-spread] > [data-book-reverse] {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  clip-path: inset(-120px 50% -120px -140px);
+  backface-visibility: hidden;
+  animation: desktop-inside var(--turn);
+  animation-direction: var(--travel);
+}
+.book[data-spread] > [data-book-reverse] * { animation: none !important; }
 .book[data-spread]:is([data-binding='opening'], [data-binding='closing']) .strap {
   animation: desktop-snap var(--turn);
   animation-direction: var(--travel);
 }
-
-/* The embossed face travels left as it turns away. The spread opens
-   underneath from the same footprint and settles at its natural width. */
-@keyframes desktop-turn {
-  0% { transform: perspective(1900px) translate3d(0,0,0) rotateY(0deg); }
-  12% { transform: perspective(1900px) translate3d(-1%,0,3px) rotateY(-5deg); }
-  68% { transform: perspective(1900px) translate3d(-32%,0,0) rotateY(-91deg); }
-  100% { transform: perspective(1900px) translate3d(-48%,0,0) rotateY(-150deg); }
+.book[data-spread]:is([data-binding='opening'], [data-binding='closing']) [data-side] [role='tab'] {
+  animation: desktop-tabs var(--turn);
+  animation-direction: var(--travel);
 }
-@keyframes desktop-reveal {
-  0%, 9% {
-    transform: translate3d(var(--center-offset),0,0);
-    clip-path: inset(1px calc(50% - var(--front-half) + 1px) round 20px);
-  }
-  78% {
-    transform: translate3d(0,0,0);
-    clip-path: inset(0 0 round 20px);
-  }
-  100% {
-    transform: translate3d(0,0,0);
-    clip-path: inset(-100px -130px round 20px);
-  }
+@keyframes desktop-tabs {
+  0%, 15% { opacity: 0; }
+  46%, 100% { opacity: 1; }
+}
+
+/* The free edge travels left. The hinge moves with the centre of the
+   spread, from the left edge of the closed book to the final ring rail. */
+@keyframes desktop-turn {
+  0%, 8% { transform: translate3d(calc(var(--center-offset) - 50%),0,0) perspective(3200px) rotateY(0deg); }
+  100% { transform: translate3d(0,0,0) perspective(3200px) rotateY(-180deg); }
+}
+@keyframes desktop-base {
+  0%, 8% { transform: translate3d(calc(var(--center-offset) - var(--front-half)),0,0) scaleX(var(--fold-ratio)); }
+  100% { transform: translate3d(0,0,0) scaleX(1); }
+}
+@keyframes desktop-inside {
+  0%, 8% { transform: translate3d(calc(var(--center-offset) - var(--front-half)),0,0) scaleX(var(--fold-ratio)) perspective(3200px) rotateY(180deg); }
+  100% { transform: translate3d(0,0,0) scaleX(1) perspective(3200px) rotateY(0deg); }
 }
 @keyframes desktop-snap {
   0% { transform: translate3d(var(--latched),0,0); }
-  12% { transform: translate3d(calc(var(--latched) + 42px),0,0) rotate(-4deg); }
-  78%, 100% { transform: translate3d(0,0,0); }
+  8% { transform: translate3d(calc(var(--latched) + 40px),0,0) rotate(-4deg); }
+  100% { transform: translate3d(0,0,0); }
 }

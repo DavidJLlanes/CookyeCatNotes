@@ -4,6 +4,7 @@ import { monogram } from './binding/binding';
 import { inNotebook, useUi } from '@/features/shell/uiStore';
 import { type ReactNode } from 'react';
 import { bindingStyle, GiltEdges, Ribbon, type PlannerBinding } from './binding/BindingDetails';
+import { useSpreadTurn } from './binding/useSpreadTurn';
 import { useCover } from './binding/useCover';
 import { Leatherwork } from './Leatherwork';
 import { Rings } from './Rings';
@@ -26,6 +27,7 @@ export function Notebook({ spread, children, topTabs, sideTabs, planner }: Noteb
   const binding = useSettings(s => s.binding);
   const owner = useSettings(s => s.name);
   const cover = useCover(!!planner && binding.startClosed, still);
+  const pages = useSpreadTurn(spread && cover.moving);
   const front = cover.state !== 'open' && (
     <span className={styles.flap} data-book-front="" aria-hidden="true"
       onAnimationEnd={event => { if (event.target === event.currentTarget) cover.settle(); }}>
@@ -43,7 +45,7 @@ export function Notebook({ spread, children, topTabs, sideTabs, planner }: Noteb
       data-side-tabs={sideTabs && spread ? '' : undefined}
       data-opening={cover.state === 'opening' || undefined}
     >
-      <div className={styles.cover} data-book-spread="">
+      <div ref={pages} className={styles.cover} data-book-spread="">
         <Leatherwork />
         <div className={styles.inner} inert={cover.closed || cover.moving}>
           <GiltEdges spread={spread} />
