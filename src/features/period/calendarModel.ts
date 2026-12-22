@@ -9,7 +9,9 @@ export function parts(value: string) {
 }
 
 export function changeDate(value: string, field: 'day' | 'month' | 'year', next: number) {
-  const { year, month, day } = { ...parts(value), [field]: next };
+  const date = parts(value);
+  date[field] = next;
+  const { year, month, day } = date;
   const last = new Date(year, month, 0).getDate();
   return [year, pad(month), pad(Math.min(day, last))].join('-');
 }

@@ -177,6 +177,12 @@ async function desktop(browser) {
     await page.getByRole('button', { name:'Máquina de escribir', exact:true }).click({timeout:4000});
     await page.getByRole('button', { name: 'Salir de la máquina' }).click({timeout:4000});
     check((await editor(page).innerText()).includes('Texto reescrito'), 'modo máquina conserva el texto');
+    await page.getByRole('button', {name:'Recordarme', exact:true}).click({timeout:4000});
+    const reminder = page.getByRole('dialog',{ name: 'Recordatorio', exact:true });
+    await reminder.locator('input[type="time"]').fill('19:35',{timeout:4000});
+    check(await reminder.getByRole('img',{name:'Reloj de bolsillo · 19:35'}).isVisible(), 'reloj de bolsillo sincronizado');
+    await page.keyboard.press('Escape');
+    await reminder.waitFor({state:'hidden',timeout:4000});
     await page.getByRole('button', { name: 'Más opciones' }).click();
     await page.getByRole('button', { name: 'Versiones anteriores' }).click();
     const dialog = page.getByRole('dialog', { name: 'Versiones anteriores' });
