@@ -27,7 +27,7 @@ function Samples<K extends string>({ label, items, selected, choose }: {
   </fieldset>;
 }
 
-export function BindingPicker({ day, className }: { day: DayKey; className: string }) {
+export function BindingPicker({ day, className }: { day: DayKey; className?: string }) {
   const [open, show] = useState(false);
   const { name, binding, set } = useSettings();
   const patch = (change: Partial<Binding>) => set('binding', { ...binding, ...change });

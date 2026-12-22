@@ -1,6 +1,7 @@
 export async function testBinding(page, check) {
   const button = name => page.getByRole('button', { name, exact: true });
   const book = page.locator('[data-binding]').first();
+  await book.waitFor({ timeout: 5000 });
   const before = await book.boundingBox();
   await button('Personalizar encuadernación').click({ timeout: 5000 });
   const sheet = page.getByRole('dialog', { name: 'Encuadernación' });
