@@ -23,6 +23,8 @@ export async function testBinding(page, check) {
   const desktop = await book.evaluate(el => el.hasAttribute('data-spread'));
   const front = book.locator('[data-book-front]');
   const face = await front.boundingBox();
+  const hasGlow = () => book.evaluate(el => getComputedStyle(el, '::before').content !== 'none');
+  check(await hasGlow() === !desktop, 'iluminación de fondo solo en una hoja');
   if (desktop) {
     check(Math.abs(face.width / face.height - 0.6) < 0.01 &&
       Math.abs(face.x + face.width / 2 - closed.x - closed.width / 2 - 40) < 2,
@@ -36,6 +38,7 @@ export async function testBinding(page, check) {
   if (desktop) {
     const turn = await front.evaluate(el => {
       const root = el.parentElement;
+      if (getComputedStyle(root, '::before').content !== 'none') return null;
       const base = root.querySelector('[data-book-spread]');
       const inside = root.querySelector('[data-book-reverse]');
       if (!inside || !inside.inert) return null;
@@ -62,6 +65,7 @@ export async function testBinding(page, check) {
   await page.locator('[data-binding="open"]').waitFor({ timeout: 3000 });
   if (desktop) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    check(!await hasGlow(), 'fondo de escritorio sin halo al terminar la apertura');
     const spread = await book.locator('[data-book-spread]').boundingBox();
     check(Math.abs(spread.width - before.width) < 1, 'doble página a su ancho original');
   }

@@ -59,10 +59,10 @@
 }
 
 /*
- * The desk it rests on: warm lamplight pooling around the planner and the soft
- * shadow it leaves on the table. Static, behind everything.
+ * Keep the warm desk glow on single pages only. On desktop the cover
+ * casts its own shadow without tinting the background as it turns.
  */
-.book::before {
+.book:not([data-spread])::before {
   content: '';
   position: absolute;
   inset: -12% -14% -16%;
@@ -73,7 +73,7 @@
     radial-gradient(60% 55% at 42% 30%, rgba(255, 196, 120, 0.22), transparent 72%);
 }
 
-:root[data-theme='dark'] .book::before {
+:root[data-theme='dark'] .book:not([data-spread])::before {
   background:
     radial-gradient(46% 40% at 50% 98%, rgba(0, 0, 0, 0.5), transparent 70%),
     radial-gradient(62% 58% at 42% 28%, rgba(255, 176, 92, 0.16), transparent 72%);
@@ -601,7 +601,6 @@
 .book[data-spread] .monogram { text-indent: .13em; font-size: clamp(32px, 5dvh, 42px); }
 .book[data-spread][data-binding='closed'] > .flap { animation: none; }
 .book[data-spread][data-binding='closed'] > .cover { visibility: hidden; }
-.book[data-spread][data-binding='closed']::before { transform: scaleX(.48); }
 .book[data-spread] .strap {
   --latched: calc(-50cqi + var(--center-offset) + var(--front-half) - 40px);
   transition: none;
