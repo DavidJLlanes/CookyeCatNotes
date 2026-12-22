@@ -109,8 +109,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
       data-paper={hidden ? undefined : note.paper || undefined}
       style={{ ['--note-bg' as string]: `var(--note-${note.color})` }}
     >
-      {!hidden && (validSeal(note.seal) || validSeal(note.stitch)) && <WaxSeal place="card" value={note.seal} stitch={note.stitch} hasBorder={!!note.border}
-        save={trashed || selecting ? undefined : (patch) => useNotes.getState().update(note.id, patch)} />}
+      {!hidden && <WaxSeal place="card" value={note.seal} />}
       {!hidden && photos[0] && <PhotoThumb photo={photos[0]} more={photos.length - 1} fixed={mode === 'grid'} />}
       {!hidden && audios.map((media) => <MediaView key={media.id} noteId={note.id} media={media} query={highlight} />)}
       {title && (

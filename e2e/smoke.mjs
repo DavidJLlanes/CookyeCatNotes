@@ -241,27 +241,27 @@ async function phone(browser) {
     check((await editor(page).innerText()).includes('Desde el atajo'), 'tocar un aviso con la app cerrada abre su nota');
   });
   await step(page, 'tinta y cosido independientes', async () => {
-    const trigger = page.locator('[data-place="editor"] button');
+    const trigger = page.getByRole('button', { name: 'Personalizar nota', exact: true });
     const decorate = async (...choices) => {
       await trigger.click({ timeout: 5000 });
-      const tray = page.getByRole('dialog', { name: 'Sello y cosido' });
-      for (const name of choices) await tray.getByRole('button', { name }).click({ timeout: 4000 });
-      await tray.getByRole('button', { name: 'Aplicar' }).click();
+      const tray = page.getByRole('dialog', { name: 'Personalizar nota', exact: true });
+      for (const name of choices) await tray.getByRole('button', { name, exact: true }).click({ timeout: 4000 });
+      await page.keyboard.press('Escape');
       await tray.waitFor({ state: 'hidden', timeout: 4000 });
     };
     const saved = (seal, stitch, description) => waitFor(page, notes => notes.some(n =>
       n.text === 'Desde el atajo' && (n.seal ?? null) === seal && (n.stitch ?? null) === stitch), description);
-    await decorate('Verde bosque');
+    await decorate('Borde', 'Cosido', 'Verde bosque');
     await saved(null, 'done', 'cosido sin sello');
-    await decorate('Importante');
+    await decorate('Sello', 'Importante');
     await saved('important', 'done', 'tinta y cosido de colores distintos');
     const marked = (await dumpNotes(page)).find(n => n.text === 'Desde el atajo');
     await page.goto(BASE + '?note=' + marked.id);
     await page.waitForSelector('[data-place="editor"][data-stamp="important"] img', { timeout: 8000 });
     check(await page.locator('[role="dialog"] [data-stitch="done"]').first().isVisible(), 'el cosido se conserva al recargar');
-    await decorate('Sin cosido');
+    await decorate('Borde', 'Sin borde');
     await saved('important', null, 'quitar el hilo conserva la tinta');
-    await decorate('Sin sello', 'Azul petróleo');
+    await decorate('Sello', 'Sin sello', 'Borde', 'Cosido', 'Azul petróleo');
     await saved(null, 'pending', 'retirar el sello y elegir otro hilo');
     const evenStitch = async (container) => {
       const seam = page.locator(container + ' > [data-stitch="pending"]').first();

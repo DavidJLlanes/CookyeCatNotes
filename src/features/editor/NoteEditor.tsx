@@ -29,7 +29,7 @@ import { hintExit } from '@/features/board/exitHints';
 import { Sheet } from '@/ui/Sheet';
 import { usePrivacy, useUnlocked } from '@/features/privacy/privacyStore';
 import { useIsMobile, useMediaQuery } from '@/ui/useMediaQuery';
-import { BorderPicker, ColorPicker, PaperPicker } from './ColorPicker';
+import { AppearancePicker } from './ColorPicker';
 import { HistorySheet } from './HistorySheet';
 import { createExtensions } from './extensions';
 import { WritingBar } from './FormatBar';
@@ -546,8 +546,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                 onClick={() => close()}
               />
             )}
-            <WaxSeal place="editor" value={note.seal} stitch={note.stitch} hasBorder={!!note.border} beforeOpen={blurText}
-              save={trashed ? undefined : (patch) => store.update(noteId, patch)} />
+            <WaxSeal place="editor" value={note.seal} />
             <span className={styles.headerSpacer} />
             {!trashed && (
               <IconButton
@@ -677,7 +676,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                     />
                     <IconButton
                       icon="palette"
-                      label={t.note.color}
+                      label="Personalizar nota"
                       onPointerDown={keepTap}
                       onMouseDown={keepTap}
                       onClick={() => openSheet('color')}
@@ -726,11 +725,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       </motion.div>
 
       {exporting && <ExportDialog ids={[noteId]} close={() => setExporting(false)} />}
-      <Sheet open={panel === 'color'} onClose={() => setPanel(null)} title={t.note.color} tint={sheetTint}>
-        <ColorPicker value={note.color} onChange={(color) => store.update(noteId, { color })} />
-        <BorderPicker color={note.color} paper={note.paper} border={note.border} stitch={note.stitch}
-          onChange={(border, stitch) => store.update(noteId, { border, stitch })} />
-        <PaperPicker color={note.color} paper={note.paper} onChange={(paper) => store.update(noteId, { paper })} />
+      <Sheet open={panel === 'color'} onClose={() => setPanel(null)} title="Personalizar nota" tint={sheetTint}>
+        <AppearancePicker note={note} save={(patch) => store.update(noteId, patch)} />
       </Sheet>
       <Sheet open={panel === 'reminder'} onClose={() => setPanel(null)} title={t.reminder.title} tint={sheetTint}>
         <ReminderPicker value={reminder} onSave={setReminder} />

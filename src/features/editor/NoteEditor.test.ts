@@ -63,7 +63,7 @@ it('renders both icon rows together on mobile without a format toggle and saves 
     'Añadir foto',
     'Añadir audio',
     'Recordarme',
-    'Color',
+    'Personalizar nota',
     'Etiquetas',
     'Archivar',
     'Más opciones',

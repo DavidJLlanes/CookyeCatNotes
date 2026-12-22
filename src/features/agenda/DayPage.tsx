@@ -1,5 +1,5 @@
-import { memo, useMemo } from 'react';
-import { dayItems, todayKey, type AgendaMeta, type DayKey } from '@/core/agenda';
+import { memo, useMemo, useState } from 'react';
+import { dayNoteId, dayItems, todayKey, type AgendaMeta, type DayKey } from '@/core/agenda';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
 import { Inkwell } from '@/features/notebook/Engravings';
@@ -7,9 +7,14 @@ import { AddActivity } from './AddActivity';
 import { ActivityRow } from './ActivityRow';
 import { DayBody } from './DayBody';
 import { DayEvents } from './Events';
-import { DaySeal } from '@/features/seals/WaxSeal';
+import { Stitch, WaxSeal } from '@/features/seals/WaxSeal';
+import { AppearancePicker } from '@/features/editor/ColorPicker';
+import { useNotes } from '@/features/notes/notesStore';
+import { useUnlocked } from '@/features/privacy/privacyStore';
+import { Sheet } from '@/ui/Sheet';
+import { IconButton } from '@/ui/IconButton';
 import { Flourish } from '@/features/notebook/Ornaments';
-import { carryOver, moveActivity } from './agendaActions';
+import { ensureDay, carryOver, moveActivity } from './agendaActions';
 import { readDrop, hasDrop } from './drag';
 import { dayNumber, longDate, weekdayName } from './format';
 import type { AgendaIndex } from './useAgenda';
@@ -37,6 +42,11 @@ function Chevron({ dir, onClick }: { dir: 'prev' | 'next'; onClick?(): void }) {
 
 /** One sheet: the day's activities (schedule, states, routines) and its written page. */
 export const DayPage = memo(function DayPage({ day, meta: given, routines, onPrev, onNext }: DayPageProps) {
+  const [customizing, setCustomizing] = useState<DayKey | null>(null);
+  const unlocked = useUnlocked();
+  const note = useNotes((s) => s.notes[dayNoteId(day)]);
+  const hidden = !!note?.locked && !unlocked;
+  const current = !hidden && note?.trashedAt === null ? note : undefined;
   const meta = metaOf(given);
   const items = useMemo(() => dayItems(meta.activities, routines, day, meta.skipped), [meta, routines, day]);
   const today = day === todayKey();
@@ -45,6 +55,10 @@ export const DayPage = memo(function DayPage({ day, meta: given, routines, onPre
   return (
     <section
       className={styles.page}
+      data-paper={current?.paper || undefined}
+      data-note-border={current?.border || undefined}
+      data-tinted={current && current.color !== 'default' || undefined}
+      style={current ? { ['--day-stock' as string]: `var(--note-${current.color})` } : undefined}
       aria-label={longDate(day)}
       onDragOver={(e) => {
         if (hasDrop(e.dataTransfer)) {
@@ -64,7 +78,17 @@ export const DayPage = memo(function DayPage({ day, meta: given, routines, onPre
         }
       }}
     >
-      <DaySeal day={day} />
+      {current?.border ? <i className="note-trim" aria-hidden="true" /> : <Stitch value={current?.stitch} />}
+      {!hidden && <>
+        <div className={styles.appearance}>
+          <WaxSeal place="day" value={current?.seal} />
+          <IconButton label="Personalizar día" icon="palette" onClick={() => setCustomizing(day)} />
+        </div>
+        <Sheet open={customizing === day} onClose={() => setCustomizing(null)} title="Personalizar día">
+          <AppearancePicker note={current ?? { color: 'default' }}
+            save={(patch) => useNotes.getState().update(ensureDay(day).id, patch)} />
+        </Sheet>
+      </>}
       <header className={styles.head}>
         <Chevron dir="prev" onClick={onPrev} />
         <div className={styles.title}>

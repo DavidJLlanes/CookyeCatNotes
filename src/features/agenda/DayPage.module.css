@@ -217,3 +217,20 @@
   color: #6b4f2c;
   opacity: 0.8;
 }
+
+.appearance {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.appearance > [data-place='day'][data-stamp] { margin: 0; }
+.page:is([data-paper], [data-tinted], [data-note-border]) {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--stock-layer, none), var(--day-tint, transparent);
+}
+.page[data-tinted] {
+  --day-tint: color-mix(in srgb, var(--day-stock) 78%, transparent);
+}

@@ -161,9 +161,9 @@ async function editorFlow(page, { mobile, tag }) {
   // centered vertically across the two rows.
   const bars = await dialog.locator('[data-writing-tools]').count();
   const casillas = await dialog.locator('[data-writing-tools]').getByRole('button', { name: 'Casillas' }).count();
-  const colorVisible = await dialog.getByRole('button', { name: 'Color' }).isVisible();
+  const colorVisible = await dialog.getByRole('button', { name: 'Personalizar nota' }).isVisible();
   const formatBox = await dialog.locator('[data-writing-tools]').boundingBox();
-  const colorBox = await dialog.getByRole('button', { name: 'Color' }).boundingBox();
+  const colorBox = await dialog.getByRole('button', { name: 'Personalizar nota' }).boundingBox();
   const okBox = await dialog.getByRole('button', { name: 'Guardar y volver a notas' }).boundingBox();
   const dockMid = formatBox && colorBox ? (formatBox.y + (colorBox.y + colorBox.height)) / 2 : 0;
   const okMid = okBox ? okBox.y + okBox.height / 2 : -100;
@@ -178,7 +178,7 @@ async function editorFlow(page, { mobile, tag }) {
   check(byTitle(s, 'Alfa ' + tag)?.pinned, 'fijar desde el editor');
 
   // --- Color ----------------------------------------------------------------
-  await dialog.getByRole('button', { name: 'Color' }).click();
+  await dialog.getByRole('button', { name: 'Personalizar nota' }).click();
   await settle(page, 400);
   await page.getByRole('radio', { name: 'Menta' }).click();
   await page.keyboard.press('Escape');

@@ -1,12 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useReducedEffects } from '@/ui/useReducedEffects';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { dayNoteId, type DayKey } from '@/core/agenda';
-import type { Note, Seal } from '@/core/note';
-import { ensureDay } from '@/features/agenda/agendaActions';
+import type { Seal } from '@/core/note';
 import { useUnlocked } from '@/features/privacy/privacyStore';
 import { useNotes } from '@/features/notes/notesStore';
 import { feedback } from '@/features/sound/feedback';
-import { Sheet } from '@/ui/Sheet';
-import { useReducedEffects } from '@/ui/useReducedEffects';
 import done from './done.svg';
 import important from './important.svg';
 import special from './special.svg';
@@ -99,100 +97,43 @@ export function MonthSeal({ day, prefix }: { day: DayKey; prefix: string }) {
   </span>;
 }
 
-export function DaySeal({ day }: { day: DayKey }) {
-  const note = useNotes((s) => s.notes[dayNoteId(day)]);
-  const unlocked = useUnlocked();
-  if (note?.locked && !unlocked) return <div aria-hidden className={styles.slot} data-place="day" />;
-  const current = note?.trashedAt === null ? note : undefined;
-  return <>
-    <Stitch value={current?.stitch} />
-    <WaxSeal key={day} place="day" value={current?.seal} stitch={current?.stitch}
-      save={(patch) => useNotes.getState().update(ensureDay(day).id, patch)} />
-  </>;
-}
-
-interface Props {
-  hasBorder?: boolean;
-  place: 'card' | 'editor' | 'day';
-  value?: Seal | null;
-  stitch?: Seal | null;
-  save?: (patch: Pick<Note, 'seal' | 'stitch'>) => void;
-  beforeOpen?: () => void;
-}
-
-export function WaxSeal({ place, value, stitch, hasBorder, save, beforeOpen }: Props) {
+export function WaxSeal({ place, value }: { place: 'card' | 'editor' | 'day'; value?: Seal | null }) {
   const seal = validSeal(value);
-  const thread = validSeal(stitch);
-  const [ink, setInk] = useState(seal);
-  const [sewing, setSewing] = useState(thread);
-  const [open, setOpen] = useState(false);
-  const reduced = useReducedEffects();
-  const hold = useRef(0);
+  const last = useRef(seal);
   const art = useRef<HTMLImageElement>(null);
-  const applied = useRef(false);
-  const stop = () => window.clearTimeout(hold.current);
-  useEffect(() => () => window.clearTimeout(hold.current), []);
-  useEffect(() => {
-    if (!applied.current || open) return;
-    applied.current = false;
-    if (reduced || !seal) return;
+  const reduced = useReducedEffects();
+  useLayoutEffect(() => {
+    const changed = last.current !== seal;
+    last.current = seal;
+    if (reduced || !changed || !seal) return;
     art.current?.animate?.([
       { transform: 'translateY(-8px) scale(1.38)', opacity: 0 },
       { transform: 'scale(.88)', opacity: 1, offset: .47 },
       { transform: 'scale(1.06)', offset: .72 },
       { transform: 'scale(1)' },
-    ], { duration: 380, delay: 120, fill: 'backwards', easing: 'ease-out' });
-  }, [open, reduced, seal]);
+    ], { duration: 380, easing: 'ease-out' });
+  }, [seal, reduced]);
+  if (!seal) return null;
+  const [src, name] = stamps[seal];
+  return <div className={styles.slot} data-place={place} data-stamp={seal}>
+    <img ref={art} key={seal} className={styles.stamp} src={src} draggable={false} alt={name} />
+  </div>;
+}
 
-  const show = () => {
-    stop();
-    beforeOpen?.();
-    setInk(seal);
-    setSewing(thread);
-    setOpen(true);
+export function SealPicker({ value, choose }: { value?: Seal | null; choose(key: Seal | null): void }) {
+  const selected = validSeal(value);
+  const pick = (key: Seal | null) => {
+    if (key === selected) return;
+    feedback(key ? 'stamp' : 'soft');
+    choose(key);
   };
-  const apply = () => {
-    if (save && (ink !== seal || sewing !== thread)) {
-      applied.current = ink !== seal;
-      save({ ...(ink !== seal ? { seal: ink } : {}), ...(sewing !== thread ? { stitch: sewing } : {}) });
-      feedback(ink && ink !== seal ? 'stamp' : 'soft');
-    }
-    setOpen(false);
-  };
-  if (!seal && (place === 'card' || !save) && !open) return null;
-  const label = 'Sello y cosido' + (seal ? ' · ' + stamps[seal][1] : '') + (thread ? ' · ' + palette[thread].name : '');
-  const image = seal ? <img ref={art} className={styles.stamp} src={stamps[seal][0]} draggable={false} alt={save ? '' : stamps[seal][1]} /> :
-    <svg viewBox="0 0 42 32" className={styles.empty} aria-hidden="true">
-      <rect x="2" y="4" width="38" height="24" rx="5" strokeDasharray="4 3"/>
-      <path d="M14 16h14M21 9v14" strokeWidth="2.4"/>
-    </svg>;
-  return <div className={styles.slot} data-place={place} data-stamp={seal ?? undefined}
-    onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-    {save ? <button type="button" className={styles.trigger} title={label} aria-haspopup="dialog"
-      aria-label={label}
-      onClick={show} onContextMenu={(e) => { e.preventDefault(); show(); }}
-      onPointerDown={(e) => { if (e.isPrimary && e.button === 0) hold.current = window.setTimeout(show, 450); }}
-      onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop}>
-      {image}
-    </button> : image}
-    {save && <Sheet open={open} onClose={() => setOpen(false)} title="Sello y cosido" paper width={460}>
-      <h3 className={styles.caption}>Sello de tinta</h3>
-      <div className={styles.tray}>
-        {keys.map((key) => <button key={key} type="button" aria-pressed={key === ink} onClick={() => setInk(key)}>
-          <img src={stamps[key][0]} alt={stamps[key][1]} draggable={false} />
-        </button>)}
-        <button type="button" aria-pressed={!ink} onClick={() => setInk(null)}>Sin sello</button>
-      </div>
-      <h3 className={styles.caption}>Cosido artesanal</h3>
-      {hasBorder && <p className={styles.caption}>Al aplicar un hilo se quitará el borde actual.</p>}
-      <div className={styles.tray}>
-        {keys.map((key) => <button key={key} type="button" aria-pressed={key === sewing} onClick={() => setSewing(key)}>
-          <Stitch value={key} />{palette[key].name}
-        </button>)}
-        <button type="button" aria-pressed={!sewing} onClick={() => setSewing(null)}>Sin cosido</button>
-      </div>
-      <button className={styles.apply} type="button" onClick={apply}>Aplicar</button>
-    </Sheet>}
+  return <div className={styles.tray} role="group" aria-label="Sello de tinta">
+    {keys.map((key) => (
+      <button key={key} type="button" aria-pressed={key === selected} onClick={() => pick(key)}>
+        <img src={stamps[key][0]} alt={stamps[key][1]} draggable={false} />
+      </button>
+    ))}
+    <button type="button" aria-pressed={!selected} onClick={() => pick(null)}>Sin sello</button>
   </div>;
 }
 

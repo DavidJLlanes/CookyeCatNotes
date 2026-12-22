@@ -1,4 +1,7 @@
-import { Stitch, ThreadPicker, validSeal } from '@/features/seals/WaxSeal';
+import { useState } from 'react';
+import type { Note } from '@/core/note';
+import '@/ui/stationery.css';
+import { SealPicker, Stitch, ThreadPicker, validSeal } from '@/features/seals/WaxSeal';
 import { AnimatePresence, motion } from 'motion/react';
 import { NOTE_COLORS, type Seal, type NoteBorder, type NoteColor, type Paper } from '@/core/note';
 import { feedback } from '@/features/sound/feedback';
@@ -145,4 +148,27 @@ export function BorderPicker({ color, paper, border, stitch, onChange }: BorderP
       </div>}
     </fieldset>
   );
+}
+
+const sections = ['Color', 'Borde', 'Papel', 'Sello'] as const;
+type Appearance = Pick<Note, 'color' | 'paper' | 'border' | 'stitch' | 'seal'>;
+
+export function AppearancePicker({ note, save }: {
+  note: Appearance;
+  save(patch: Partial<Appearance>): void;
+}) {
+  const [section, select] = useState<typeof sections[number]>('Color');
+  return <>
+    <div className={styles.sections} role="group" aria-label="Personalización">
+      {sections.map((name) => (
+        <button type="button" key={name} aria-pressed={section === name}
+          onClick={() => select(name)}>{name}</button>
+      ))}
+    </div>
+    {section === 'Color' && <ColorPicker value={note.color} onChange={(color) => save({ color })} />}
+    {section === 'Borde' && <BorderPicker color={note.color} paper={note.paper} border={note.border}
+      stitch={note.stitch} onChange={(border, stitch) => save({ border, stitch })} />}
+    {section === 'Papel' && <PaperPicker color={note.color} paper={note.paper} onChange={(paper) => save({ paper })} />}
+    {section === 'Sello' && <SealPicker value={note.seal} choose={(seal) => save({ seal })} />}
+  </>;
 }
