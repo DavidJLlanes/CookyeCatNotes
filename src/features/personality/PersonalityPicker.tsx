@@ -51,6 +51,7 @@ export function PersonalityPicker({ note, save }: Props) {
         label="Clip al fijar la nota"
         value={note.clip ?? 'brass'}
         options={[
+          ['none', 'Sin clip'],
           ['brass', 'Latón'],
           ['copper', 'Cobre'],
           ['steel', 'Acero'],

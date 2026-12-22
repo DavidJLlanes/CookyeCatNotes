@@ -70,8 +70,12 @@ function Clip({ metal }: { metal: Personality['clip'] }) {
   );
 }
 
+function showsClip(note: Sheet) {
+  return note.pinned && note.clip !== 'none';
+}
+
 function hasHeader(note: Sheet) {
-  return Boolean(note.pinned || note.tack || note.tag?.trim() || note.tape || note.postcard);
+  return Boolean(showsClip(note) || note.tack || note.tag?.trim() || note.tape || note.postcard);
 }
 
 export function canBleedPhoto(note: Sheet) {
@@ -86,7 +90,7 @@ export function Details({ note }: { note: Sheet }) {
       {note.tape && <i aria-hidden="true" className={styles.tape} />}
       {note.tack && <i aria-hidden="true" className={styles.tack} data-material={note.tack} />}
       {tag && <span className={styles.tag}>{tag}</span>}
-      {note.pinned && <Clip metal={note.clip} />}
+      {showsClip(note) && <Clip metal={note.clip} />}
       {note.postcard && <Postmark />}
     </div>
   );

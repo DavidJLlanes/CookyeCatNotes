@@ -1,7 +1,7 @@
 // Flat optional fields let the existing three-way sync merge each choice separately.
 // Missing fields are valid on notes created before these finishes existed.
 export interface Personality {
-  clip?: 'brass' | 'copper' | 'steel';
+  clip?: 'none' | 'brass' | 'copper' | 'steel';
   tack?: 'porcelain' | 'glass' | 'metal' | null;
   frame?: 'instant' | 'corners' | 'baryta' | null;
   tag?: string;
