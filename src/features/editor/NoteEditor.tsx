@@ -699,7 +699,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
 
       {exporting && <ExportDialog ids={[noteId]} close={() => setExporting(false)} />}
       <Sheet open={panel === 'color'} onClose={() => setPanel(null)} title="Personalizar nota" tint={sheetTint}>
-        <AppearancePicker note={note} save={(patch) => store.update(noteId, patch)} />
+        <AppearancePicker note={note} details={{ id: note.id, pinned: note.pinned }} save={(patch) => store.update(noteId, patch)} />
       </Sheet>
       <Sheet open={panel === 'reminder'} onClose={() => setPanel(null)} title={t.reminder.title} tint={sheetTint}>
         <ReminderPicker value={reminder} onSave={setReminder} />

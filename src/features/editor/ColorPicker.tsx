@@ -152,16 +152,20 @@ export function BorderPicker({ color, paper, border, stitch, onChange }: BorderP
   );
 }
 
-const sections = ['Color', 'Borde', 'Papel', 'Sello', 'Detalles'] as const;
+const sharedSections = ['Color', 'Borde', 'Papel', 'Sello'] as const;
+const noteSections = [...sharedSections, 'Detalles'] as const;
 type Appearance = Personality & Pick<Note, 'color' | 'paper' | 'border' | 'stitch' | 'seal'>;
 
-export function AppearancePicker({ note, save }: {
-  note: Appearance & Pick<Note, 'id' | 'pinned'>;
+export function AppearancePicker({ note, save, details }: {
+  note: Appearance;
+  // Day pages share paper and ink controls, but have no card or pin.
+  details?: Pick<Note, 'id' | 'pinned'>;
   save(patch: Partial<Appearance>): void;
 }) {
-  const [section, select] = useState<typeof sections[number]>('Color');
+  const sections = details ? noteSections : sharedSections;
+  const [section, select] = useState<typeof noteSections[number]>('Color');
   return <>
-    <div className={styles.sections} role="group" aria-label="Personalización">
+    <div className={styles.sections} data-details={details ? true : undefined} role="group" aria-label="Personalización">
       {sections.map((name) => (
         <button type="button" key={name} aria-pressed={section === name}
           onClick={() => select(name)}>{name}</button>
@@ -172,6 +176,6 @@ export function AppearancePicker({ note, save }: {
       stitch={note.stitch} onChange={(border, stitch) => save({ border, stitch })} />}
     {section === 'Papel' && <PaperPicker color={note.color} paper={note.paper} onChange={(paper) => save({ paper })} />}
     {section === 'Sello' && <SealPicker value={note.seal} choose={(seal) => save({ seal })} />}
-    {section === 'Detalles' && <PersonalityPicker note={note} save={save} />}
+    {section === 'Detalles' && details && <PersonalityPicker note={{...note, ...details}} save={save} />}
   </>;
 }
