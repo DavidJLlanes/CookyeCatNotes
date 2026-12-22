@@ -686,7 +686,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
             <IconButton
               className={styles.saveAndHome}
               icon="check"
-              iconSize={28}
+              iconSize={25}
               label={t.note.saveAndHome}
               sound={null}
               onPointerDown={keepTap}

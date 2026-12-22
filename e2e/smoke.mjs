@@ -115,6 +115,19 @@ async function step(page, name, fn) {
 
 const editor = (page) => page.locator('.ProseMirror').first();
 
+async function checkSaveButton(page) {
+  const button = page.getByRole('button', { name: 'Guardar y volver a notas', exact: true });
+  const circular = await button.evaluate((el) => {
+    const face = el.getBoundingClientRect();
+    const mark = el.querySelector('svg[data-glyph="check"]').getBoundingClientRect();
+    return el.offsetWidth === 48 && el.offsetHeight === 48 && getComputedStyle(el).borderRadius === '50%' &&
+      Math.abs(face.width - face.height) < 0.5 &&
+      Math.abs(mark.left + mark.width / 2 - face.left - face.width / 2) < 1 &&
+      Math.abs(mark.top + mark.height / 2 - face.top - face.height / 2) < 1;
+  });
+  check(circular, 'botón de guardar circular con la marca centrada');
+}
+
 async function desktop(browser) {
   console.log('escritorio');
   const { ctx, page } = await openApp(browser, { viewport: { width: 1280, height: 800 } });
@@ -127,6 +140,7 @@ async function desktop(browser) {
     await page.getByText('Escribe una nota…').first().click();
     await editor(page).click();
     await page.keyboard.type('Primera versión de la nota');
+    await checkSaveButton(page);
     await waitFor(page, (n) => n.some((x) => x.text === 'Primera versión de la nota'), 'la nota se guarda');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(600);
@@ -228,6 +242,7 @@ async function phone(browser) {
     await editor(page).click();
     await page.keyboard.type('Nota desde el móvil');
     await waitFor(page, (n) => n.some((x) => x.text === 'Nota desde el móvil'), 'crear nota en el móvil');
+    await checkSaveButton(page);
     await scan(page, 'el editor en el móvil');
   });
   // Opened straight into a note: the home-screen shortcut and a tapped reminder.

@@ -289,30 +289,50 @@
     no-repeat top / 100% 1px;
 }
 
-.saveAndHome {
-  width: 50px;
-  height: 50px;
+/* One circular brass setting, with the enamel and the rim painted on
+   the same box. Never stretch it when the two toolbar rows expand. */
+.dock .saveAndHome[data-size] {
+  --diameter: 48px;
+  --gloss: #ffedd15c;
+  box-sizing: border-box;
+  width: var(--diameter);
+  height: var(--diameter);
+  flex: none;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  padding: 0;
   margin: 2px 2px 2px 8px;
   align-self: center;
-  color: #fff;
+  color: #fff9e9;
   background:
-    radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, 0.54), transparent 55%),
-    var(--brand-grad);
+    radial-gradient(ellipse 75% 48% at var(--glint-x, 34%) 0%, var(--gloss), transparent 95%) padding-box,
+    radial-gradient(circle at 42% 32%, #a65830, #793719 62%, #50220f) padding-box,
+    conic-gradient(from 25deg, #ab7235, #fff1b6 13%, #956027 29%, #e6b96b 48%,
+      #83511f 61%, #eac279 76%, #fff6cf 87%, #ab7235) border-box;
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -2.5px 0 rgba(0, 0, 0, 0.16),
-    0 10px 22px -6px rgba(215, 92, 28, 0.65);
+    inset 0 0 0 1px #491f0c99,
+    inset 0 2px 2px #fff3cc66,
+    inset 0 -3px 4px #34120155,
+    0 0 0 0.5px #6733118c,
+    0 1px 2px #461b0640,
+    0 4px 8px -3px #4e25094d;
 }
 
-.saveAndHome svg {
-  filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.18));
+.saveAndHome svg[data-glyph='check'] {
+  stroke-width: 2.45;
+  filter: drop-shadow(0 1px 0 #411904b3);
 }
 
-.saveAndHome:hover {
-  color: #fff;
-  background:
-    radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, 0.62), transparent 55%),
-    var(--brand-grad);
+:root[data-liquid] .dock .saveAndHome {
+  --gloss: #fff6db99;
+}
+
+:root .dock .saveAndHome[data-size]:active {
+  box-shadow: inset 0 2px 5px #34120199, 0 0 0 1px #80502788;
+}
+
+@media (forced-colors: active) {
+  .dock .saveAndHome[data-size] { border-color: ButtonText; }
 }
 
 .root[data-mobile] .dock {
@@ -436,10 +456,6 @@
   background: var(--crystal-button);
   box-shadow: var(--crystal-line);
 }
-:root[data-liquid] :is(.saveAndHome) {
-  background: var(--crystal-glaze), var(--brand-grad);
-  box-shadow: var(--crystal-depth);
-}
-:root[data-liquid] :is(:is(.backButton, .saveAndHome, .menuItem):active) {
+:root[data-liquid] :is(:is(.backButton, .menuItem):active) {
   box-shadow: var(--crystal-line), inset 0 0 15px var(--crystal-press);
 }
