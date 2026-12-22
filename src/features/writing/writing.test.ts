@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { createNote, isNoteEmpty } from '@/core/note';
+import { displayTitle } from '@/core/content';
+import { CONTENT_FIELDS, createNote, isNoteEmpty } from '@/core/note';
 import { copyWriting, isInk } from '@/core/writing';
 import { nibPath, nibPoint } from './nib';
 
@@ -20,6 +21,13 @@ it('keeps handwritten-only notes and duplicates their strokes independently', ()
   expect(copy.handwriting).toEqual(n.handwriting);
   expect(copy.handwriting?.[0]?.points).not.toBe(n.handwriting?.[0]?.points);
   expect(isNoteEmpty({ ...n, handwriting: [] })).toBe(true);
+});
+
+it('treats handwriting as content: it names the note and counts as an edit', () => {
+  const n = createNote('a', 1, { handwriting: [{ ink: 'royal', points: [[1, 2, 1]] }] });
+  expect(displayTitle(n)).toBe('Nota manuscrita');
+  expect(CONTENT_FIELDS).toContain('handwriting');
+  expect(isNoteEmpty(createNote('b', 1, { tag: 'Viajes' }))).toBe(false);
 });
 
 it('accepts only named ink colours', () => {

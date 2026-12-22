@@ -13,7 +13,7 @@ import { testBinding, testClosedCover } from './binding.mjs';
  * Exits 1 on any failure; serious or critical axe findings count as failures.
  * Screenshots of failures go to e2e/out/.
  */
-import { testDayWriting } from './agendaWriting.mjs';
+import { testDayPen, testDayWriting, testDiaryTwice } from './agendaWriting.mjs';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync } from 'node:fs';
 
@@ -229,6 +229,11 @@ async function desktop(browser) {
     await scan(page, 'la agenda');
     await step(page, 'encuadernación en PC', () => testBinding(page, check));
     await step(page, 'diario en escritorio', () => testDayWriting(page, check, false));
+    await step(page, 'diario en dos pestañas', () => testDiaryTwice(page, check, async (other) => {
+      await other.goto(BASE);
+      await other.waitForSelector('main', { timeout: 20000 });
+      await other.getByRole('button', { name: 'Agenda', exact: true }).first().click({ timeout: 8000 });
+    }));
     await step(page, 'calendario perpetuo', async () => {
       await page.getByRole('button', {name:/^Calendario perpetuo/}).first().click({timeout:4000});
       const dial = page.getByRole('dialog',{ name:'Calendario perpetuo' });
@@ -500,6 +505,7 @@ async function phone(browser) {
     await page.getByRole('button', { name: 'Agenda', exact: true }).last().tap({ timeout: 7000 });
     await step(page, 'encuadernación móvil', () => testBinding(page, check));
     await testDayWriting(page, check, true);
+    await step(page, 'pluma en la agenda', () => testDayPen(page, check));
   });
   await step(page, 'portada permanente', () => testClosedCover(page, check));
   await ctx.close();

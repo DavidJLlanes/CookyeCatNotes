@@ -108,6 +108,12 @@ const GAP = 48;
 const EDGE = 44;
 const PEEK = { x: -64, y: -48 };
 
+/**
+ * React hands the events of a sheet opened from a page (pen, calendar wheels…) to the page
+ * too, although it is drawn elsewhere: those must never take hold of the paper.
+ */
+const onPaper = (e: { target: EventTarget; currentTarget: Element }) => e.currentTarget.contains(e.target as Node);
+
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
@@ -470,6 +476,7 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
         className={styles.deck}
         data-spread={spread || undefined}
         onPointerDown={(e) => {
+          if (!onPaper(e)) return;
           if ((e.target as Element).closest('input, textarea, select, [data-agenda-day] button, [contenteditable="true"]') || document.documentElement.dataset.agendaWriting) return;
           g.current.drag =
             e.pointerType === 'touch' && swipeAnywhere
@@ -526,7 +533,7 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
       }}
       onPointerDown={(e) => {
         const s = g.current;
-        if (!e.isPrimary || e.button !== 0 || s.drag) return;
+        if (!onPaper(e) || !e.isPrimary || e.button !== 0 || s.drag) return;
         const box = deck.current!;
         const p = local(e);
         const zone = s.peek ? 1 : zoneOf(p, box.clientWidth);
@@ -558,7 +565,7 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
       }}
       onPointerMove={(e) => {
         const s = g.current;
-        if (s.drag) return;
+        if (s.drag || !onPaper(e)) return;
         const box = deck.current!;
         const p = local(e);
         // A mouse near the outer corner lifts it a little, as an invitation.

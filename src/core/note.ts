@@ -91,7 +91,7 @@ export interface Note extends Personality, Writing {
   /** Version stamp: bumped on every change (sync and merge rely on it). */
   updatedAt: number;
   /**
-   * When the person last changed what the note says (title, body, media).
+   * When the person last changed what the note says (title, body, media, handwriting).
    * Archiving, pinning, moving or undoing never touch it, so "recent" order
    * stays put. Missing on notes saved before v1.6.4: fall back to updatedAt.
    */
@@ -147,19 +147,20 @@ export function isListedNote(note: Pick<Note, 'agenda' | 'shop'>): boolean {
 }
 
 /** Fields whose change counts as editing the note (see `Note.editedAt`). */
-export const CONTENT_FIELDS = ['title', 'doc', 'text', 'media'] as const;
+export const CONTENT_FIELDS = ['title', 'doc', 'text', 'media', 'handwriting'] as const;
 
 export function editedAt(note: Pick<Note, 'editedAt' | 'updatedAt'>): number {
   return note.editedAt ?? note.updatedAt;
 }
 
-export function isNoteEmpty(note: Pick<Note, 'title' | 'text' | 'reminder' | 'doc' | 'media' | 'seal' | 'stitch' | 'handwriting'>): boolean {
+export function isNoteEmpty(note: Pick<Note, 'title' | 'text' | 'reminder' | 'doc' | 'media' | 'seal' | 'stitch' | 'handwriting' | 'tag'>): boolean {
   return (
     note.title.trim() === '' &&
     note.text.trim() === '' &&
     !note.seal &&
     !note.stitch &&
     !note.handwriting?.length &&
+    !note.tag?.trim() &&
     !note.media?.length &&
     note.reminder === null &&
     !docHasCheckedTasks(note.doc)

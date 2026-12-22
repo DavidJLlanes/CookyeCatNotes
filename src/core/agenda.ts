@@ -193,8 +193,13 @@ export function dayItems(
 }
 
 /** A day page worth a dot on the calendar: it has activities or something written. */
-export function hasContent(note: { text: string; agenda?: AgendaMeta; trashedAt: number | null }): boolean {
-  return note.trashedAt === null && Boolean(note.text.trim() || note.agenda?.activities?.length);
+export function hasContent(note: {
+  text: string;
+  agenda?: AgendaMeta;
+  trashedAt: number | null;
+  handwriting?: readonly unknown[];
+}): boolean {
+  return note.trashedAt === null && Boolean(note.text.trim() || note.agenda?.activities?.length || note.handwriting?.length);
 }
 
 /** Minutes before the time an activity can warn: at the time, 5, 15, 30 min, 1 h or a day before. */
