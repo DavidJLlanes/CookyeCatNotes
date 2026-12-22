@@ -175,7 +175,7 @@ export function AppearancePicker({ note, save, details }: {
       ))}
     </div>
     {['Color','Sello','Borde'].includes(section) && (
-      <div aria-hidden="true" style={{position:'relative',isolation:'isolate',borderRadius:12,height:70,overflow:'hidden',
+      <div data-stock-preview="" aria-hidden="true" style={{position:'relative',isolation:'isolate',borderRadius:12,height:70,overflow:'hidden',
         background:'var(--note-' + note.color + ')',boxShadow:'inset 0 0 0 1px #8f633955',pointerEvents:'none'}}>
         <Pigment color={note.color} />
         <Stitch value={note.border ? null : note.stitch} />

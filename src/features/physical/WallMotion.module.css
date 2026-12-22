@@ -1,7 +1,7 @@
 /* The lift pivots at the opposite edge. A curved highlight follows the
    actual pickup point, without recomputing layout during pointer moves. */
 .lift {
-  position:relative; transform-origin:var(--hinge);
+  position:relative; transform-origin:var(--hinge); will-change:transform,clip-path;
   animation:bend 330ms cubic-bezier(.16,.76,.26,1) both;
 }
 .lift::after, .crush::after {

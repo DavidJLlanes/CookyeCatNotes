@@ -2,6 +2,8 @@
   position:absolute; inset:0; pointer-events:none; overflow:hidden; border-radius:inherit;
   opacity:0; z-index:1; mix-blend-mode:multiply;
 }
+:global([data-stock-preview]) .wash { mix-blend-mode:normal;
+}
 .wash i {
   position:absolute; width:165%; height:165%; left:-47%; top:-14%; border-radius:49% 52% 45% 55%;
   box-shadow:0 0 16px 9px currentColor; color:#96662229; transform-origin:50% 50%;

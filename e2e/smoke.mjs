@@ -438,6 +438,28 @@ async function phone(browser) {
       });
       await page.waitForTimeout(200);
     }
+    for (const [destination, direction] of [['archive',1], ['trash',-1]]) {
+      await card.waitFor({timeout:4000});
+      await measure(destination, async () => {
+        await card.evaluate((node, dir) => {
+          const box = node.getBoundingClientRect();
+          for (const type of ['pointerdown','pointermove','pointerup']) {
+            node.dispatchEvent(new PointerEvent(type, {
+              pointerId:21, isPrimary:true, pointerType:'touch', button:0, bubbles:true,
+              clientX:box.left + box.width/2 + (type === 'pointerdown' ? 0 : dir*box.width*.7),
+              clientY:box.top + box.height/2,
+            }));
+          }
+        },direction);
+        const copy = page.locator('[data-destination="' + destination + '"]').first();
+        await copy.waitFor({state:'attached',timeout:3000});
+        await copy.waitFor({state:'detached',timeout:3000});
+      });
+      await page.getByRole('button',{name:'Deshacer',exact:true}).last().click({timeout:4000});
+      await card.waitFor({timeout:4000});
+      await page.waitForTimeout(600);
+      check(true, 'deshacer tras la animación de ' + destination);
+    }
     await page.emulateMedia({ reducedMotion: 'reduce' });
   });
   await step(page, 'cristal y tema móvil', async () => {

@@ -1,3 +1,4 @@
+import { pickupArc } from '@/features/physical/curl';
 import physical from '@/features/physical/WallMotion.module.css';
 import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
@@ -89,11 +90,18 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
   const ref = useRef<HTMLDivElement>(null);
   const x = useMotionValue(placement.x);
   const y = useMotionValue(placement.y);
+  const grab = useRef<[number,number]>([.5,.5]);
+  const liftedSheet = useRef<HTMLDivElement>(null);
   const lift = useMotionValue(1);
   const tilt = useMotionValue(0);
   const kind = leaving && !reduced ? exitHints.get(cellKey) : undefined;
   const destination = kind === 'archive' || kind === 'trash' ? kind : undefined;
-  const swipeX = useMotionValue(destination ? 0 : swipedTo);
+  const swipeX = useMotionValue(swipedTo);
+  useLayoutEffect(() => {
+    if (!destination || !swipedTo) return;
+    const slide = animate(swipeX, 0, {duration:.24,ease:[.22,.6,.35,1]});
+    return () => slide.stop();
+  },[destination,swipedTo,swipeX]);
   const threshold = Math.min(120, placement.width * 0.33);
   const revealOpacity = useTransform(swipeX, (v) => Math.min(1, Math.abs(v) / (threshold * 0.6)));
   const revealScale = useTransform(swipeX, (v) =>
@@ -255,6 +263,16 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
     s.raf = requestAnimationFrame(autoScroll);
   };
 
+  useLayoutEffect(() => {
+    const face = liftedSheet.current;
+    if (!dragging || reduced || !face?.animate) return;
+    const [u,v] = grab.current;
+    const shapes = pickupArc(u,v,face.offsetWidth,face.offsetHeight);
+    const bend = face.animate(shapes.map(clipPath => ({clipPath})), {
+      duration:380, fill:'forwards', easing:'cubic-bezier(.22,.72,.3,1)',
+    });
+    return () => bend.cancel();
+  },[dragging,reduced]);
   const activate = (clientX: number, clientY: number, startDrag = () => cb.current.onDragStart(cellKey)): void => {
     const s = g.current;
     if (!startDrag()) return;
@@ -263,6 +281,7 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
       const rect = node.getBoundingClientRect();
       const u = Math.max(0,Math.min(1,(clientX-rect.left)/rect.width));
       const v = Math.max(0,Math.min(1,(clientY-rect.top)/rect.height));
+      grab.current = [u,v];
       node.style.setProperty('--pickup', u*100 + '% ' + v*100 + '%');
       node.style.setProperty('--hinge', (1-u)*100 + '% ' + (1-v)*100 + '%');
       node.style.setProperty('--pitch', ((v-.5)*12 || 2) + 'deg');
@@ -304,6 +323,7 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
       const action = v > 0 ? cb.current.swipe?.right : cb.current.swipe?.left;
       if (action && Math.abs(v) >= threshold) {
         if (!reduced && (action.icon === 'archive' || action.icon === 'trash')) {
+          hintSwipe(cellKey, v);
           action.run();
           void animate(swipeX, 0, spring.bouncy);
           return;
@@ -526,6 +546,7 @@ export const BoardCell = memo(function BoardCell(props: BoardCellProps) {
       )}
       <motion.div style={{ x: swipeX, height: fixedHeight ? '100%' : undefined }}>
         <motion.div
+          ref={liftedSheet}
           className={[styles.inner, dragging && !reduced ? physical.lift :
             destination === 'archive' ? physical.file : destination === 'trash' ? physical.crush : ''].join(' ')}
           variants={{
