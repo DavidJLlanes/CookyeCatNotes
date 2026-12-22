@@ -1,0 +1,31 @@
+/* Only the photo surface gets a mount. Captions, drawing coordinates and lightboxes stay intact. */
+[data-frame] :is(figure[data-photo-thumb], figure[data-photo-id]) > div:first-child {
+  position: relative;
+  box-shadow: 0 2px 5px #30190542;
+  border-radius: 2px;
+}
+[data-frame='instant'] :is(figure[data-photo-thumb], figure[data-photo-id]) {
+  padding: 6px 6px 18px;
+  background: #fffaf0;
+  color: #482f1d;
+  box-shadow: 1px 3px 6px #35170836;
+  box-sizing: border-box;
+}
+[data-frame='corners'] :is(figure[data-photo-thumb], figure[data-photo-id]) > div:first-child::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, #2c1c15 8px, #a58250 10px, #45301c 12px, transparent 13px),
+    linear-gradient(225deg, #2c1c15 8px, #a58250 10px, #45301c 12px, transparent 13px),
+    linear-gradient(315deg, #2c1c15 8px, #a58250 10px, #45301c 12px, transparent 13px),
+    linear-gradient(45deg, #2c1c15 8px, #a58250 10px, #45301c 12px, transparent 13px);
+}
+[data-frame='baryta'] :is(figure[data-photo-thumb], figure[data-photo-id]) > div:first-child {
+  outline: 4px solid #f7f1df;
+  outline-offset: -4px;
+}
+[data-frame='baryta'] :is(figure[data-photo-thumb], figure[data-photo-id]) > div:first-child img {
+  filter: grayscale(0.95) sepia(0.18) contrast(1.12);
+}

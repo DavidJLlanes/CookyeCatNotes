@@ -134,7 +134,7 @@
 
 .sections {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(60px, 1.3fr);
   padding: 4px;
   margin-bottom: 16px;
   border-radius: 22px;

@@ -1,3 +1,5 @@
+import { PersonalityPicker } from '@/features/personality/PersonalityPicker';
+import type { Personality } from '@/core/personality';
 import { useState } from 'react';
 import type { Note } from '@/core/note';
 import '@/ui/stationery.css';
@@ -150,11 +152,11 @@ export function BorderPicker({ color, paper, border, stitch, onChange }: BorderP
   );
 }
 
-const sections = ['Color', 'Borde', 'Papel', 'Sello'] as const;
-type Appearance = Pick<Note, 'color' | 'paper' | 'border' | 'stitch' | 'seal'>;
+const sections = ['Color', 'Borde', 'Papel', 'Sello', 'Detalles'] as const;
+type Appearance = Personality & Pick<Note, 'color' | 'paper' | 'border' | 'stitch' | 'seal'>;
 
 export function AppearancePicker({ note, save }: {
-  note: Appearance;
+  note: Appearance & Pick<Note, 'id' | 'pinned'>;
   save(patch: Partial<Appearance>): void;
 }) {
   const [section, select] = useState<typeof sections[number]>('Color');
@@ -170,5 +172,6 @@ export function AppearancePicker({ note, save }: {
       stitch={note.stitch} onChange={(border, stitch) => save({ border, stitch })} />}
     {section === 'Papel' && <PaperPicker color={note.color} paper={note.paper} onChange={(paper) => save({ paper })} />}
     {section === 'Sello' && <SealPicker value={note.seal} choose={(seal) => save({ seal })} />}
+    {section === 'Detalles' && <PersonalityPicker note={note} save={save} />}
   </>;
 }

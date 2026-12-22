@@ -120,10 +120,6 @@
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
-/* Leave room for the pin only where there is one. */
-.card[data-pinned] .title {
-  padding-right: 22px;
-}
 .title + .body {
   margin-top: 1px;
 }
@@ -184,27 +180,6 @@
 .chip[data-state='done'] {
   text-decoration: line-through;
   opacity: 0.7;
-}
-
-.pinBadge {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  color: var(--text-2);
-}
-/* Over a photo the pin sits on a small glass disc, so it reads on any picture. */
-.card:has(> [data-photo-thumb]:first-child) .pinBadge {
-  top: 10px;
-  right: 10px;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  color: #fff;
-  background: rgb(20 16 14 / 0.4);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 .actions {
@@ -366,9 +341,7 @@
   .card[data-mode='grid'] .chip[data-label]::before {
     display: none;
   }
-  .card[data-mode='grid'][data-pinned] .title {
-    padding-right: 16px;
-  }
+
 }
 
 /* Just a photo: the card is the picture, edge to edge. */
@@ -397,16 +370,6 @@
 .card[data-sealed] { padding-top: 57px; }
 .card[data-sealed][data-kind='photo'] { padding-top: 64px; }
 .card[data-sealed][data-bare-photo] figure { margin-top: -6px; }
-.card[data-sealed][data-pinned] .pinBadge { top: 53px; }
-.card[data-sealed][data-pinned] :is(.title, .body:first-of-type) { padding-right: 17px; }
-.card[data-sealed][data-pinned][data-kind='photo'] .pinBadge {
-  top: 62px;
-  background: #fff5df;
-  border-radius: 50%;
-  z-index: 1;
-  color: #54301c;
-}
-
 /* Paint the glint separately from the drag spring and the stitched border. */
 :global([data-dragging]) .card::before {
   content: '';

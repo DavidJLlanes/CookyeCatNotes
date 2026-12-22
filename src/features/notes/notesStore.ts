@@ -1,3 +1,4 @@
+import { copyPersonality } from '@/core/personality';
 import type { AssetPart, Attachment } from '@/core/media';
 import { useUi } from '@/features/shell/uiStore';
 import { create } from 'zustand';
@@ -502,6 +503,7 @@ export const useNotes = create<NotesStore>()((set, get) => {
         stitch: src.stitch,
         paper: src.paper,
         border: src.border,
+        ...copyPersonality(src),
         labels: [...src.labels],
         archived: src.archived,
         locked: src.locked,

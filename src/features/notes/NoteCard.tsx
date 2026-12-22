@@ -1,3 +1,4 @@
+import { canBleedPhoto, Details, Fold, Folio, sheetAttributes } from '@/features/personality/Details';
 import '@/ui/stationery.css';
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { Label, Note } from '@/core/note';
@@ -88,6 +89,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
     <article
       className={styles.card}
       data-note-card=""
+      {...(hidden ? {} : sheetAttributes(note))}
       data-sealed={(!hidden && validSeal(note.seal)) || undefined}
       data-mode={mode}
       data-phrase={phrase || undefined}
@@ -95,6 +97,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
       data-pinned={note.pinned || undefined}
       data-bare-photo={
         (!hidden &&
+          canBleedPhoto(note) &&
           photos.length > 0 &&
           !title &&
           !hasBody &&
@@ -110,9 +113,10 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
       style={{ ['--note-bg' as string]: `var(--note-${note.color})` }}
     >
       {!hidden && <WaxSeal place="card" value={note.seal} />}
+      {!hidden && <Details note={note} />}
       {!hidden && photos[0] && <PhotoThumb photo={photos[0]} more={photos.length - 1} fixed={mode === 'grid'} />}
       {!hidden && audios.map((media) => <MediaView key={media.id} noteId={note.id} media={media} query={highlight} />)}
-      {title && (
+      {!hidden && title && (
         <h3 className={styles.title}>
           <Highlight text={title} query={highlight} />
         </h3>
@@ -133,7 +137,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
         !title && !note.media?.length && <p className={styles.placeholder}>{t.note.bodyPlaceholder}</p>
       )}
 
-      {(reminder || note.agenda?.day || noteLabels.length > 0 || showTime) && (
+      {!hidden && (reminder || note.agenda?.day || noteLabels.length > 0 || showTime) && (
         <div className={styles.meta}>
           {reminder && (
             <span
@@ -166,11 +170,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
         </span>
       )}
 
-      {note.pinned && (
-        <span className={styles.pinBadge} aria-label={t.sections.pinned}>
-          <Icon name="pinFilled" size={16} />
-        </span>
-      )}
+      {!hidden && <Folio note={note} />}
 
       <div className={styles.actions} onPointerDown={stop} onClick={stop}>
         {trashed ? (
@@ -210,6 +210,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
           </>
         )}
       </div>
+      {!hidden && note.folded && <Fold />}
       {!hidden && note.border && <i className="note-trim" aria-hidden="true" />}
       {!hidden && <Stitch value={note.border ? null : note.stitch} />}
     </article>

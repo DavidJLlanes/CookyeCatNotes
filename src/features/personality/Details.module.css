@@ -1,0 +1,199 @@
+.details,
+.folio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  position: relative;
+}
+.details {
+  padding: 3px 0 6px;
+}
+.clip {
+  order: -1;
+  margin-right: 2px;
+  margin-left: 2px;
+  position: relative;
+  transform: rotate(14deg);
+  width: 15px;
+  height: 31px;
+  filter: drop-shadow(1px 2px 1px #32180966);
+  --dark: #754313;
+  --mid: #e4ac54;
+}
+.clip[data-metal='copper'] {
+  --dark: #763523;
+  --mid: #ed956e;
+}
+.clip[data-metal='steel'] {
+  --dark: #454856;
+  --mid: #bccbd1;
+}
+.tack {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 23%, white 5%, #fdf4e6 19%, #ddcebc 56%, #827060 82%);
+  box-shadow:
+    1px 2px 1px #45270655,
+    4px 6px 5px #34190644,
+    inset -1px -1px 2px #51322b66;
+}
+.tack[data-material='glass'] {
+  background: radial-gradient(
+    circle at 30% 24%,
+    white 5%,
+    #ecffff99 12%,
+    #699d9e69 43%,
+    #22575a99 63%,
+    #baffff 79%
+  );
+}
+.tack[data-material='metal'] {
+  background: radial-gradient(
+    circle at 34% 30%,
+    #fff9da,
+    #edc475 17%,
+    #80420c 43%,
+    #4a2607 58%,
+    #ffd486 72%,
+    #643309
+  );
+}
+.tape {
+  width: min(44%, 88px);
+  height: 22px;
+  transform: rotate(-5deg);
+  background:
+    repeating-linear-gradient(86deg, #fff1c229 0 1px, transparent 1px 3px),
+    linear-gradient(155deg, #bd883d75, #ffe7a4aa, #a9743470);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    97% 21%,
+    100% 42%,
+    96% 58%,
+    99% 78%,
+    97% 100%,
+    0 100%,
+    3% 77%,
+    1% 64%,
+    4% 31%
+  );
+}
+.tag {
+  position: relative;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  padding: 5px 9px 5px 23px;
+  margin-top: 6px;
+  border-radius: 9px 3px 3px 9px;
+  background:
+    radial-gradient(circle at 11px 50%, #633918 2px, #e6ba71 3px, #956123 4px, transparent 5px),
+    linear-gradient(135deg, #efd4a1, #cc9d60);
+  font:
+    italic 600 14px Georgia,
+    serif;
+  color: #50290e;
+  box-shadow: 0 2px 3px #4e291e40;
+  transform: rotate(-2deg);
+}
+.tag::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: -9px;
+  bottom: 50%;
+  width: 4px;
+  border: 1px solid #845730;
+  border-radius: 50%;
+  box-shadow: 1px 0 #f1d8a2;
+  transform: rotate(-14deg);
+}
+.postmark {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  font:
+    700 11px Georgia,
+    serif;
+  letter-spacing: 0.14em;
+  border-bottom: 3px double color-mix(in srgb, currentColor 32%, transparent);
+}
+.postmark svg {
+  margin-left: auto;
+  max-width: 100%;
+}
+.folio {
+  justify-content: flex-end;
+  min-height: 17px;
+  margin-top: 5px;
+  gap: 3px;
+}
+.folio small {
+  font:
+    10px Georgia,
+    serif;
+  letter-spacing: 0.08em;
+  opacity: 0.78;
+}
+.fold {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  left: 0;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(45deg, #47260754 28%, #986c3c 49%, #fff8df 51%, #e0c493 85%);
+  border-radius: 0 4px 0 12px;
+  box-shadow: 2px -2px 3px #44210835;
+}
+:global([data-torn]) {
+  clip-path: polygon(
+    0 3px,
+    4% 0,
+    8% 3px,
+    14% 1px,
+    19% 4px,
+    23% 1px,
+    31% 3px,
+    37% 0,
+    39% 2px,
+    49% 1px,
+    53% 4px,
+    61% 0,
+    70% 3px,
+    79% 1px,
+    84% 3px,
+    95% 0,
+    100% 4px,
+    100% calc(100% - 3px),
+    95% 100%,
+    91% calc(100% - 4px),
+    84% 100%,
+    72% calc(100% - 3px),
+    64% 100%,
+    59% calc(100% - 4px),
+    53% 100%,
+    48% calc(100% - 2px),
+    34% 100%,
+    24% calc(100% - 4px),
+    18% 100%,
+    8% calc(100% - 3px),
+    0 100%
+  );
+}
+:global([data-torn])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: repeating-linear-gradient(72deg, #ffeccca8 0 1px, #77491e44 1px 1.5px, transparent 1.5px 4px);
+  mask: linear-gradient(black, transparent 6px, transparent calc(100% - 6px), black);
+}

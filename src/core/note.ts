@@ -1,3 +1,4 @@
+import type { Personality } from './personality';
 import type { AgendaMeta } from './agenda';
 import type { ShopItem } from './shopping';
 /**
@@ -65,7 +66,7 @@ export type NoteBorder = 'gold' | 'metal' | 'die-cut' | 'aged';
 export type Paper = 'cotton' | 'recycled' | 'parchment' | 'washi' | 'card';
 export type Seal = 'done' | 'important' | 'special' | 'favorite' | 'pending';
 
-export interface Note {
+export interface Note extends Personality {
   seal?: Seal | null;
   /** Independent thread colour, keyed by the original ink palette. */
   stitch?: Seal | null;

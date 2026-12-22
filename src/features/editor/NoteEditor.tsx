@@ -1,3 +1,4 @@
+import { Details, Fold, Folio, sheetAttributes } from '@/features/personality/Details';
 import '@/ui/stationery.css';
 import { documentSnapshot, snapshotText } from './documentSnapshot';
 import { EditorContent, useEditor } from '@tiptap/react';
@@ -478,12 +479,14 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
         aria-modal="true"
         aria-label={displayTitle(note, true)}
         data-color={note.color}
+        {...sheetAttributes(note)}
         data-note-border={note.border || undefined}
         data-paper={note.paper || undefined}
         style={{
           ['--note-bg' as string]: `var(--note-${note.color})`,
         }}
       >
+        {note.folded && <Fold />}
         {note.border && <i className="note-trim" aria-hidden="true" />}
         <Stitch value={note.border ? null : note.stitch} />
         <div ref={innerRef} className={styles.inner}>
@@ -531,6 +534,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           </div>
 
           <div className={styles.scroll} data-lead={lead || undefined}>
+            <Details note={note} />
             <textarea
               ref={titleRef}
               className={styles.title}
@@ -592,6 +596,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                 </motion.div>
               )}
             </AnimatePresence>
+            <Folio note={note} />
             <p className={styles.meta} title={`${t.note.created} ${formatFull(note.createdAt)}`}>
               {wordCount > 0 && (
                 <>

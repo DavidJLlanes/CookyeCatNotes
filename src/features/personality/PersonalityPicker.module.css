@@ -1,0 +1,50 @@
+.picker {
+  display: grid;
+  gap: 14px;
+  color: var(--text);
+  font-size: 14px;
+}
+.picker fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.picker legend,
+.picker label {
+  font-weight: 650;
+  padding: 0 0 6px;
+}
+.picker button,
+.picker input {
+  font: inherit;
+  font-weight: 500;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  border-radius: 14px;
+  border: 1px solid transparent;
+  padding: 7px 10px;
+  min-height: 40px;
+}
+.picker button[aria-pressed='true'] {
+  border-color: currentColor;
+  font-weight: 700;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.picker input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  font-size: 16px;
+}
+.sample {
+  position: relative;
+  padding: 6px 12px;
+  background: var(--note-bg, var(--bg-elevated));
+  box-shadow: inset 0 0 0 1px #93745455;
+  border-radius: 10px;
+}
