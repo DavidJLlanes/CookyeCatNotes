@@ -58,6 +58,8 @@ export function Rings({ spread }: { spread: boolean }) {
   const rx = (holeR - holeL) / 2;
   const cx = (holeR + holeL) / 2;
   const ry = 15;
+  // On a single sheet the left leg continues down into the rail slot.
+  const leg = spread ? 0 : 5;
   const count = 6;
   const span = Math.max(0, h - 170);
   const ys = h ? Array.from({ length: count }, (_, i) => 85 + (span * i) / (count - 1)) : [];
@@ -71,6 +73,12 @@ export function Rings({ spread }: { spread: boolean }) {
           <defs>
             <clipPath id={g('west')}><rect width={cx+.15} height={h}/></clipPath>
             <clipPath id={g('east')}><rect x={cx} width={w-cx} height={h}/></clipPath>
+            {/* Fade the projected shadow before the wire touches the sheet. */}
+            <linearGradient id={g('projection')} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#2a1606" />
+              <stop offset=".28" stopColor="#2a1606" stopOpacity=".84" />
+              <stop offset=".7" stopColor="#2a1606" stopOpacity="0" />
+            </linearGradient>
             {/* Raised socket, lit on the upper left like the rail. */}
             <linearGradient id={g('socket')} x1="0" y1="0" x2="0.35" y2="1">
               <stop offset="0" stopColor="var(--metal-light)" />
@@ -108,25 +116,19 @@ export function Rings({ spread }: { spread: boolean }) {
           <Plate x={rail} w={plateW} h={h} ys={ys} id={g('')} />
 
           {ys.map((y) => {
-            const top = `M${holeL} ${y} A${rx} ${ry} 0 0 1 ${holeR} ${y}`;
-            const shadow = (drop: number) => {
-              const reach = rx * .5523;
-              const crown = y - ry + drop;
-              const mid = cx + drop * .5;
-              return `M${holeL} ${y} C${holeL} ${y-8} ${mid-reach} ${crown} ${mid} ${crown}
-                S${holeR} ${y-8} ${holeR} ${y}`;
-            };
-            // Parallel contours follow the curve right down to both feet.
-            const arc = (r: number) => `M${holeL - r} ${y} A${rx + r} ${ry + r} 0 0 1 ${holeR + r} ${y}`;
+            const pivot = y + leg;
+            const arc = (r: number) =>
+              `M${holeL - r} ${pivot} V${y} A${rx + r} ${ry + r} 0 0 1 ${holeR + r} ${y}`;
+            const top = arc(0);
             return (
               <g key={y} fill="none" strokeLinecap="round">
-                <Socket x={holeL} y={y} metal={!spread} finish={g('socket')} />
+                <Socket x={holeL} y={pivot} metal={!spread} finish={g('socket')} />
                 <Socket x={holeR} y={y} finish={g('socket')} />
                 <defs><g id={g('wire'+y)}>
                 {/* Upper half over everything: shadow on the paper, dark rim, gold, specular line. */}
                 {/* Shadow falls away from the crown and meets the wire at both feet. */}
-                <path d={shadow(4)} stroke="#2a1606" strokeOpacity=".16" strokeWidth="7" strokeLinecap="butt" />
-                <path d={shadow(1.7)} stroke="#2a1606" strokeOpacity=".24" strokeWidth="6" strokeLinecap="butt" />
+                <path d={top} style={{ translate: 'var(--cast-button)' }} stroke={`url(#${g('projection')})`} strokeOpacity=".16" strokeWidth="7" strokeLinecap="butt" />
+                <path d={top} style={{ translate: 'calc(2 * var(--light-x)) calc(2 * var(--light-y))' }} stroke={`url(#${g('projection')})`} strokeOpacity=".24" strokeWidth="6" strokeLinecap="butt" />
                 <path d={top} stroke="var(--chocolate)" strokeWidth="6.8" />
                 <path d={top} stroke={`url(#${g('ring')})`} strokeWidth="5.4" />
                 <path d={arc(-2)} stroke="#4a2509" strokeOpacity=".87" strokeWidth="1.45" />
@@ -138,12 +140,12 @@ export function Rings({ spread }: { spread: boolean }) {
                 <path d={top} stroke={`url(#${g('sheen')})`} strokeWidth="4.2" />
                 </g></defs>
                 {[-1,1].map(side => <g key={side} data-jaw={side}
-                  style={{ transformOrigin: (side < 0 ? holeL : holeR) + 'px ' + y + 'px' }}>
+                  style={{ transformOrigin: (side < 0 ? holeL : holeR) + 'px ' + (side < 0 ? pivot : y) + 'px' }}>
                   <g clipPath={'url(#' + g(side < 0 ? 'west' : 'east') + ')'}>
                     <use href={'#' + g('wire'+y)} />
                   </g>
                 </g>)}
-                <SocketLip x={holeL} y={y} metal={!spread} finish={g('socket')} />
+                <SocketLip x={holeL} y={pivot} metal={!spread} finish={g('socket')} />
                 <SocketLip x={holeR} y={y} finish={g('socket')} />
               </g>
             );
@@ -162,9 +164,9 @@ function Socket({ x, y, metal, finish }: SocketProps) {
     <g transform={`translate(${x} ${y})`}>
       {metal ? (
         <>
-          <ellipse cx=".6" cy="1" rx="6.8" ry="4.6" fill="#261104" opacity=".42" />
-          <ellipse rx="6.5" ry="4.4" fill={`url(#${finish})`} stroke="var(--chocolate)" strokeWidth=".65" />
-          <ellipse rx="5" ry="3.1" fill="#251407" />
+          <rect x="-8.6" y="-3.3" width="17.2" height="6.6" rx="3.3" fill={`url(#${finish})`} />
+          <rect x="-8" y="-2.7" width="16" height="5.4" rx="2.7" fill="#221207" />
+          <path d="M-7 0 Q-7 -1.9 -5 -1.9 H5 Q7 -1.9 7 0" stroke="#120904" strokeWidth="1" />
         </>
       ) : (
         <>
@@ -183,8 +185,8 @@ function SocketLip({ x, y, metal, finish }: SocketProps) {
       <path d="M-4.4 0 Q0 3 4.4 0 A4.4 3.5 0 0 1 -4.4 0" fill="#2b1709" />
       {metal ? (
         <>
-          <path d="M-6.5 0 Q0 4 6.5 0 A6.5 4.4 0 0 1 -6.5 0" fill={`url(#${finish})`} />
-          <path d="M-6 0.3 Q-3 2 1 2" stroke="var(--metal-light)" strokeWidth=".65" />
+          <path d="M-8 0 Q-8 1.3 -5.3 1.3 H5.3 Q8 1.3 8 0 Q8 3.3 5.3 3.3 H-5.3 Q-8 3.3 -8 0" fill={`url(#${finish})`} />
+          <path d="M-5.3 2.8 H5.3" stroke="var(--metal-light)" strokeWidth=".55" />
         </>
       ) : (
         <path d="M-4.9 0 Q0 4 4.9 0 A4.9 4.1 0 0 1 -4.9 0" fill="#ead6ad" />
