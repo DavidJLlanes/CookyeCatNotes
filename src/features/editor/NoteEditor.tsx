@@ -13,7 +13,7 @@ import { editedAt, isNoteEmpty, type Reminder } from '@/core/note';
 import { isReminderPending } from '@/core/reminder';
 import { LabelPicker } from '@/features/labels/LabelPicker';
 import { noteActions } from '@/features/notes/noteActions';
-import { WaxSeal } from '@/features/seals/WaxSeal';
+import { Stitch, WaxSeal } from '@/features/seals/WaxSeal';
 import { useNotes } from '@/features/notes/notesStore';
 import { ReminderPicker } from '@/features/reminders/ReminderPicker';
 import { reminderSetMessage } from '@/features/reminders/scheduler';
@@ -513,6 +513,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           ['--note-bg' as string]: `var(--note-${note.color})`,
         }}
       >
+        <Stitch value={note.stitch} />
         <div ref={innerRef} className={styles.inner}>
           <div
             className={styles.header}
@@ -541,8 +542,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                 onClick={() => close()}
               />
             )}
-            <WaxSeal place="editor" value={note.seal} beforeOpen={blurText}
-              save={trashed ? undefined : (seal) => store.update(noteId, { seal })} />
+            <WaxSeal place="editor" value={note.seal} stitch={note.stitch} beforeOpen={blurText}
+              save={trashed ? undefined : (patch) => store.update(noteId, patch)} />
             <span className={styles.headerSpacer} />
             {!trashed && (
               <IconButton

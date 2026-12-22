@@ -423,7 +423,7 @@
 }
 
 /* Clear the drag handle and keep the stamped header above the scrolling title. */
-.header:has([data-place='editor'][data-wax]) { min-height: 96px; }
+.header:has([data-place='editor'][data-stamp]) { min-height: 82px; }
 
 :root[data-liquid] :is(.bars) {
   background: var(--crystal);

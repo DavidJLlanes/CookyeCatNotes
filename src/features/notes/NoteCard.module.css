@@ -393,8 +393,16 @@
   margin-bottom: 12px;
 }
 
-/* The seal sits 9px above the edge, within the 12px mobile row gap. */
-.card[data-sealed] { overflow: visible; }
-.card[data-sealed]::after { border-radius: inherit; }
-.card[data-sealed][data-bare-photo] figure { overflow: hidden; border-radius: inherit; }
-.card[data-sealed]:not([data-bare-photo]) { padding-top: 43px; }
+/* Keep the print on the paper, below the seam and clear of the pin. */
+.card[data-sealed] { padding-top: 57px; }
+.card[data-sealed][data-kind='photo'] { padding-top: 64px; }
+.card[data-sealed][data-bare-photo] figure { margin-top: -6px; }
+.card[data-sealed][data-pinned] .pinBadge { top: 53px; }
+.card[data-sealed][data-pinned] :is(.title, .body:first-of-type) { padding-right: 17px; }
+.card[data-sealed][data-pinned][data-kind='photo'] .pinBadge {
+  top: 62px;
+  background: #fff5df;
+  border-radius: 50%;
+  z-index: 1;
+  color: #54301c;
+}
