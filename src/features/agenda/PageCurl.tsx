@@ -9,7 +9,7 @@ import styles from './PageCurl.module.css';
  * spread the right page swings over onto the left one, its back being the next
  * left page.
  *
- * Every frame only writes transforms and one opacity (nothing is measured or
+ * Every frame only writes transforms and opacities (nothing is measured or
  * repainted while a page turns): the fold is a large rotated box that clips the
  * sheet, the sheet counter-rotated inside it so it stays still, and the back is
  * the same sheet mirrored across the fold.
@@ -85,6 +85,7 @@ interface Pose {
   shade: string;
   cast: string;
   shadow: number;
+  light: number;
 }
 
 interface Drag {
@@ -127,6 +128,7 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
   }
 
   const deck = useRef<HTMLDivElement>(null);
+  const penumbra = useRef<HTMLSpanElement>(null);
   const cast = useRef<HTMLSpanElement>(null);
   const g = useRef({
     bound: 0,
@@ -157,6 +159,7 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
       els.clip.style.transform = '';
       els.inner.style.transform = '';
       if (els.flap) els.flap.style.visibility = 'hidden';
+      if (penumbra.current) penumbra.current.style.opacity = '0';
       if (cast.current) cast.current.style.opacity = '0';
       return;
     }
@@ -166,7 +169,14 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
       els.flap.style.visibility = 'visible';
       els.flap.style.transform = q.flap;
     }
-    if (els.shade) els.shade.style.transform = q.shade;
+    if (els.shade) {
+      els.shade.style.transform = q.shade;
+      els.shade.style.opacity = String(q.light);
+    }
+    if (penumbra.current) {
+      penumbra.current.style.transform = q.flap;
+      penumbra.current.style.opacity = String(q.shadow);
+    }
     if (cast.current) {
       cast.current.style.transform = q.cast;
       cast.current.style.opacity = String(q.shadow);
@@ -230,7 +240,8 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
         els.flap.style.visibility = 'visible';
         running.push(els.flap.animate(list.map((q) => ({ transform: q.flap })), timing));
       }
-      if (els.shade) running.push(els.shade.animate(list.map((q) => ({ transform: q.shade })), timing));
+      if (els.shade) running.push(els.shade.animate(list.map((q) => ({ transform: q.shade, opacity: q.light })), timing));
+      if (penumbra.current) running.push(penumbra.current.animate(list.map((q) => ({ transform: q.flap, opacity: q.shadow })), timing));
       if (cast.current) running.push(cast.current.animate(list.map((q) => ({ transform: q.cast, opacity: q.shadow })), timing));
       const a: Anim = { at, ease, dur: opts.dur, start: performance.now(), running, done: opts.done };
       s.anim = a;
@@ -549,6 +560,7 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
                 {render(key, { live })}
                 {role === 'top' && (
                   <div className={styles.flapBound} aria-hidden="true">
+                    <span ref={penumbra} className={styles.penumbra} />
                     <div className={styles.flap} data-flap="">
                       {spread ? (
                         <div className={styles.mirror}>
@@ -567,7 +579,11 @@ export function PageCurl({ pageKey, spread, reduced, swipeAnywhere, neighbor, on
           </div>
         );
       })}
-      {turn && <span ref={cast} className={styles.cast} aria-hidden="true" />}
+      {turn && (
+        <span className={styles.castBounds} aria-hidden="true">
+          <span ref={cast} className={styles.cast} />
+        </span>
+      )}
     </div>
   );
 }
@@ -612,17 +628,29 @@ function pose(P: Vec, r: Rig, near: number | null, flat = false): Pose | null {
   const my = (C.y + P.y) / 2;
   const depth = dist / 2;
   const prog = Math.min(1, dist / Math.hypot(r.E.x - C.x, r.E.y - C.y));
-  const w = Math.min(64, 8 + depth * 0.4);
+  // A quarter circle uses πr/2 of paper but projects only r. Move the
+  // silhouette inward by that difference, keeping the grabbed corner at P.
+  const lift = Math.sin(Math.PI * prog);
+  const radius = Math.min(depth * 0.45, Math.min(58, (C.x - r.h) * 0.16) * lift);
+  const inset = (Math.PI / 2 - 1) * radius;
+  const fx = mx + Math.cos(th) * inset;
+  const fy = my + Math.sin(th) * inset;
+  const band = Math.max(0.01, Math.min(depth - inset, radius * 2.8));
+  const w = 3 + radius * 1.55;
+  const strength = Math.sqrt(lift);
+  // A warm light high on the left grazes the roll as its axis rotates.
+  const light = strength * (0.83 - 0.16 * Math.sin(th) - 0.07 * Math.cos(th));
   return {
     th,
-    clip: `translate(${mx}px,${my}px) rotate(${th}rad) scale(${k}) translate(0px,${-H / 2}px)`,
-    inner: `translate(0px,${H / 2}px) scale(${1 / k}) rotate(${-th}rad) translate(${-mx}px,${-my}px)`,
+    clip: `translate(${fx}px,${fy}px) rotate(${th}rad) scale(${k}) translate(0px,${-H / 2}px)`,
+    inner: `translate(0px,${H / 2}px) scale(${1 / k}) rotate(${-th}rad) translate(${-fx}px,${-fy}px)`,
     // The back: the sheet mirrored across the fold.
     flap: `translate(${mx - x0}px,${my}px) rotate(${th}rad) scaleX(-1) rotate(${-th}rad) translate(${x0 - mx}px,${-my}px)`,
-    // Light on the curve of the turned part, as wide as it is deep.
-    shade: `translate(${mx - x0}px,${my}px) rotate(${th}rad) scaleX(${Math.max(depth, 0.01) / 100}) translate(-100px,${-L / 2}px)`,
+    // In the mirrored flap's coordinates the roll moves the opposite way.
+    light: Math.min(1, light),
+    shade: `translate(${2 * mx - fx - x0}px,${2 * my - fy}px) rotate(${th}rad) scaleX(${band / 100}) translate(-100px,${-L / 2}px)`,
     // Its shadow on the page below: widest mid-turn, gone as it lies flat again.
-    cast: `translate(${mx}px,${my}px) rotate(${th}rad) scaleX(${w / 100}) translate(-100px,${-L / 2}px)`,
-    shadow: Math.max(0, Math.min(1, prog * 5, (1 - prog) * 4)),
+    cast: `translate(${fx}px,${fy}px) rotate(${th}rad) scaleX(${w / 100}) translate(-100px,${-L / 2}px)`,
+    shadow: strength,
   };
 }

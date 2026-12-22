@@ -1,0 +1,12 @@
+/* Translucent fibre tiles sit under the ink, independently of the note colour. */
+[data-paper='cotton'] { --stock: url('./textures/cotton.webp'); }
+[data-paper='recycled'] { --stock: url('./textures/recycled.webp'); }
+[data-paper='parchment'] {
+  --stock: radial-gradient(ellipse at center, transparent 46%, #a6581024), url('./textures/parchment.webp');
+}
+[data-paper='washi'] { --stock: url('./textures/washi.webp'); }
+[data-paper='card'] { --stock: url('./textures/card.webp'); }
+
+[data-paper] {
+  --stock-layer: var(--stock, none) 0 0 / 192px 192px;
+}

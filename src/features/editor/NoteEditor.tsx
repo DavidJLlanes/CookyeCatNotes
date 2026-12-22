@@ -1,3 +1,4 @@
+import '@/ui/stationery.css';
 import { documentSnapshot, snapshotText } from './documentSnapshot';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { AnimatePresence, animate, motion, useMotionValue } from 'motion/react';
@@ -28,7 +29,7 @@ import { hintExit } from '@/features/board/exitHints';
 import { Sheet } from '@/ui/Sheet';
 import { usePrivacy, useUnlocked } from '@/features/privacy/privacyStore';
 import { useIsMobile, useMediaQuery } from '@/ui/useMediaQuery';
-import { ColorPicker } from './ColorPicker';
+import { ColorPicker, PaperPicker } from './ColorPicker';
 import { HistorySheet } from './HistorySheet';
 import { createExtensions } from './extensions';
 import { WritingBar } from './FormatBar';
@@ -504,6 +505,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
         aria-modal="true"
         aria-label={displayTitle(note, true)}
         data-color={note.color}
+        data-paper={note.paper || undefined}
         style={{
           x,
           y,
@@ -724,6 +726,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       {exporting && <ExportDialog ids={[noteId]} close={() => setExporting(false)} />}
       <Sheet open={panel === 'color'} onClose={() => setPanel(null)} title={t.note.color} tint={sheetTint}>
         <ColorPicker value={note.color} onChange={(color) => store.update(noteId, { color })} />
+        <PaperPicker color={note.color} paper={note.paper} onChange={(paper) => store.update(noteId, { paper })} />
       </Sheet>
       <Sheet open={panel === 'reminder'} onClose={() => setPanel(null)} title={t.reminder.title} tint={sheetTint}>
         <ReminderPicker value={reminder} onSave={setReminder} />

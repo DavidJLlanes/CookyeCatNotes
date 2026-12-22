@@ -498,6 +498,7 @@ export const useNotes = create<NotesStore>()((set, get) => {
         color: src.color,
         seal: src.seal,
         stitch: src.stitch,
+        paper: src.paper,
         labels: [...src.labels],
         archived: src.archived,
         locked: src.locked,

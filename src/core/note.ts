@@ -61,12 +61,14 @@ export interface RichNode {
   marks?: { type: string; attrs?: Record<string, unknown> }[];
 }
 
+export type Paper = 'cotton' | 'recycled' | 'parchment' | 'washi' | 'card';
 export type Seal = 'done' | 'important' | 'special' | 'favorite' | 'pending';
 
 export interface Note {
   seal?: Seal | null;
   /** Independent thread colour, keyed by the original ink palette. */
   stitch?: Seal | null;
+  paper?: Paper | null;
   id: string;
   title: string;
   doc: RichDoc;

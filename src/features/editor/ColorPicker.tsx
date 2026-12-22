@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { NOTE_COLORS, type NoteColor } from '@/core/note';
+import { NOTE_COLORS, type NoteColor, type Paper } from '@/core/note';
 import { feedback } from '@/features/sound/feedback';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
@@ -58,5 +58,44 @@ export function ColorPicker({ value, onChange }: ColorPickerProps) {
         {t.colors[value]}
       </p>
     </>
+  );
+}
+
+const papers: readonly [Paper | null, string][] = [
+  [null, 'Original'],
+  ['cotton', 'Algodón'],
+  ['recycled', 'Reciclado'],
+  ['parchment', 'Pergamino'],
+  ['washi', 'Papel japonés'],
+  ['card', 'Cartulina'],
+];
+
+interface PaperPickerProps {
+  color: NoteColor;
+  paper?: Paper | null;
+  onChange(paper: Paper | null): void;
+}
+
+export function PaperPicker({ color, paper, onChange }: PaperPickerProps) {
+  const selected = papers.find(([id]) => id === paper)?.[0] ?? null;
+  return (
+    <fieldset className={styles.papers}>
+      <legend>Papel</legend>
+      <div className={styles.samples} style={{ ['--sample' as string]: `var(--note-${color})` }}>
+        {papers.map(([id, name]) => (
+          <button key={name} type="button" aria-pressed={selected === id}
+            onClick={() => {
+              if (id === selected) return;
+              feedback('pick');
+              onChange(id);
+            }}>
+            <span data-paper={id ?? undefined} aria-hidden="true">
+              {selected === id && <Icon name="check" size={17} strokeWidth={3} />}
+            </span>
+            {name}
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }

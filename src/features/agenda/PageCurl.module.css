@@ -138,19 +138,27 @@
 }
 
 /* The back of the sheet in hand, mirrored across the fold, casting a soft shadow on what it covers. */
+.penumbra,
 .flap {
   position: absolute;
   inset: 0;
   overflow: clip;
   transform-origin: 0 0;
   will-change: transform;
-  visibility: hidden;
   border-radius: 3px 8px 8px 3px;
+}
+
+.flap { visibility: hidden; }
+
+.penumbra {
+  opacity: 0;
+  will-change: transform, opacity;
   box-shadow:
     0 0 2px rgba(60, 35, 10, 0.25),
     0 0 26px rgba(25, 12, 2, 0.32);
 }
 
+.deck[data-spread] .penumbra,
 .deck[data-spread] .flap {
   left: calc(50% + 24px);
 }
@@ -177,19 +185,30 @@
   left: 0;
   width: 100px;
   transform-origin: 0 0;
-  will-change: transform;
+  will-change: transform, opacity;
   background: linear-gradient(
     to left,
-    rgba(60, 35, 10, 0.3) 0%,
-    rgba(60, 35, 10, 0.08) 7%,
-    rgba(255, 252, 240, 0.42) 20%,
-    rgba(255, 252, 240, 0.1) 42%,
-    rgba(60, 35, 10, 0.04) 72%,
-    rgba(60, 35, 10, 0.16) 100%
+    #30190885,
+    #61371645 3%,
+    #a8773d14 9%,
+    #fffbee4a 18%,
+    #fffdf280 27%,
+    #fffbe943 39%,
+    #ffefd500 55%,
+    #7644161a 72%,
+    transparent
   );
 }
 
 /* The shadow the curling sheet casts on the page underneath, darkest right at the fold. */
+.castBounds {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  z-index: 2;
+}
+
 .cast {
   position: absolute;
   top: 0;
@@ -200,7 +219,7 @@
   pointer-events: none;
   transform-origin: 0 0;
   will-change: transform, opacity;
-  background: linear-gradient(to left, rgba(25, 12, 2, 0.45), rgba(25, 12, 2, 0.16) 30%, rgba(25, 12, 2, 0.04) 70%, transparent);
+  background: linear-gradient(to left, #1b0d026e, #2c16064d 12%, #43220429 36%, #4524090b 70%, transparent);
 }
 
 @media (max-width: 720px) {

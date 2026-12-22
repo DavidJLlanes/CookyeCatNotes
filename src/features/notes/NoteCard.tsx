@@ -1,3 +1,4 @@
+import '@/ui/stationery.css';
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { Label, Note } from '@/core/note';
 import { displayTitle, firstLine, toggleTask } from '@/core/content';
@@ -104,6 +105,7 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
         undefined
       }
       data-color={note.color}
+      data-paper={hidden ? undefined : note.paper || undefined}
       style={{ ['--note-bg' as string]: `var(--note-${note.color})` }}
     >
       {!hidden && (validSeal(note.seal) || validSeal(note.stitch)) && <WaxSeal place="card" value={note.seal} stitch={note.stitch}
