@@ -34,8 +34,8 @@ export function BindingPicker({ day, className }: { day: DayKey; className?: str
   const letters = monogram(name, binding.initials);
   const marked = binding.bookmark ?? todayKey();
   return <>
-    <button className={className} type="button" aria-label="Personalizar encuadernación" onClick={() => show(true)}>
-      <Icon name="palette" size={18} />
+    <button className={className} type="button" title="Personalizar encuadernación" aria-label="Personalizar encuadernación" onClick={() => show(true)}>
+      <Icon name="binder" size={18} />
     </button>
     <Sheet open={open} onClose={() => show(false)} title="Encuadernación" width={480}>
       <div className={styles.options}>

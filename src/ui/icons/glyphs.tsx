@@ -84,6 +84,13 @@ export const glyphs = {
   ),
   bell: <path d="M3 18c5-5 0-12 9-13 9 1 4 8 9 13ZM10 5V4a2 2 0 0 1 4 0v1M9.5 20q2.5 4 5 0M6 15h12" />,
   bellPlus: <path d="M14 5C3 3 9 13 3 18h18q-3-3-3-7M9.5 20q2.5 4 5 0M19 2v6M16 5h6M6 15h12" />,
+  binder: (
+    <>
+      <path d="M20 9V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M2 7h5M2 12h5M2 17h5" />
+      <path d="M21 9h-4a3 3 0 0 0 0 6h4Z" />
+      <circle cx="17.5" cy="12" r="0.9" fill="currentColor" stroke="none" />
+    </>
+  ),
   palette: (
     <>
       <path d="M12 3C6.5 3 2 7 2 12.5 2 17 6.5 21 11 21c3 0 3-2 2.3-3.5-.9-2 .4-3 2.5-3h2.5C25 14.5 22 3 12 3Z" />
