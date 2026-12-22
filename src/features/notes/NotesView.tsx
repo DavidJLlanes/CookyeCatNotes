@@ -1,3 +1,4 @@
+import { Catalog, CatalogModes, type CatalogMode } from '@/features/period/Catalog';
 import { motion } from 'motion/react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { editedAt, isNoteEmpty, type Note, type NotePatch } from '@/core/note';
@@ -81,6 +82,7 @@ export function NotesView() {
   const mobile = useIsMobile();
   const [filter, setFilter] = useState<ContentFilter>('all'),
     [labelId, setLabelId] = useState('');
+  const [catalog, setCatalog] = useState<{ section: string; mode: CatalogMode } | null>(null);
   const [selected, setSelected] = useState<string[]>([]),
     [selecting, setSelecting] = useState(false);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -359,6 +361,10 @@ export function NotesView() {
   };
   // Nothing to sort through: keep the empty wall calm (just the cat).
   const showFilters = (hydrated && count > 0) || filter !== 'all' || !!labelId || selecting;
+  const archive = section.kind === 'archive';
+  const canBrowse = (archive || section.kind === 'notes' || section.kind === 'label') &&
+    !selecting && filter !== 'marked' && count > 0;
+  const catalogMode = canBrowse && catalog?.section === key ? catalog.mode : 'wall';
   const filterBar = showFilters ? (
     <FilterBar
       compact={mobile}
@@ -392,6 +398,8 @@ export function NotesView() {
       {/* On phones the island's raised + creates notes (hold it for list, photo or voice). */}
       {!mobile && ['notes', 'label'].includes(section.kind) && !query && <Composer labelId={label?.id} />}
       {!mobile && filterBar}
+      {canBrowse && <CatalogModes mode={catalogMode} archive={archive}
+        choose={mode => setCatalog({ section: key, mode })} />}
       {selecting && (
         <div className={wall.selection} role="toolbar" aria-label="Acciones de selección">
           <div className={wall.selectionHeader}>
@@ -501,6 +509,8 @@ export function NotesView() {
             )),
           )}
         </div>
+      ) : catalogMode !== 'wall' ? (
+        <Catalog key={key + catalogMode} mode={catalogMode} notes={visible} unlocked={unlocked} labels={labels} />
       ) : (
         <MemoBoard
           groups={groups}

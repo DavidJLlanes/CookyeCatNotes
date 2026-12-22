@@ -155,6 +155,16 @@ async function desktop(browser) {
     );
   });
 
+  await step(page, 'índice y fichero', async () => {
+    const mode = name => page.getByRole('button', { name, exact:true }).click({timeout:4000});
+    await mode('Índice A–Z');
+    await mode('P');
+    check(await page.getByRole('region', {name:'Índice A–Z'}).getByText(/Primera versión/).first().isVisible(), 'índice alfabético de notas');
+    await mode('Fichero');
+    check(await page.getByRole('region', {name:'Fichero'}).getByText(/Primera versión/).first().isVisible(), 'fichas bibliográficas');
+    await mode('Muro');
+  });
+
   await step(page, 'historial', async () => {
     await page.locator('[data-note-card]', { hasText: 'Primera versión' }).first().click();
     await editor(page).click();
@@ -163,6 +173,10 @@ async function desktop(browser) {
     await page.clock.setFixedTime(t0 + 11 * 60_000);
     await page.keyboard.type('Texto reescrito');
     await waitFor(page, (n) => n.some((x) => x.text === 'Texto reescrito'), 'la edición se guarda');
+    await page.getByRole('button', { name: 'Más opciones' }).click();
+    await page.getByRole('button', { name:'Máquina de escribir', exact:true }).click({timeout:4000});
+    await page.getByRole('button', { name: 'Salir de la máquina' }).click({timeout:4000});
+    check((await editor(page).innerText()).includes('Texto reescrito'), 'modo máquina conserva el texto');
     await page.getByRole('button', { name: 'Más opciones' }).click();
     await page.getByRole('button', { name: 'Versiones anteriores' }).click();
     const dialog = page.getByRole('dialog', { name: 'Versiones anteriores' });
@@ -196,6 +210,15 @@ async function desktop(browser) {
     await scan(page, 'la agenda');
     await step(page, 'encuadernación en PC', () => testBinding(page, check));
     await step(page, 'diario en escritorio', () => testDayWriting(page, check, false));
+    await step(page, 'calendario perpetuo', async () => {
+      await page.getByRole('button', {name:/^Calendario perpetuo/}).first().click({timeout:4000});
+      const dial = page.getByRole('dialog',{ name:'Calendario perpetuo' });
+      await dial.getByRole('button',{name:'Mes siguiente'}).click({timeout:4000});
+      check(await dial.getByRole('spinbutton').count() === 3, 'tres ruedas mecánicas');
+      check(await dial.getByText('Diario personal').isVisible(), 'diario con páginas escritas');
+      await page.keyboard.press('Escape');
+      await dial.waitFor({state:'hidden',timeout:4000});
+    });
     await step(page, 'colores en el calendario de eventos', () => testEventBands(page, check));
     await page.keyboard.press('ControlOrMeta+K');
     const finish = () => page.locator('[data-binding="open"]').first().evaluate(book => {

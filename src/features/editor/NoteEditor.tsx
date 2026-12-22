@@ -313,6 +313,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
 
   // Format tools show while the text has the cursor, like a pen picked up;
   // reading a note keeps one calm row of actions.
+  const [machine, setMachine] = useState(false);
   const [writing, setWriting] = useState(false);
   useEffect(() => {
     if (!editor) return;
@@ -464,6 +465,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
   return createPortal(
     <div
       className={styles.root}
+      data-machine={machine || undefined}
       data-mobile={mobile || undefined}
       data-keyboard={(mobile && frame.keyboardOpen) || undefined}
       data-leaving={leaving || undefined}
@@ -535,6 +537,10 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
             )}
           </div>
 
+          {machine && <div className={styles.carriage}>
+            <span aria-hidden="true">CookyeCat · Nº 56</span>
+            <button type="button" onClick={() => setMachine(false)}>Salir de la máquina</button>
+          </div>}
           <div className={styles.scroll} data-lead={lead || undefined}>
             <Details note={note} />
             <Inscription note={note} />
@@ -715,6 +721,10 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       <HistorySheet noteId={noteId} open={panel === 'history'} onClose={() => setPanel(null)} tint={sheetTint} />
       <Sheet open={panel === 'more'} onClose={() => setPanel(null)} title={t.note.more} width={360} tint={sheetTint}>
         <div className={styles.menu}>
+          {!trashed && <button type="button" className={styles.menuItem} aria-pressed={machine}
+            onClick={() => { setMachine(!machine); setPanel(null); }}>
+            <Icon name="edit" size={19} /> Máquina de escribir
+          </button>}
           <button
             type="button"
             className={styles.menuItem}

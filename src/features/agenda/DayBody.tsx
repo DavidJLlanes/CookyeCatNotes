@@ -62,7 +62,10 @@ export function DayBody({ day, note }: { day: DayKey; note?: Note }) {
   return (
     <div className={styles.wrap}>
       <div className={styles.heading}>
-        <span>{longDate(day)}</span>
+        <span className={styles.entryDate}>
+          <small>Diario personal · {day.slice(0, 4)}</small>
+          {longDate(day)}
+        </span>
         <button
           type="button"
           aria-label="Guardar y volver a la agenda"

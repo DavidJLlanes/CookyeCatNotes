@@ -1,3 +1,5 @@
+import { PocketWatch } from '@/features/period/PocketWatch';
+import { Wheels } from '@/features/period/Calendar';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { MAX_EVERY, REPEAT_RULES, type Reminder, type RepeatRule } from '@/core/note';
@@ -60,6 +62,11 @@ export function ReminderPicker({ value, onSave }: ReminderPickerProps) {
         ))}
       </div>
 
+      <PocketWatch time={time} />
+      <details>
+        <summary style={{ cursor: 'pointer', paddingBlock: 8 }}>Calendario perpetuo</summary>
+        <Wheels value={date} change={setDate} />
+      </details>
       <div className={styles.custom}>
         <label className={styles.field}>
           <Icon name="calendar" size={18} />

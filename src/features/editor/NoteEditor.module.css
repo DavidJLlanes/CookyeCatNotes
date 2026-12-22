@@ -459,3 +459,35 @@
 :root[data-liquid] :is(:is(.backButton, .menuItem):active) {
   box-shadow: var(--crystal-line), inset 0 0 15px var(--crystal-press);
 }
+
+/* A temporary writing surface. It never rewrites the document's own marks. */
+.root[data-machine] .scrim { background: #160f0cf0; }
+.root[data-machine]:not([data-mobile]) .panel { width: min(810px,100%); height: min(82dvh,920px); }
+.root[data-machine] .panel .scroll {
+  background: linear-gradient(90deg, #78482230,transparent 4% 96%,#78482230),
+    repeating-linear-gradient(transparent 0 29px,#79533118 29px 30px),
+    url('@/ui/textures/paper.webp') 0 0/384px,#f5e8ca;
+  color: #382519;
+  --text: #382519;
+  --text-2: #58422a;
+  --text-3: #685138;
+  --ink-royal:#193e93; --ink-bottle:#125039; --ink-charcoal:#242323; --ink-burgundy:#811936; --ink-sepia:#704020;
+  padding-inline: clamp(20px,6vw,78px);
+  padding-block: 18px 22vh;
+}
+.root[data-machine] .title, .root[data-machine] .body > :global(.ProseMirror) {
+  font: 400 18px/30px 'Special Elite', monospace;
+  caret-color: #9c2920;
+}
+.root[data-machine] .title { color: #362311; font-size: 23px; }
+.root[data-machine] .body { background-image: none; }
+.root[data-machine] .meta, .root[data-machine] .chips { display:none; }
+.carriage {
+  flex:none; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:2px 12px 8px;
+  color:#ffe1a3; background:linear-gradient(#634c35,#201b18 20%,#37312c 78%,#100c09);
+  border-bottom:3px solid #b98a53; font: 13px/1.1 'Special Elite',monospace;
+  position:relative;
+}
+.carriage::after { content:''; position:absolute; inset:auto 8px 1px; height:5px; background:repeating-linear-gradient(90deg,#d9ba84 0 1px,transparent 1px 8px); }
+.carriage button { min-height:36px; border:0; color:#fff5da; background:transparent; font:inherit; cursor:pointer; }
+@media (max-height:450px) { .carriage button { min-height:28px; } .root[data-machine] .scroll { padding-block:6px; } }

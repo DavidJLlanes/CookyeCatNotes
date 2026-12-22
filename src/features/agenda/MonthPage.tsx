@@ -1,3 +1,4 @@
+import { DateDial } from '@/features/period/Calendar';
 import { EventBands } from './Events';
 import { MonthSeal } from '@/features/seals/WaxSeal';
 import { memo, useId } from 'react';
@@ -40,7 +41,7 @@ export const MonthPage = memo(function MonthPage({ month, selected, filled, onSe
       <Laurel className={styles.laurel} />
       <header className={styles.head}>
         <Chevron dir="prev" onClick={onPrev} />
-        <h2 className={styles.title}>{monthTitle(month)}</h2>
+        <h2 className={styles.title}><DateDial day={month}>{monthTitle(month)}</DateDial></h2>
         <Chevron dir="next" onClick={onNext} />
       </header>
       <Flourish className={styles.flourish} />

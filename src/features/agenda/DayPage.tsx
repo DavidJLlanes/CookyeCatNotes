@@ -1,3 +1,4 @@
+import { DateDial } from '@/features/period/Calendar';
 import { memo, useMemo, useState } from 'react';
 import { dayNoteId, dayItems, todayKey, type AgendaMeta, type DayKey } from '@/core/agenda';
 import { t } from '@/i18n';
@@ -102,7 +103,7 @@ export const DayPage = memo(function DayPage({ day, meta: given, routines, onPre
         <Chevron dir="prev" onClick={onPrev} />
         <div className={styles.title}>
           <h2 className={styles.day}>
-            {weekdayName(day)} <span className={styles.num}>{dayNumber(day)}</span>
+            <DateDial day={day}>{weekdayName(day)} <span className={styles.num}>{dayNumber(day)}</span></DateDial>
           </h2>
           <Flourish className={styles.flourish} />
           <p className={styles.date}>

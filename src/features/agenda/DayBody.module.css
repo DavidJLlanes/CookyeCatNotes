@@ -119,3 +119,14 @@
 .heading button { flex: none; }
 
 .scroll > svg, .scroll > time { flex: none; }
+
+.entryDate small {
+  display:block; font:600 10px/1.4 var(--font-display); color:var(--text-2);
+  letter-spacing:.13em; text-transform:uppercase; margin-bottom:2px;
+}
+:global([data-short]) .entryDate small { display:none; }
+:global([data-writing='journal']) .entryDate { font-style:italic; }
+:global([data-writing='journal']) .heading { border-bottom:3px double var(--line-strong); }
+:global([data-writing='journal']) .body:not([data-face]) .prose {
+  font-family: var(--font-display); line-height:1.68;
+}
