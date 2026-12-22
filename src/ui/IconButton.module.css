@@ -19,7 +19,11 @@
   .button:hover { color: var(--text); background: color-mix(in oklab, var(--text) 7%, transparent); }
 }
 
-.button[data-variant='soft'] { background: color-mix(in oklab, var(--text) 6%, transparent); }
+.button[data-variant='soft']:not([data-active]) {
+  background: var(--enamel);
+  box-shadow: var(--enamel-edge);
+}
+.button[data-variant='soft']:not([data-active]):active { box-shadow: var(--enamel-pressed); }
 
 .button[data-variant='solid'] {
   color: #fff;

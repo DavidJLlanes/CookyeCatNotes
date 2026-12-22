@@ -17,9 +17,12 @@
     linear-gradient(155deg, var(--crystal-light), transparent 26% 74%, var(--crystal-low));
   --crystal-glaze:
     radial-gradient(ellipse 65% 80% at var(--glint-x, 29%) -18%, var(--crystal-light), transparent 90%),
-    linear-gradient(170deg, #fff2, transparent 53%, #602b0812);
-  --crystal-line: inset 0 1.4px 0 var(--crystal-edge), inset 1px 0 1px var(--crystal-light),
-    inset -1px -1px 1px var(--crystal-gold), inset 0 -2px 3px var(--crystal-low);
+    linear-gradient(168deg, var(--crystal-light), transparent 29% 71%, var(--crystal-gold));
+  /* Two fine facets around the clear centre; no extra backdrop pass. */
+  --crystal-line:
+    inset 0 1px 0 var(--crystal-edge), inset 1px 0 1px var(--crystal-light),
+    inset -1px -1px 0 var(--crystal-low), inset 0 -2px 0 var(--crystal-gold),
+    inset 0 3px 2px var(--crystal-light), inset 0 -4px 5px var(--crystal-low);
   --crystal-depth: var(--crystal-line), inset 0 0 0 1px var(--crystal-low),
     0 2px 4px var(--crystal-low), 0 14px 32px -10px var(--crystal-shadow);
 }

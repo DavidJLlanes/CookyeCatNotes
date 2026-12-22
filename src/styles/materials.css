@@ -1,0 +1,50 @@
+/* Shared finishes. Components choose a material without changing their hit area.
+   The optional glass theme supplies its own translucent face and bevel. */
+:root {
+  --enamel-light: #fffef9;
+  --enamel-shade: #d3ac784a;
+  --rim-light: #fff7cd;
+  --rim-shadow: #8c561c99;
+  --contact-ink: #35180445;
+  --engraving-light: #fffef4ed;
+  --engraving-dark: #431e083d;
+
+  --enamel:
+    radial-gradient(ellipse 75% 55% at 33% 0%, var(--enamel-light), transparent 96%),
+    linear-gradient(172deg, transparent 46%, var(--enamel-shade) 95%, transparent),
+    var(--surface);
+  --enamel-edge:
+    inset 0 0 0 1px var(--rim-shadow),
+    inset 0 2px 0 var(--rim-light),
+    inset 0 -2px 1px color-mix(in srgb, var(--metal-glint) 48%, transparent),
+    inset 0 -4px 6px var(--enamel-shade),
+    0 1px 1px var(--contact-ink), 0 4px 7px -5px var(--contact-ink);
+  --enamel-pressed: inset 0 0 0 1px var(--rim-shadow), inset 0 2px 5px var(--contact-ink);
+  --ivory-polish:
+    linear-gradient(111deg, transparent 12%, var(--enamel-light) 27%, transparent 46%),
+    linear-gradient(176deg, var(--enamel-light), transparent 52%, var(--enamel-shade)),
+    var(--patina), var(--glass);
+  --nav-edge:
+    inset 0 1px 0 var(--rim-light), inset 0 -1px 0 var(--rim-shadow),
+    inset 0 -2px 0 var(--rim-light), inset 0 -3px 4px var(--enamel-shade),
+    inset 0 0 0 1px var(--rim-shadow);
+}
+
+/* Retain the existing dark surfaces and contrast. */
+:root[data-theme='dark'] {
+  --enamel-light: #ffedd523;
+  --enamel-shade: #0e050452;
+  --rim-light: #ffdf995e;
+  --rim-shadow: #bd864c80;
+  --contact-ink: #09030194;
+  --engraving-light: #ffe4ae33;
+  --engraving-dark: #100500b3;
+}
+
+@media (forced-colors: none) {
+  /* Stamp the glyph, leaving focus rings, badges and button labels untouched. */
+  :where(button, [role='button'], [role='tab'], nav a) svg[data-glyph] {
+    filter: drop-shadow(0 -0.55px 0 var(--engraving-dark))
+            drop-shadow(0 0.9px 0 var(--engraving-light));
+  }
+}

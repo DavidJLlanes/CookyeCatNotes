@@ -136,7 +136,8 @@
   position: absolute;
   width: var(--guard);
   height: var(--guard);
-  filter: drop-shadow(0 1px 1px #1c0901aa);
+  /* A centred seam stays in contact even when the corner is mirrored. */
+  filter: drop-shadow(0 0 0.65px #1c0901dd) drop-shadow(0 1px 1.5px #1c09017a);
 }
 .guard[data-corner='0'] { top: 0; left: 0; }
 .guard[data-corner='1'] { top: 0; right: 0; transform: scaleX(-1); }
@@ -414,7 +415,8 @@
     radial-gradient(circle at 42% 34%, #f8d78e, #c18b43 34%, #593214 48%, transparent 50%),
     conic-gradient(from 25deg, #805222, #fff4bd, #754316, #dba14a, #fff7c0, #805222);
   box-shadow: inset 0 0 0 1px #4e2913, inset 0 0 0 2px #fff3ae80,
-    0 1px 0 #ffc77d77, 1px 2px 4px #180800cc;
+    0 0 0 0.8px #220b02b0, 0 1px 1.5px 0.5px #180800b8,
+    0 2px 0 1px #ffc77d4d, 1px 3px 4px #1808008c;
 }
 
 /* ---------- Phones: one page, the rail on the leather at its left ---------- */

@@ -53,8 +53,8 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--patina), var(--surface);
-  box-shadow: var(--brass-rim), var(--shadow-1), 0 0 0 1px var(--line);
+  background: var(--enamel);
+  box-shadow: var(--enamel-edge);
 }
 
 .segmentContent {
@@ -84,6 +84,12 @@
 }
 
 .button:hover { background: color-mix(in oklab, var(--text) 11%, transparent); }
+
+.button[data-variant='soft'] {
+  background: var(--enamel);
+  box-shadow: var(--enamel-edge);
+}
+.button[data-variant='soft']:active { box-shadow: var(--enamel-pressed); }
 
 .button[data-variant='primary'] {
   color: #fff;

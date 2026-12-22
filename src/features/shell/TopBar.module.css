@@ -8,7 +8,8 @@
   align-items: center;
   gap: 16px;
   padding: 0 16px 0 20px;
-  background: color-mix(in oklab, var(--bg) 78%, transparent);
+  background: var(--ivory-polish);
+  box-shadow: var(--nav-edge);
   -webkit-backdrop-filter: blur(18px) saturate(1.5);
   backdrop-filter: blur(18px) saturate(1.5);
   border-bottom: 1px solid transparent;
@@ -17,7 +18,7 @@
 
 .bar[data-scrolled] {
   border-bottom-color: var(--line);
-  box-shadow: 0 6px 24px -18px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--nav-edge), 0 6px 24px -18px rgba(0, 0, 0, 0.4);
 }
 
 .left,
@@ -122,14 +123,14 @@
   height: 54px;
   padding: 0 4px;
   border-radius: var(--radius-pill);
-  background: linear-gradient(165deg, var(--card-sheen), transparent 58%), var(--patina), var(--glass);
+  background: var(--ivory-polish);
   -webkit-backdrop-filter: blur(20px) saturate(1.6);
   backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: var(--panel-edge), var(--shadow-1);
+  box-shadow: var(--nav-edge), var(--shadow-1);
   transition: box-shadow 0.3s var(--ease-out);
 }
 
-.pill[data-scrolled] { box-shadow: var(--panel-edge), var(--shadow-2); }
+.pill[data-scrolled] { box-shadow: var(--nav-edge), var(--shadow-2); }
 
 .pill .search {
   background: transparent;

@@ -131,6 +131,7 @@ function Plate({ x, w, h, ys, id }: { x: number; w: number; h: number; ys: numbe
   const body = `plate${id}`;
   const cap = `cap${id}`;
   const rivet = `rivet${id}`;
+  const seat = `seat${id}`;
   const gloss = `gloss${id}`;
   return (
     <g>
@@ -161,6 +162,12 @@ function Plate({ x, w, h, ys, id }: { x: number; w: number; h: number; ys: numbe
           <stop offset=".87" stopColor="#f4ce81" />
           <stop offset="1" stopColor="var(--chocolate)" />
         </linearGradient>
+        {/* A tight contact ring under the studs fades into the rail without a blur filter. */}
+        <radialGradient id={seat}>
+          <stop offset="0.59" stopColor="#1c0901" stopOpacity="0.85" />
+          <stop offset="0.76" stopColor="#351806" stopOpacity="0.54" />
+          <stop offset="1" stopColor="#421f09" stopOpacity="0" />
+        </radialGradient>
         <radialGradient id={rivet} cx="0.38" cy="0.32" r="0.75">
           <stop offset="0" stopColor="#fffbe8" />
           <stop offset="0.35" stopColor="var(--champagne)" />
@@ -200,7 +207,7 @@ function Plate({ x, w, h, ys, id }: { x: number; w: number; h: number; ys: numbe
           <rect x={left + 5} y={y + 7} width={w - 10} height={1} rx={0.5} fill="var(--metal-light)" opacity="0.45" />
           {[x - w * 0.28, x + w * 0.28].map((sx) => (
             <g key={sx}>
-              <circle cx={sx} cy={y + 13} r={2.1} fill="#5a3a0a" opacity="0.5" />
+              <circle cx={sx} cy={y + 13} r={2.8} fill={`url(#${seat})`} />
               <circle cx={sx - 0.3} cy={y + 12.6} r={1.7} fill={`url(#${rivet})`} />
             </g>
           ))}
@@ -215,7 +222,7 @@ function Plate({ x, w, h, ys, id }: { x: number; w: number; h: number; ys: numbe
           <rect x={left - 2.5} y={cy - (i ? 11.5 : 3.5)} width={w + 5} height={15} rx={7.5} fill="none" stroke="#3a2405" strokeOpacity="0.7" strokeWidth="1" />
           <path d={`M${left+1} ${cy+(i?-9:0)}h${w-2}`} stroke="#fff4c9" strokeWidth=".8" opacity=".75" />
           <path d={`M${left+1} ${cy+(i?1:9)}h${w-2}`} stroke="#69370e" strokeWidth="1.3" opacity=".64" />
-          <circle cx={x} cy={i ? cy - 22 : cy + 22} r={4.4} fill="#3a2405" opacity="0.55" />
+          <circle cx={x} cy={i ? cy - 22 : cy + 22} r={5.9} fill={`url(#${seat})`} />
           <circle cx={x - 0.4} cy={i ? cy - 22.5 : cy + 21.5} r={3.8} fill={`url(#${rivet})`} />
           <circle cx={x - 0.4} cy={i ? cy - 22.5 : cy + 21.5} r={1.3} fill="var(--chocolate)" opacity="0.75" />
         </g>
