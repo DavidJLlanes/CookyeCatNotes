@@ -164,6 +164,11 @@ export function mergeNote(
     }
   }
 
+  // Concurrent choices on different devices must leave only one edge.
+  if (merged.border && merged.stitch) {
+    if ((remoteNewer ? remote : local).border) merged.stitch = null;
+    else merged.border = null;
+  }
   merged.id = local.id;
   merged.createdAt = Math.min(local.createdAt, remote.createdAt);
   merged.updatedAt = Math.max(local.updatedAt, remote.updatedAt, opts.now) + 1;

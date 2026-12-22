@@ -29,7 +29,7 @@ import { hintExit } from '@/features/board/exitHints';
 import { Sheet } from '@/ui/Sheet';
 import { usePrivacy, useUnlocked } from '@/features/privacy/privacyStore';
 import { useIsMobile, useMediaQuery } from '@/ui/useMediaQuery';
-import { ColorPicker, PaperPicker } from './ColorPicker';
+import { BorderPicker, ColorPicker, PaperPicker } from './ColorPicker';
 import { HistorySheet } from './HistorySheet';
 import { createExtensions } from './extensions';
 import { WritingBar } from './FormatBar';
@@ -505,6 +505,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
         aria-modal="true"
         aria-label={displayTitle(note, true)}
         data-color={note.color}
+        data-note-border={note.border || undefined}
         data-paper={note.paper || undefined}
         style={{
           x,
@@ -515,7 +516,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
           ['--note-bg' as string]: `var(--note-${note.color})`,
         }}
       >
-        <Stitch value={note.stitch} />
+        {note.border && <i className="note-trim" aria-hidden="true" />}
+        <Stitch value={note.border ? null : note.stitch} />
         <div ref={innerRef} className={styles.inner}>
           <div
             className={styles.header}
@@ -544,7 +546,7 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
                 onClick={() => close()}
               />
             )}
-            <WaxSeal place="editor" value={note.seal} stitch={note.stitch} beforeOpen={blurText}
+            <WaxSeal place="editor" value={note.seal} stitch={note.stitch} hasBorder={!!note.border} beforeOpen={blurText}
               save={trashed ? undefined : (patch) => store.update(noteId, patch)} />
             <span className={styles.headerSpacer} />
             {!trashed && (
@@ -726,6 +728,8 @@ function NoteEditor({ noteId, origin, isNew }: NoteEditorProps) {
       {exporting && <ExportDialog ids={[noteId]} close={() => setExporting(false)} />}
       <Sheet open={panel === 'color'} onClose={() => setPanel(null)} title={t.note.color} tint={sheetTint}>
         <ColorPicker value={note.color} onChange={(color) => store.update(noteId, { color })} />
+        <BorderPicker color={note.color} paper={note.paper} border={note.border} stitch={note.stitch}
+          onChange={(border, stitch) => store.update(noteId, { border, stitch })} />
         <PaperPicker color={note.color} paper={note.paper} onChange={(paper) => store.update(noteId, { paper })} />
       </Sheet>
       <Sheet open={panel === 'reminder'} onClose={() => setPanel(null)} title={t.reminder.title} tint={sheetTint}>

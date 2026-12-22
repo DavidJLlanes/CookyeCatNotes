@@ -10,3 +10,72 @@
 [data-paper] {
   --stock-layer: var(--stock, none) 0 0 / 192px 192px;
 }
+
+/* Same edge on the note, the editor and the colour samples. */
+.note-trim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+[data-note-border='gold'] > .note-trim {
+  --foil: linear-gradient(126deg, #825017, #eac364 11%, #fff1ae 17%,
+    #ae721f 30%, #ffdb77 46%, #89541a 60%, #edc565 75%, #fff4bb 84%, #94591b);
+  box-shadow: inset 0 0 0 1px #784314ad, inset 0 0 0 4px #ffe7a76b,
+    inset 0 0 0 5px #98652298;
+}
+[data-note-border='metal'] > .note-trim {
+  --foil: repeating-linear-gradient(165deg, #fff4 0 1px, transparent 1px 3px),
+    linear-gradient(115deg, #394551, #d7e1eb 13%, #788897 25%, #f9fcff 42%,
+      #566374 54%, #9daeba 65%, #fff 78%, #485566 95%);
+  box-shadow: inset 0 0 0 1px #263440bc, inset 0 0 0 4px #415164a8;
+}
+:is([data-note-border='gold'], [data-note-border='metal']) > .note-trim::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 3px;
+  border-radius: inherit;
+  background: var(--foil);
+  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* Punch semicircles through the sheet. Round repeats fit each side independently. */
+[data-note-border='die-cut'] {
+  --punch: transparent 2.4px, black 3px;
+  --cuts: radial-gradient(circle at 50% 0, var(--punch)) 0 0 / 12px 100% round no-repeat,
+    radial-gradient(circle at 50% 100%, var(--punch)) 0 0 / 12px 100% round no-repeat,
+    radial-gradient(circle at 0 50%, var(--punch)) 0 0 / 100% 12px no-repeat round,
+    radial-gradient(circle at 100% 50%, var(--punch)) 0 0 / 100% 12px no-repeat round;
+  -webkit-mask: var(--cuts);
+  -webkit-mask-composite: source-in;
+  mask: var(--cuts);
+  mask-composite: intersect;
+}
+[data-note-border='die-cut'] > .note-trim {
+  box-shadow: inset 0 0 0 4px #9a6a354a, inset 0 0 0 5px #fff5d68a,
+    inset 0 0 0 6px #86542765;
+}
+
+[data-note-border='aged'] > .note-trim {
+  box-shadow: inset 0 0 0 1px #5e300b9e, inset 0 0 5px 1px #75390299,
+    inset 0 0 14px 2px #bd721755;
+  background:
+    radial-gradient(ellipse 52px 25px at 8% 0, #89401366, transparent),
+    radial-gradient(ellipse 16px 75px at 100% 38%, #a9652261, transparent),
+    radial-gradient(ellipse 90px 16px at 70% 100%, #78310f70, transparent),
+    radial-gradient(ellipse 16px 50px at 0 88%, #ac642785, transparent);
+}
+[data-note-border='aged'] > .note-trim::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: url('./textures/recycled.webp') 0 0 / 135px;
+  -webkit-mask: linear-gradient(black, transparent 11px, transparent calc(100% - 11px), black),
+    linear-gradient(90deg, black, transparent 11px, transparent calc(100% - 11px), black);
+}

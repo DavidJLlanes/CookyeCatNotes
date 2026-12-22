@@ -281,6 +281,8 @@ export const useNotes = create<NotesStore>()((set, get) => {
     const note: Note = {
       ...prev,
       ...change,
+      // Both pickers edit one edge. Save the replacement in the same revision.
+      ...(change.border ? { stitch: null } : change.stitch ? { border: null } : {}),
       // updatedAt versions every change; editedAt only what the note says.
       updatedAt: Math.max(now, prev.updatedAt + 1),
       ...(edits && { editedAt: now }),
@@ -499,6 +501,7 @@ export const useNotes = create<NotesStore>()((set, get) => {
         seal: src.seal,
         stitch: src.stitch,
         paper: src.paper,
+        border: src.border,
         labels: [...src.labels],
         archived: src.archived,
         locked: src.locked,

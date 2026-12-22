@@ -117,10 +117,17 @@
   outline: 2px solid var(--brand-2);
   outline-offset: 2px;
 }
-.samples svg {
+.samples svg:not([data-stitch]) {
   background: var(--brand-grad);
   color: white;
   padding: 3px;
   box-sizing: content-box;
   border-radius: 50%;
 }
+
+.samples .trimSample {
+  position: relative;
+  border-radius: 10px;
+}
+.trimSample svg:not([data-stitch]) { z-index: 3; }
+.threads { margin-top: 12px; }

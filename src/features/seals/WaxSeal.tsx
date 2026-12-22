@@ -112,6 +112,7 @@ export function DaySeal({ day }: { day: DayKey }) {
 }
 
 interface Props {
+  hasBorder?: boolean;
   place: 'card' | 'editor' | 'day';
   value?: Seal | null;
   stitch?: Seal | null;
@@ -119,7 +120,7 @@ interface Props {
   beforeOpen?: () => void;
 }
 
-export function WaxSeal({ place, value, stitch, save, beforeOpen }: Props) {
+export function WaxSeal({ place, value, stitch, hasBorder, save, beforeOpen }: Props) {
   const seal = validSeal(value);
   const thread = validSeal(stitch);
   const [ink, setInk] = useState(seal);
@@ -183,6 +184,7 @@ export function WaxSeal({ place, value, stitch, save, beforeOpen }: Props) {
         <button type="button" aria-pressed={!ink} onClick={() => setInk(null)}>Sin sello</button>
       </div>
       <h3 className={styles.caption}>Cosido artesanal</h3>
+      {hasBorder && <p className={styles.caption}>Al aplicar un hilo se quitará el borde actual.</p>}
       <div className={styles.tray}>
         {keys.map((key) => <button key={key} type="button" aria-pressed={key === sewing} onClick={() => setSewing(key)}>
           <Stitch value={key} />{palette[key].name}
@@ -191,5 +193,15 @@ export function WaxSeal({ place, value, stitch, save, beforeOpen }: Props) {
       </div>
       <button className={styles.apply} type="button" onClick={apply}>Aplicar</button>
     </Sheet>}
+  </div>;
+}
+
+export function ThreadPicker({ value, choose }: { value: Seal; choose(key: Seal): void }) {
+  return <div role="group" aria-label="Color del hilo" className={styles.tray}>
+    {keys.map((key) => (
+      <button key={key} type="button" aria-pressed={key === value} onClick={() => choose(key)}>
+        <Stitch value={key} />{palette[key].name}
+      </button>
+    ))}
   </div>;
 }

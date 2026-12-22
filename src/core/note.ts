@@ -61,6 +61,7 @@ export interface RichNode {
   marks?: { type: string; attrs?: Record<string, unknown> }[];
 }
 
+export type NoteBorder = 'gold' | 'metal' | 'die-cut' | 'aged';
 export type Paper = 'cotton' | 'recycled' | 'parchment' | 'washi' | 'card';
 export type Seal = 'done' | 'important' | 'special' | 'favorite' | 'pending';
 
@@ -69,6 +70,7 @@ export interface Note {
   /** Independent thread colour, keyed by the original ink palette. */
   stitch?: Seal | null;
   paper?: Paper | null;
+  border?: NoteBorder | null;
   id: string;
   title: string;
   doc: RichDoc;

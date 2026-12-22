@@ -1,5 +1,6 @@
+import { Stitch, ThreadPicker, validSeal } from '@/features/seals/WaxSeal';
 import { AnimatePresence, motion } from 'motion/react';
-import { NOTE_COLORS, type NoteColor, type Paper } from '@/core/note';
+import { NOTE_COLORS, type Seal, type NoteBorder, type NoteColor, type Paper } from '@/core/note';
 import { feedback } from '@/features/sound/feedback';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
@@ -96,6 +97,52 @@ export function PaperPicker({ color, paper, onChange }: PaperPickerProps) {
           </button>
         ))}
       </div>
+    </fieldset>
+  );
+}
+
+const borders: readonly [NoteBorder | 'sewn' | null, string][] = [
+  [null, 'Sin borde'],
+  ['gold', 'Dorado'],
+  ['metal', 'Metálico'],
+  ['sewn', 'Cosido'],
+  ['die-cut', 'Troquelado'],
+  ['aged', 'Envejecido'],
+];
+
+interface BorderPickerProps extends Pick<PaperPickerProps, 'color' | 'paper'> {
+  stitch?: Seal | null;
+  border?: NoteBorder | null;
+  onChange(border: NoteBorder | null, stitch: Seal | null): void;
+}
+
+export function BorderPicker({ color, paper, border, stitch, onChange }: BorderPickerProps) {
+  const thread = validSeal(stitch);
+  const selected = thread ? 'sewn' : (borders.find(([id]) => id === border)?.[0] ?? null);
+  return (
+    <fieldset className={styles.papers}>
+      <legend>Borde</legend>
+      <div className={styles.samples} style={{ ['--sample' as string]: `var(--note-${color})` }}>
+        {borders.map(([id, name]) => (
+          <button key={name} type="button" aria-pressed={selected === id}
+            onClick={() => {
+              if (id === selected) return;
+              feedback('pick');
+              if (id === 'sewn') onChange(null, 'done');
+              else onChange(id, null);
+            }}>
+            <span className={styles.trimSample} data-note-border={id ?? undefined}
+              data-paper={paper ?? undefined} aria-hidden="true">
+              {id === 'sewn' ? <Stitch value={thread ?? 'done'} /> : id && <i className="note-trim" />}
+              {selected === id && <Icon name="check" size={17} strokeWidth={3} />}
+            </span>
+            {name}
+          </button>
+        ))}
+      </div>
+      {thread && <div className={styles.threads}>
+        <ThreadPicker value={thread} choose={(key) => onChange(null, key)} />
+      </div>}
     </fieldset>
   );
 }
