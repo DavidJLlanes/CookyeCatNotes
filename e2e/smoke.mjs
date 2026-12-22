@@ -283,6 +283,54 @@ async function phone(browser) {
     await page.locator('[data-mark="saved"]').waitFor({ timeout: 4000 });
     check(await evenStitch('[data-note-card]'), 'el cosido se adapta al radio de la tarjeta');
   });
+  // Report frame cadence on real card transitions. Runner load varies, so
+  // check navigation here and report timing rather than gating on a fixed Hz.
+  await step(page, 'transición de nota en móvil', async () => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.evaluate(() => {
+      const settings = JSON.parse(localStorage.getItem('ccn.settings'));
+      settings.state.reducedMotion = false;
+      localStorage.setItem('ccn.settings', JSON.stringify(settings));
+    });
+    await page.goto(BASE);
+    const card = page.locator('[data-note-card]').filter({ hasText: 'Desde el atajo' }).first();
+    await card.waitFor({ timeout: 8000 });
+    await page.waitForTimeout(650);
+    const measure = async (label, action) => {
+      await page.evaluate(() => {
+        const times = [];
+        window.noteFrames = times;
+        const sample = t => {
+          if (window.noteFrames !== times) return;
+          times.push(t);
+          requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      });
+      await action();
+      const stats = await page.evaluate(() => {
+        const times = window.noteFrames;
+        delete window.noteFrames;
+        const gaps = times.slice(1).map((t, i) => t - times[i]);
+        return { frames: times.length, fps: Math.round(1000 * gaps.length / (times.at(-1) - times[0])),
+          over25ms: gaps.filter(dt => dt > 25).length, longest: Math.round(Math.max(...gaps)) };
+      });
+      console.log('    · Cadencia', label, stats);
+    };
+    for (let i = 0; i < 3; i++) {
+      await measure('abrir', async () => {
+        await card.tap({ timeout: 4000 });
+        await editor(page).waitFor({ timeout: 4000 });
+        await page.evaluate(() => Promise.all(document.querySelector('[role="dialog"]').getAnimations().map(a => a.finished.catch(() => {}))));
+      });
+      await measure('cerrar', async () => {
+        await page.keyboard.press('Escape');
+        await editor(page).waitFor({ state: 'detached', timeout: 4000 });
+      });
+      await page.waitForTimeout(200);
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
   await step(page, 'cristal y tema móvil', async () => {
     await page.evaluate(() => {
       const settings = JSON.parse(localStorage.getItem('ccn.settings'));
