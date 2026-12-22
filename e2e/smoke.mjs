@@ -1,4 +1,5 @@
 import { testWriting } from './writing.mjs';
+import { testEventBands } from './eventBands.mjs';
 import { testBinding, testClosedCover } from './binding.mjs';
 /**
  * Smoke test of the built app in a real browser, run by CI on every push and
@@ -195,6 +196,7 @@ async function desktop(browser) {
     await scan(page, 'la agenda');
     await step(page, 'encuadernación en PC', () => testBinding(page, check));
     await step(page, 'diario en escritorio', () => testDayWriting(page, check, false));
+    await step(page, 'colores en el calendario de eventos', () => testEventBands(page, check));
     await page.keyboard.press('ControlOrMeta+K');
     const finish = () => page.locator('[data-binding="open"]').first().evaluate(book => {
       const css = getComputedStyle(book);

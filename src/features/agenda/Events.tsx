@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { addMonths, fromKey, isDayKey, monthGrid, monthStart, type CalendarEvent, type DayKey } from '@/core/agenda';
 import { useNotes } from '@/features/notes/notesStore';
 import { saveEvent } from './agendaActions';
@@ -71,6 +71,7 @@ function EventForm({ initial, close }: { initial: Draft; close: () => void }) {
   const [name, setName] = useState(initial.name);
   const [start, setStart] = useState(initial.start);
   const [end, setEnd] = useState(initial.end);
+  const bandPrefix = useId();
   const [color, setColor] = useState(initial.color);
   const [month, setMonth] = useState(monthStart(initial.start));
   const [anchor, setAnchor] = useState('');
@@ -141,8 +142,12 @@ function EventForm({ initial, close }: { initial: Draft; close: () => void }) {
     <div className={css.grid}>
       {['L','M','X','J','V','S','D'].map((d) => <small key={d}>{d}</small>)}
       {monthGrid(month).flat().map((d, i) => d ?
-        <button key={d} type="button" aria-label={longDate(d)} aria-pressed={valid && start <= d && d <= end}
-          data-edge={d === start || d === end || undefined} onClick={() => choose(d)}>{dayNumber(d)}</button> :
+        <button key={d} type="button" aria-label={longDate(d)} aria-describedby={bandPrefix + d}
+          aria-pressed={valid && start <= d && d <= end}
+          data-edge={d === start || d === end || undefined} onClick={() => choose(d)}>
+          <EventBands day={d} id={bandPrefix + d} />
+          <span className={css.number}>{dayNumber(d)}</span>
+        </button> :
         <span key={i}/>)}
     </div>
     <button className={css.save} type="submit" disabled={!valid || !name.trim()}>Guardar evento</button>
