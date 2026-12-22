@@ -17,14 +17,11 @@ interface IndexTabsProps<T extends string> {
   side: 'right' | 'top';
 }
 
-/**
- * Paper index tabs, as on a ring binder's dividers. The open one is part of
- * the page in front; the others peek out from behind it.
- */
+/** Leather dividers tuck under the page, including the selected tab. */
 export function IndexTabs<T extends string>({ tabs, active, onChange, label, side }: IndexTabsProps<T>) {
   return (
     <div className={styles.tabs} data-side={side} role="tablist" aria-label={label}>
-      {tabs.map((tab, i) => (
+      {tabs.map((tab) => (
         <button
           key={tab.id}
           type="button"
@@ -32,7 +29,6 @@ export function IndexTabs<T extends string>({ tabs, active, onChange, label, sid
           aria-selected={tab.id === active}
           className={styles.tab}
           data-active={tab.id === active || undefined}
-          style={{ zIndex: tab.id === active ? 2 : -2 - i }}
           onClick={() => {
             if (tab.id === active) return;
             if (side === 'top') feedback('page');

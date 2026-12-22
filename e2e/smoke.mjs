@@ -196,10 +196,27 @@ async function desktop(browser) {
     await step(page, 'encuadernación en PC', () => testBinding(page, check));
     await step(page, 'diario en escritorio', () => testDayWriting(page, check, false));
     await page.keyboard.press('ControlOrMeta+K');
+    const finish = () => page.locator('[data-binding="open"]').first().evaluate(book => {
+      const css = getComputedStyle(book);
+      return [css.getPropertyValue('--leather'), css.getPropertyValue('--hardware')].join('|');
+    });
+    const plannerFinish = await finish();
     await box.fill('compra');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(800);
     await scan(page, 'la lista de la compra');
+    const shopping = page.locator('[data-binding="open"][data-top-tabs]');
+    await shopping.waitFor({ timeout: 5000 });
+    check(await finish() === plannerFinish, 'Compra conserva el cuero y metal de Agenda');
+    const lists = shopping.locator('[data-side="top"] [role="tab"]');
+    for (const index of [1, 0]) {
+      await lists.nth(index).click({ timeout: 4000 });
+      const consistent = await shopping.getByRole('tab').evaluateAll(tabs => tabs.length === 6 && tabs.every(tab =>
+        getComputedStyle(tab, '::before').borderTopStyle === 'dashed' &&
+        getComputedStyle(tab.firstElementChild).backgroundImage.includes('radial-gradient')));
+      check(consistent && await lists.nth(index).getAttribute('aria-selected') === 'true',
+        'seis pestañas con costura y remache en ' + await lists.nth(index).innerText());
+    }
     await page.keyboard.press('ControlOrMeta+K');
     await box.fill('primera');
     check((await page.getByRole('option', { name: /Primera versión/ }).count()) === 1, 'la paleta encuentra la nota');

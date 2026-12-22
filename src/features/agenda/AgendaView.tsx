@@ -14,7 +14,6 @@ import { EventProvider, EventLauncher } from './Events';
 import { MonthPage } from './MonthPage';
 import { PageCurl, type PageRender } from './PageCurl';
 import { BindingPicker } from '@/features/notebook/binding/BindingPicker';
-import { monogram } from '@/features/notebook/binding/binding';
 import { useSettings } from '@/features/settings/settingsStore';
 import { Notebook } from '@/features/notebook/Notebook';
 import { SectionTabs } from '@/features/notebook/SectionTabs';
@@ -120,7 +119,6 @@ export function AgendaView() {
 
   const stepKey = mode === 'month' ? month : selected;
   const binding = useSettings(s => s.binding);
-  const owner = useSettings(s => s.name);
   const bookmark = binding.bookmark ?? todayKey();
   const bindingDay = mode === 'month' && monthStart(selected) !== month ? month : selected;
   const isToday = selected === todayKey();
@@ -228,9 +226,7 @@ export function AgendaView() {
 
       <div ref={stage} className={styles.stage}>
         <Notebook spread={spread} sideTabs={<SectionTabs />} planner={{
-          preferences: binding,
           day: bindingDay,
-          initials: monogram(owner, binding.initials),
           bookmarkLabel: 'Ir al marcapáginas · ' + longDate(bookmark),
           jump: () => openDay(bookmark),
         }}>

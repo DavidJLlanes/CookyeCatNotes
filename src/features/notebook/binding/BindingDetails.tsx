@@ -4,14 +4,12 @@ import { leathers, metals, pageDepth, type Binding } from './binding';
 import styles from './BindingDetails.module.css';
 
 export interface PlannerBinding {
-  preferences: Binding;
   day: DayKey;
-  initials: string;
   bookmarkLabel: string;
   jump(): void;
 }
 
-export function bindingStyle({ preferences, day }: PlannerBinding): CSSProperties {
+export function bindingStyle(preferences: Binding, day: DayKey): CSSProperties {
   const depth = pageDepth(day);
   return {
     '--leather': leathers[preferences.leather][1],

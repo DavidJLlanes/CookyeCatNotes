@@ -1,3 +1,6 @@
+import { todayKey } from '@/core/agenda';
+import { useSettings } from '@/features/settings/settingsStore';
+import { monogram } from './binding/binding';
 import { inNotebook, useUi } from '@/features/shell/uiStore';
 import { type ReactNode } from 'react';
 import { bindingStyle, GiltEdges, Ribbon, type PlannerBinding } from './binding/BindingDetails';
@@ -20,13 +23,14 @@ interface NotebookProps {
 /** The same stationery shell is used for shopping and the dated planner. */
 export function Notebook({ spread, children, topTabs, sideTabs, planner }: NotebookProps) {
   const still = useUi((s) => inNotebook(s.previous) && inNotebook(s.section.kind));
-  const cover = useCover(planner?.preferences.startClosed ?? false, still);
-  const tabs = sideTabs && (spread || planner);
+  const binding = useSettings(s => s.binding);
+  const owner = useSettings(s => s.name);
+  const cover = useCover(!!planner && binding.startClosed, still);
   return (
     <div
       className={styles.book}
-      style={planner && bindingStyle(planner)}
-      data-binding={planner ? cover.state : undefined}
+      style={bindingStyle(binding, planner?.day ?? todayKey())}
+      data-binding={cover.state}
       data-still={still || undefined}
       data-spread={spread || undefined}
       data-top-tabs={topTabs ? '' : undefined}
@@ -36,28 +40,26 @@ export function Notebook({ spread, children, topTabs, sideTabs, planner }: Noteb
       <div className={styles.cover}>
         <Leatherwork />
         <div className={styles.inner} inert={cover.closed || cover.moving}>
-          {planner && <GiltEdges spread={spread} />}
+          <GiltEdges spread={spread} />
           {spread && <span className={styles.leaf} data-side="left" aria-hidden="true" />}
           <span className={styles.leaf} data-side="right" aria-hidden="true" />
           <div className={styles.pages}>{children}</div>
           <Rings spread={spread} />
           {topTabs}
-          {tabs && sideTabs}
-          {planner?.preferences.ribbon && <Ribbon planner={planner} />}
+          {sideTabs}
+          {planner && binding.ribbon && <Ribbon planner={planner} />}
         </div>
         {cover.state !== 'open' && (
           <span className={styles.flap} aria-hidden="true"
             onAnimationEnd={event => { if (event.target === event.currentTarget) cover.settle(); }}>
-            <Leatherwork front initials={planner?.initials} />
+            <Leatherwork front initials={monogram(owner, binding.initials)} />
           </span>
         )}
       </div>
-      {planner ? (
-        <button type="button" className={styles.strap} aria-expanded={!cover.closed}
-          aria-label={cover.closed ? 'Abrir agenda' : 'Cerrar agenda'} onClick={cover.toggle}>
-          <span className={styles.snap} />
-        </button>
-      ) : <span className={styles.strap} aria-hidden="true"><span className={styles.snap} /></span>}
+      <button type="button" className={styles.strap} aria-expanded={!cover.closed}
+        aria-label={cover.closed ? 'Abrir agenda' : 'Cerrar agenda'} onClick={cover.toggle}>
+        <span className={styles.snap} />
+      </button>
     </div>
   );
 }
