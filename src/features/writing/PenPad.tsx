@@ -87,7 +87,7 @@ export function PenPad({ ink, strokes, save }: {
       <button type="button" disabled={!redo.length} onClick={() => {
         save([...strokes, redo[redo.length - 1]!]);
         setRedo(redo.slice(0, -1));
-      }}>Rehacer</button>
+      }}>Rehacer trazo</button>
     </div>
   </div>;
 }

@@ -3,11 +3,18 @@ export async function testWriting(page, check) {
   const click = name => button(name).click({ timeout: 5000 });
   const text = page.locator('.ProseMirror').first();
   await text.click();
-  await page.keyboard.press('ControlOrMeta+a');
+  await text.locator('p').first().evaluate(p => {
+    const range = document.createRange();
+    range.selectNodeContents(p);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await page.waitForFunction(() => window.getSelection()?.toString().includes('Nota desde el móvil'), null, { timeout: 3000 });
   await click('Tintas clásicas');
   await click('Azul real');
   check(await text.locator('[data-writing-ink="royal"]').count() > 0, 'tinta en la selección');
-  await page.keyboard.press('End');
+  await text.press('ArrowRight');
   await click('Insertar separador ornamental');
   await text.locator('hr').first().waitFor({ timeout: 4000 });
   await click('Personalizar nota');
@@ -23,7 +30,7 @@ export async function testWriting(page, check) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 });
   await page.mouse.up();
   await click('Deshacer trazo');
-  await click('Rehacer');
+  await click('Rehacer trazo');
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden', timeout: 5000 });
   check(await page.locator('[data-face="typewriter"][data-ruling="grid"][data-watermark="rosette"][data-cap]').count() > 0,
