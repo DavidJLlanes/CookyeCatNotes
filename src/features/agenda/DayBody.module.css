@@ -46,3 +46,64 @@
   background: color-mix(in oklab, var(--bg-elevated) 88%, #f7e6c4);
   box-shadow: var(--card-edge), var(--shadow-1);
 }
+
+.heading { display: none; }
+.scroll { display: contents; }
+
+:global([data-writing='journal']) .wrap {
+  min-height: 0;
+  gap: 5px;
+}
+:global([data-writing='journal']) .heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font: 600 16px/1.2 var(--font-display);
+  padding: 5px 0 8px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.heading button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--enamel);
+  box-shadow: var(--enamel-edge);
+  color: var(--ink);
+  font: 650 14px/1 var(--font-display);
+  padding: 0 12px;
+  min-height: 40px;
+}
+:global([data-writing='journal']) .scroll {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex-direction: column;
+}
+:global([data-writing='journal']) .body {
+  flex: 1 0 auto;
+  min-height: 100%;
+}
+:global([data-writing='journal']) .prose {
+  min-height: 0;
+  padding-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+:global([data-writing='journal']) .bar {
+  position: relative;
+  order: 1;
+  top: auto;
+  margin: 0;
+  flex: none;
+}
+:global([data-writing='journal']:is([data-long], [data-short])) .heading {
+  font-size: 14px;
+  padding: 0;
+  border-bottom: none;
+}
+:global([data-short]) .heading button { min-height: 32px; }
+:global([data-short]) .wrap { gap: 1px; }

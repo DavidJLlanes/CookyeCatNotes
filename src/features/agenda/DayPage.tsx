@@ -55,6 +55,7 @@ export const DayPage = memo(function DayPage({ day, meta: given, routines, onPre
   return (
     <section
       className={styles.page}
+      data-agenda-day={day}
       data-paper={current?.paper || undefined}
       data-note-border={current?.border || undefined}
       data-tinted={current && current.color !== 'default' || undefined}
@@ -82,6 +83,14 @@ export const DayPage = memo(function DayPage({ day, meta: given, routines, onPre
       {!hidden && <>
         <div className={styles.appearance}>
           <WaxSeal place="day" value={current?.seal} />
+          <IconButton
+            icon="edit"
+            label="Escribir en el diario"
+            onClick={(event) => {
+              const page = event.currentTarget.closest('[data-agenda-day]');
+              page?.querySelector<HTMLElement>('[data-writing-scroll] [contenteditable="true"]')?.focus({ preventScroll: true });
+            }}
+          />
           <IconButton label="Personalizar día" icon="palette" onClick={() => setCustomizing(day)} />
         </div>
         <Sheet open={customizing === day} onClose={() => setCustomizing(null)} title="Personalizar día">
@@ -130,8 +139,8 @@ export const DayPage = memo(function DayPage({ day, meta: given, routines, onPre
         <AddActivity day={day} />
       </div>
 
-      <div className={styles.section}>
-        <DayBody key={day} day={day} />
+      <div className={styles.section} data-journal="">
+        {!hidden && <DayBody key={day} day={day} />}
       </div>
     </section>
   );

@@ -8,6 +8,7 @@ import { Segmented } from '@/ui/Controls';
 import { spring } from '@/ui/motion';
 import { useMediaQuery } from '@/ui/useMediaQuery';
 import { useReducedEffects } from '@/ui/useReducedEffects';
+import { useAgendaWriting } from './useAgendaWriting';
 import { DayPage } from './DayPage';
 import { EventProvider, EventLauncher } from './Events';
 import { MonthPage } from './MonthPage';
@@ -86,6 +87,8 @@ export function AgendaView() {
   const prev = useCallback(() => turn(-1), [turn]);
   const next = useCallback(() => turn(1), [turn]);
 
+  const stage = useRef<HTMLDivElement>(null);
+  useAgendaWriting(stage, mode === 'day', reduced);
   const deck = useRef<HTMLDivElement>(null);
   /** Tapping a day opens it, ready to write in: the sheet grows out of the day that was tapped. */
   const openDay = useCallback((day: DayKey, from?: Element | null): void => {
@@ -215,7 +218,7 @@ export function AgendaView() {
         </div>
       </div>
 
-      <div className={styles.stage}>
+      <div ref={stage} className={styles.stage}>
         <Notebook spread={spread} sideTabs={<SectionTabs />}>
           <div ref={deck} className={styles.deck}>
             <AnimatePresence initial={false} custom={change}>

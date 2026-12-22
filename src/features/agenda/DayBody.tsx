@@ -7,6 +7,8 @@ import { WritingBar } from '@/features/editor/FormatBar';
 import prose from '@/features/editor/Prose.module.css';
 import { useNotes } from '@/features/notes/notesStore';
 import { dayNoteId, type DayKey } from '@/core/agenda';
+import { Icon } from '@/ui/icons/Icon';
+import { longDate } from './format';
 import { t } from '@/i18n';
 import { ensureDay, pageOf } from './agendaActions';
 import styles from './DayBody.module.css';
@@ -27,7 +29,10 @@ export function DayBody({ day }: { day: DayKey }) {
     content: initial,
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,
-    editorProps: { attributes: { class: `${prose.prose} ${styles.prose}`, spellcheck: 'true' } },
+    editorProps: {
+      attributes: { class: `${prose.prose} ${styles.prose}`, spellcheck: 'true', 'aria-label': 'Diario del día', role: 'textbox', 'aria-multiline': 'true' },
+      handleScrollToSelection: () => document.documentElement.dataset.agendaWriting === 'journal',
+    },
     onFocus: () => setFocused(true),
     onBlur: () => setFocused(false),
     onUpdate: ({ editor: e }) => {
@@ -53,12 +58,25 @@ export function DayBody({ day }: { day: DayKey }) {
   if (!editor) return null;
   return (
     <div className={styles.wrap}>
+      <div className={styles.heading}>
+        <span>{longDate(day)}</span>
+        <button
+          type="button"
+          aria-label="Guardar y volver a la agenda"
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={() => editor.view.dom.blur()}
+        >
+          <Icon name="check" size={18} /> Listo
+        </button>
+      </div>
       {focused && (
         <div className={styles.bar}>
           <WritingBar editor={editor} />
         </div>
       )}
-      <EditorContent editor={editor} className={styles.body} />
+      <div className={styles.scroll} data-writing-scroll="">
+        <EditorContent editor={editor} className={styles.body} />
+      </div>
     </div>
   );
 }

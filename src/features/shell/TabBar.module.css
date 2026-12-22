@@ -213,3 +213,8 @@
 :root[data-liquid] :is(:is(.tab, .quick, .create):active) {
   box-shadow: var(--crystal-line), inset 0 0 15px var(--crystal-press);
 }
+
+:global(html[data-agenda-writing]) :is(.bar, .veil) {
+  visibility: hidden;
+  pointer-events: none;
+}

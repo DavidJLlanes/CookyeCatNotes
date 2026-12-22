@@ -330,3 +330,49 @@
 :root[data-liquid] :is(:is(.pill):active) {
   box-shadow: var(--crystal-line), inset 0 0 15px var(--crystal-press);
 }
+
+/* Safari moves the visual viewport as well as shrinking it. Only this stage
+   follows it, leaving the notebook's normal dimensions unchanged on return. */
+.stage[data-writing] {
+  --writing-inset: max(8px, var(--safe-top));
+  position: fixed;
+  z-index: var(--z-editor);
+  inset: var(--writing-top) 0 auto;
+  height: var(--writing-height);
+  padding: var(--writing-inset) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  transform-origin: center top;
+  background: var(--bg);
+  overflow: clip;
+}
+.stage[data-short] { --writing-inset: 3px; }
+.stage[data-writing] .spread {
+  --book-h: max(90px, calc(var(--writing-height) - var(--writing-inset) - 42px));
+}
+.stage[data-writing='journal'] {
+  padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  background: var(--scrim);
+}
+.stage[data-writing='journal'] .spread {
+  --book-h: max(74px, calc(var(--writing-height) - var(--writing-inset) - 12px));
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 0;
+}
+.stage[data-writing='journal'] .spread > section:not([data-writing-page]) { display: none; }
+.stage[data-writing='journal'] .spread[data-mode='day'] > section[data-writing-page]:nth-of-type(n) {
+  margin: 11px;
+  padding: 4px 7px;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+.stage[data-short] .spread[data-mode='day'] > section[data-writing-page]:nth-of-type(n) {
+  margin-block: 4px;
+  padding-block: 0;
+}
+:global(html[data-agenda-writing]) .bar { visibility: hidden; }
+
+@media (min-width: 721px) {
+  .stage[data-writing='journal'] .spread[data-mode='day'] > section[data-writing-page]:nth-of-type(n) {
+    padding-inline: clamp(24px, 5vw, 64px);
+  }
+  .stage[data-writing='activity'] { padding-inline: max(20px, (100% - 1120px) / 2); }
+}

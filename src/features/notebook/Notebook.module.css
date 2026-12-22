@@ -492,3 +492,29 @@
 :root[data-accent='orange'] .book {
   --brand-3: var(--chocolate);
 }
+
+/* The sheet rises without moving its contenteditable node to a new parent. */
+:global([data-writing]) > .book {
+  margin-block: 0;
+  animation: none;
+}
+:global([data-writing='journal']) > .book {
+  max-width: 844px;
+  margin: 0 auto;
+}
+:global([data-writing='journal']) > .book .leaf[data-side='left'] { display: none; }
+:global([data-writing='journal']) > .book .leaf[data-side='right'] { left: 0; }
+:global([data-writing='journal']) > .book .cover {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+:global([data-writing='journal']) > .book :is(.strap, .work),
+:global([data-writing='journal']) > .book .inner > :not(.pages, .leaf) {
+  visibility: hidden;
+}
+:global([data-writing='journal']) > .book .leaf {
+  --frame-bind: 8px;
+  --frame-in: 8px;
+  border-radius: 9px;
+}

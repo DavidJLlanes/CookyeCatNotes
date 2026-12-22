@@ -234,3 +234,14 @@
 .page[data-tinted] {
   --day-tint: color-mix(in srgb, var(--day-stock) 78%, transparent);
 }
+
+:global([data-writing='activity']) .page :is(.none, .appearance) { display: none; }
+:global([data-writing='journal']) .page > :not([data-journal], i, [data-stitch]) {
+  display: none;
+}
+:global([data-writing='journal']) .page > [data-journal] {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}

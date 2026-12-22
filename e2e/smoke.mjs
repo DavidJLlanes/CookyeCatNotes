@@ -10,6 +10,7 @@
  * Exits 1 on any failure; serious or critical axe findings count as failures.
  * Screenshots of failures go to e2e/out/.
  */
+import { testDayWriting } from './agendaWriting.mjs';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync } from 'node:fs';
 
@@ -176,6 +177,7 @@ async function desktop(browser) {
       'Ctrl+K → «agenda» abre la Agenda',
     );
     await scan(page, 'la agenda');
+    await step(page, 'diario en escritorio', () => testDayWriting(page, check, false));
     await page.keyboard.press('ControlOrMeta+K');
     await box.fill('compra');
     await page.keyboard.press('Enter');
@@ -353,6 +355,11 @@ async function phone(browser) {
     await input.focus();
     await page.waitForTimeout(400);
     check(await shadow() !== original, 'el buscador conserva el indicador de foco');
+  });
+  await step(page, 'escritura en la agenda móvil', async () => {
+    await page.goto(BASE);
+    await page.getByRole('button', { name: 'Agenda', exact: true }).last().tap({ timeout: 7000 });
+    await testDayWriting(page, check, true);
   });
   await ctx.close();
 }

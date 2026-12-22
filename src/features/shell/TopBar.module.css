@@ -178,3 +178,8 @@
 :root[data-liquid] :is(.bar .search, .pill):has(input[type='search']:focus) {
   box-shadow: inset 0 0 0 2px var(--brand-2), var(--crystal-depth);
 }
+
+:global(html[data-agenda-writing]) :is(.mobileBar, .bar) {
+  visibility: hidden;
+  pointer-events: none;
+}
