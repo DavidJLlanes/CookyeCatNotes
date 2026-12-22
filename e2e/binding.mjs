@@ -64,6 +64,7 @@ export async function testBinding(page, check) {
   }
   await page.locator('[data-binding="open"]').waitFor({ timeout: 3000 });
   if (desktop) {
+    await testFoldedPaper(book, check);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     check(!await hasGlow(), 'fondo de escritorio sin halo al terminar la apertura');
     const spread = await book.locator('[data-book-spread]').boundingBox();
@@ -99,4 +100,32 @@ export async function testClosedCover(page, check) {
     }, null, { timeout: 3500 });
     check(true, 'separadores y broche sin solaparse en ' + width + '×' + height);
   }
+}
+
+// Lift the outer corner and measure in page coordinates, before the fold's
+// transforms. The printed frame and the text must share a full leaf.
+async function testFoldedPaper(book, check) {
+  const corner = async inset => book.locator('[data-role="solo"], [data-role="top"]').first().evaluate((sheet, inset) => {
+    const rect = sheet.parentElement.getBoundingClientRect();
+    sheet.dispatchEvent(new PointerEvent('pointermove', {
+      bubbles: true, pointerType: 'mouse', clientX: rect.right - inset, clientY: rect.bottom - inset,
+    }));
+  }, inset);
+  await corner(25);
+  const flap = book.locator('[data-flap]');
+  await flap.waitFor({ state: 'attached', timeout: 3000 });
+  const covered = await flap.evaluate(el => {
+    const paper = el.querySelector('[data-side="left"]');
+    const page = el.querySelector('[data-mode] > section');
+    return paper && page && el.offsetWidth > 0 &&
+      Math.abs(paper.offsetWidth - el.offsetWidth) <= 1 &&
+      Math.abs(paper.offsetWidth - page.offsetWidth) <= 1;
+  });
+  check(covered, 'el papel cubre todo el contenido del reverso al pasar la hoja');
+  await flap.evaluate(el => new Promise(resolve => {
+    const settled = () => el.getAnimations().length ? requestAnimationFrame(settled) : resolve(true);
+    settled();
+  }), null, { timeout: 3000 });
+  await corner(150);
+  await flap.waitFor({ state: 'detached', timeout: 3000 });
 }

@@ -170,6 +170,12 @@
   transform: scaleX(-1);
 }
 
+/* The mirror is already one leaf wide. Only the content uses spread
+   coordinates. Halving the paper again leaves the text over a clear gap. */
+.mirror > .paper[data-side='left'] {
+  right: 0;
+}
+
 .backPage {
   position: absolute;
   inset: 0 auto 0 0;
