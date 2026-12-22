@@ -97,7 +97,8 @@ export const DayPage = memo(function DayPage({ day, meta: given, routines, onPre
           <IconButton label="Personalizar día" icon="palette" onClick={() => setCustomizing(day)} />
         </div>
         <Sheet open={customizing === day} onClose={() => setCustomizing(null)} title="Personalizar día">
-          <AppearancePicker note={current ?? { color: 'default' }}
+          {/* A page in the trash comes back with this change, so start from what it had (its drawing too). */}
+          <AppearancePicker note={note ?? { color: 'default' }}
             save={(patch) => useNotes.getState().update(ensureDay(day).id, patch)} />
         </Sheet>
       </>}

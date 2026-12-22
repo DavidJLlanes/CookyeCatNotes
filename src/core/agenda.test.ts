@@ -95,6 +95,7 @@ describe('day items', () => {
     expect(hasContent({ text: ' hola ', trashedAt: null })).toBe(true);
     expect(hasContent({ text: '', trashedAt: null, agenda: { activities: [{ id: '1', text: 'a', state: 'todo' }] } })).toBe(true);
     expect(hasContent({ text: 'x', trashedAt: 5 })).toBe(false);
+    expect(hasContent({ text: '', trashedAt: null, handwriting: [{}] })).toBe(true);
   });
 });
 

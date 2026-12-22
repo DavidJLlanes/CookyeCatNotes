@@ -2,6 +2,8 @@ import type { Note, RichNode } from '@/core/note';
 import type { Photo } from '@/core/media';
 import { displayTitle } from '@/core/content';
 import { repository } from '@/data';
+import type { InkName, PenStroke } from '@/core/writing';
+import { nibPath, PEN_HEIGHT, PEN_WIDTH } from '@/features/writing/nib';
 import { loadImage } from '@/features/media/assets';
 
 const WIDTH = 1200,
@@ -10,6 +12,10 @@ const WIDTH = 1200,
   GAP = 50;
 const COLUMN = (WIDTH - MARGIN * 2 - GAP) / 2;
 const BOTTOM = HEIGHT - MARGIN;
+/** The light-paper inks of stationery.css: an export is always on light paper. */
+const INKS: Record<InkName, string> = {
+  royal: '#193e93', sepia: '#704020', charcoal: '#242323', bottle: '#125039', burgundy: '#811936',
+};
 interface TextBlock {
   text: string;
   heading: boolean;
@@ -152,6 +158,23 @@ export async function renderComposition(notes: Note[], title: string): Promise<H
       URL.revokeObjectURL(url);
     }
   }
+  function handwriting(strokes: PenStroke[]) {
+    const scale = COLUMN / PEN_WIDTH;
+    const height = PEN_HEIGHT * scale;
+    space(height);
+    ctx.save();
+    ctx.translate(x(), y);
+    ctx.scale(scale, scale);
+    ctx.beginPath();
+    ctx.rect(0, 0, PEN_WIDTH, PEN_HEIGHT);
+    ctx.clip();
+    for (const stroke of strokes) {
+      ctx.fillStyle = INKS[stroke.ink] ?? INKS.charcoal;
+      ctx.fill(new Path2D(nibPath(stroke.points)));
+    }
+    ctx.restore();
+    y += height + 10;
+  }
   newPage();
   const firstPhoto = notes[0]?.media?.find((m): m is Photo => m.kind === 'photo');
   if (firstPhoto) {
@@ -174,6 +197,7 @@ export async function renderComposition(notes: Note[], title: string): Promise<H
         if (!media.segments.length) text('Nota de voz · ' + Math.round(media.duration) + ' s', 20, 400, '#667083');
       }
     }
+    if (note.handwriting?.length) handwriting(note.handwriting);
     y += 22;
     space(12);
     ctx.fillStyle = '#d5d9df';

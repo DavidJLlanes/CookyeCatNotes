@@ -13,7 +13,7 @@ import { dayNoteId, type DayKey } from '@/core/agenda';
 import { Icon } from '@/ui/icons/Icon';
 import { longDate } from './format';
 import { t } from '@/i18n';
-import { ensureDay, pageOf } from './agendaActions';
+import { ensureDay } from './agendaActions';
 import styles from './DayBody.module.css';
 
 /**
@@ -25,6 +25,8 @@ export function DayBody({ day, note }: { day: DayKey; note?: Note }) {
   // Read once for the first render; later changes are applied by the subscription below, without re-rendering.
   const [initial] = useState(() => useNotes.getState().notes[dayNoteId(day)]?.doc);
   const applied = useRef(initial);
+  /** This editor is saving its own text. */
+  const writing = useRef(false);
   const [focused, setFocused] = useState(false);
 
   const editor = useEditor({
@@ -41,8 +43,14 @@ export function DayBody({ day, note }: { day: DayKey; note?: Note }) {
     onUpdate: ({ editor: e }) => {
       const next = documentSnapshot(e.state.doc);
       applied.current = next;
-      const page = ensureDay(day);
-      useNotes.getState().setDoc(page.id, next, snapshotText(next));
+      // The first letter creates the page, blank for an instant: that is not a text to show.
+      writing.current = true;
+      try {
+        const page = ensureDay(day);
+        useNotes.getState().setDoc(page.id, next, snapshotText(next));
+      } finally {
+        writing.current = false;
+      }
     },
   });
 
@@ -51,10 +59,16 @@ export function DayBody({ day, note }: { day: DayKey; note?: Note }) {
     if (!editor) return;
     const id = dayNoteId(day);
     return useNotes.subscribe((s, before) => {
+      if (writing.current) return;
       const doc = s.notes[id]?.doc;
       if (!doc || doc === before.notes[id]?.doc || doc === applied.current || deepEqual(doc, applied.current)) return;
       applied.current = doc;
-      if (!editor.isFocused || !pageOf(day)) editor.commands.setContent(doc, { emitUpdate: false });
+      // Also while writing: a page left showing the old text would overwrite the new one on the next key.
+      const { from, to } = editor.state.selection;
+      editor.commands.setContent(doc, { emitUpdate: false });
+      if (!editor.isFocused) return;
+      const end = editor.state.doc.content.size;
+      editor.commands.setTextSelection({ from: Math.min(from, end), to: Math.min(to, end) });
     });
   }, [editor, day]);
 

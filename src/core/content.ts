@@ -16,7 +16,14 @@ export function displayTitle(note: Note, showPrivate = false): string {
   if (note.locked && !showPrivate) return 'Nota privada';
   const media = note.media?.[0];
   return (
-    firstLine(note) || (media?.kind === 'photo' ? media.caption || 'Fotografía' : media ? 'Nota de voz' : 'Nueva nota')
+    firstLine(note) ||
+    (media?.kind === 'photo'
+      ? media.caption || 'Fotografía'
+      : media
+        ? 'Nota de voz'
+        : note.handwriting?.length
+          ? 'Nota manuscrita'
+          : 'Nueva nota')
   );
 }
 

@@ -19,6 +19,7 @@ export function cardShape(note: Note, unlocked: boolean, showTime: boolean): Car
     blocks: Math.min(blocks.length, 16),
     photoAspect: photo ? photo.width / Math.max(1, photo.height) : undefined,
     audios: note.media?.filter((m) => m.kind === 'audio').length ?? 0,
+    handwriting: !!note.handwriting?.length,
     meta: showTime || hasMeta(note),
     hidden,
     list: blocks.some((n) => n.type === 'taskList' || n.type === 'bulletList' || n.type === 'orderedList'),

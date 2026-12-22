@@ -17,6 +17,8 @@ export interface CardShape {
   /** Width / height of the first photo, if any. */
   photoAspect?: number;
   audios: number;
+  /** A pen drawing under the text. */
+  handwriting?: boolean;
   /** A reminder, label or time line under the content. */
   meta: boolean;
   /** Private note while locked: a fixed placeholder. */
@@ -59,6 +61,10 @@ export function estimateCardHeight(shape: CardShape, columnWidth: number, mode: 
     );
     const cap = BODY_MAX_EM[mode][shape.list ? 'list' : 'text'] * 15;
     h += Math.min(cap, Math.max(1, lines) * BODY_LINE);
+    parts++;
+  }
+  if (shape.handwriting) {
+    h += (inner * 300) / 640;
     parts++;
   }
   if (shape.meta) {

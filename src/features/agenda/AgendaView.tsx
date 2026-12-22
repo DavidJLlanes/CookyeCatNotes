@@ -26,6 +26,7 @@ import { STATE_LABEL } from './states';
 import { metaOf, useAgenda } from './useAgenda';
 import { useAgendaView, type AgendaMode } from './viewStore';
 import { useNotes } from '@/features/notes/notesStore';
+import { useUnlocked } from '@/features/privacy/privacyStore';
 import { dayNoteId } from '@/core/agenda';
 import styles from './AgendaView.module.css';
 
@@ -45,9 +46,12 @@ const onDropOn = (day: DayKey, d: DragItem): void => moveActivity(d.from, d.item
 
 /** First written line of a day's sheet; re-renders only when that line changes. */
 function PeekText({ day, className }: { day: DayKey; className?: string }) {
+  const unlocked = useUnlocked();
   const line = useNotes((s) => {
     const n = s.notes[dayNoteId(day)];
-    return n && n.trashedAt === null ? (n.text.trim().split('\n')[0] ?? '') : '';
+    if (!n || n.trashedAt !== null) return '';
+    if (n.locked && !unlocked) return t.privacy.locked;
+    return n.text.trim().split('\n')[0] || (n.handwriting?.length ? 'Página manuscrita' : '');
   });
   return <span className={className}>{line || t.agenda.none}</span>;
 }

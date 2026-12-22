@@ -117,4 +117,15 @@ describe('agenda day pages', () => {
     const { merged } = mergeNote(base, local, remote, { conflictId: 'x', now: 10 });
     expect(merged.agenda?.activities?.map((x) => x.id).sort()).toEqual(['b', 'c']);
   });
+
+  it('trazos a pluma en dos dispositivos: quedan los de los dos, y lo deshecho no vuelve', () => {
+    const stroke = (n: number) => ({ ink: 'royal' as const, points: [[n, n, 1] as [number, number, number]] });
+    const base = note({ handwriting: [stroke(1), stroke(2)] });
+    const local = note({ handwriting: [stroke(1), stroke(2), stroke(3)], updatedAt: 2000 });
+    const remote = note({ handwriting: [stroke(1), stroke(4)], updatedAt: 3000 });
+    const { merged, conflict } = mergeNote(base, local, remote, opts);
+    expect(merged.handwriting).toEqual([stroke(1), stroke(3), stroke(4)]);
+    expect(conflict).toBeNull();
+    expect(mergeNote(base, note({ updatedAt: 2000 }), note({ updatedAt: 3000 }), opts).merged).not.toHaveProperty('handwriting');
+  });
 });

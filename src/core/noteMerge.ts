@@ -3,7 +3,7 @@
  * independently (two devices, or this device and a sync that landed while
  * typing). Nothing written on either side is ever dropped:
  *  - a field changed on one side only takes that side's value;
- *  - labels, attachments and activities are merged one by one: each side's
+ *  - labels, attachments, activities and pen strokes are merged one by one: each side's
  *    additions, removals and edits count;
  *  - when title/body changed on both sides, the local text stays in the note
  *    and the remote text is kept in a separate "conflict" copy.
@@ -34,7 +34,7 @@ export function deepEqual(a: unknown, b: unknown): boolean {
 /** Fields that make up what the person wrote. */
 const TEXT_FIELDS = ['title', 'doc'] as const;
 /** Never merged field by field: identity and version stamps. */
-const SKIP = new Set(['id', 'createdAt', 'updatedAt', 'text', 'title', 'doc', 'labels', 'media']);
+const SKIP = new Set(['id', 'createdAt', 'updatedAt', 'text', 'title', 'doc', 'labels', 'media', 'handwriting']);
 
 function mergeSet<T>(
   base: T[] | undefined,
@@ -112,6 +112,9 @@ export function mergeNote(
   merged.labels = mergeSet(base?.labels, local.labels, remote.labels, (v) => v);
   const media = mergeSet<Attachment>(base?.media, local.media, remote.media, (m) => m.id, { remoteNewer });
   if (media.length || local.media || remote.media) merged.media = media;
+  // Strokes have no id: what was drawn identifies them.
+  if (local.handwriting || remote.handwriting)
+    merged.handwriting = mergeSet(base?.handwriting, local.handwriting, remote.handwriting, (s) => JSON.stringify([s.ink, s.points]));
 
   // Title and body.
   let conflict: Note | null = null;
