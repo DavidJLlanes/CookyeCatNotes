@@ -1,3 +1,4 @@
+import { testBinding } from './binding.mjs';
 /**
  * Smoke test of the built app in a real browser, run by CI on every push and
  * pull request. It covers what unit tests can't see: the app loads without
@@ -191,6 +192,7 @@ async function desktop(browser) {
       'Ctrl+K → «agenda» abre la Agenda',
     );
     await scan(page, 'la agenda');
+    await step(page, 'encuadernación en PC', () => testBinding(page, check));
     await step(page, 'diario en escritorio', () => testDayWriting(page, check, false));
     await page.keyboard.press('ControlOrMeta+K');
     await box.fill('compra');
@@ -374,6 +376,7 @@ async function phone(browser) {
   await step(page, 'escritura en la agenda móvil', async () => {
     await page.goto(BASE);
     await page.getByRole('button', { name: 'Agenda', exact: true }).last().tap({ timeout: 7000 });
+    await step(page, 'encuadernación móvil', () => testBinding(page, check));
     await testDayWriting(page, check, true);
   });
   await ctx.close();

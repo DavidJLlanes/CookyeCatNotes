@@ -13,6 +13,9 @@ import { DayPage } from './DayPage';
 import { EventProvider, EventLauncher } from './Events';
 import { MonthPage } from './MonthPage';
 import { PageCurl, type PageRender } from './PageCurl';
+import { BindingPicker } from '@/features/notebook/binding/BindingPicker';
+import { monogram } from '@/features/notebook/binding/binding';
+import { useSettings } from '@/features/settings/settingsStore';
 import { Notebook } from '@/features/notebook/Notebook';
 import { SectionTabs } from '@/features/notebook/SectionTabs';
 import { QuickAdd } from './QuickAdd';
@@ -116,6 +119,10 @@ export function AgendaView() {
   }, [selectedMeta, index.routines, selected]);
 
   const stepKey = mode === 'month' ? month : selected;
+  const binding = useSettings(s => s.binding);
+  const owner = useSettings(s => s.name);
+  const bookmark = binding.bookmark ?? todayKey();
+  const bindingDay = mode === 'month' && monthStart(selected) !== month ? month : selected;
   const isToday = selected === todayKey();
 
   const neighbor = useCallback(
@@ -191,11 +198,12 @@ export function AgendaView() {
   };
 
   return (
-    <EventProvider events={index.events} day={mode === 'month' && monthStart(selected) !== month ? month : selected}>
+    <EventProvider events={index.events} day={bindingDay}>
     <div className={styles.view}>
       <div className={styles.bar}>
         <ModeSwitch mode={mode} onChange={setMode} />
         <div className={styles.actions}>
+          <BindingPicker className={styles.pill} day={bindingDay} />
           <EventLauncher className={styles.pill} labelClass={styles.pillLabel} />
           <button
             type="button"
@@ -219,7 +227,13 @@ export function AgendaView() {
       </div>
 
       <div ref={stage} className={styles.stage}>
-        <Notebook spread={spread} sideTabs={<SectionTabs />}>
+        <Notebook spread={spread} sideTabs={<SectionTabs />} planner={{
+          preferences: binding,
+          day: bindingDay,
+          initials: monogram(owner, binding.initials),
+          bookmarkLabel: 'Ir al marcapáginas · ' + longDate(bookmark),
+          jump: () => openDay(bookmark),
+        }}>
           <div ref={deck} className={styles.deck}>
             <AnimatePresence initial={false} custom={change}>
               <motion.div

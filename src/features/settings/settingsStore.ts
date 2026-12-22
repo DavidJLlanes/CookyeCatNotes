@@ -1,3 +1,4 @@
+import { standardBinding, type Binding } from '@/features/notebook/binding/binding';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { WeatherPlace } from '@/features/weather/weather';
@@ -10,6 +11,7 @@ export type WeatherMode = 'off' | 'city' | 'geo';
 export const VIEW_MODES: readonly ViewMode[] = ['masonry', 'grid', 'list', 'timeline'];
 
 interface SettingsState {
+  binding: Binding;
   theme: ThemePreference;
   /** Brand colour the whole app is tinted with. */
   accent: Accent;
@@ -43,6 +45,7 @@ interface SettingsActions {
 export const useSettings = create<SettingsState & SettingsActions>()(
   persist(
     (set) => ({
+      binding: standardBinding,
       theme: 'system',
       accent: 'orange',
       view: 'masonry',

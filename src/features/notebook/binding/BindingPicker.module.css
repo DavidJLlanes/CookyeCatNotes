@@ -1,0 +1,18 @@
+.options { display: grid; gap: 16px; font-size: 14px; color: var(--text); }
+.options fieldset { min-width: 0; padding: 0; border: 0; margin: 0; }
+.options legend { font-weight: 700; margin-bottom: 6px; }
+.options label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.options input { width: 7em; min-height: 42px; border: 1px solid var(--line-strong); border-radius: 12px;
+  color: inherit; background: var(--surface); font: 16px var(--font-display); text-align: center; }
+.samples, .mark { display: flex; flex-wrap: wrap; gap: 6px; }
+.samples button, .mark button { min-height: 42px; display: flex; align-items: center; gap: 7px; padding: 6px 10px;
+  border-radius: 14px; background: var(--surface); border: 1px solid var(--line); color: inherit; font-size: 13px; }
+.samples button[aria-pressed='true'] { border-color: currentColor; box-shadow: inset 0 0 0 1px; font-weight: 700; }
+.samples span, .swatch i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 -3px 4px #24130869;
+  background-image: linear-gradient(135deg, transparent, #fff5 32%, transparent 60%); }
+.swatch { position: relative; display: grid; place-items: center; min-height: 74px; border-radius: 15px;
+  background-image: url('@/ui/textures/leather.webp'); background-blend-mode: soft-light; background-size: 320px;
+  outline: 1px dashed #e2bc82; outline-offset: -6px; color: #ffe3a2; text-shadow: 0 2px 2px #190604;
+  letter-spacing: .14em; font: bold 23px var(--font-display); }
+.swatch i { position: absolute; right: 16px; }
+.mark span { width: 100%; color: var(--text-2); }

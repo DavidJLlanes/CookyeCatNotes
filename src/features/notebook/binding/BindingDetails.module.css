@@ -1,0 +1,57 @@
+/* Outside the printable rectangle. Thickness changes only on a date change. */
+.edge {
+  position: absolute;
+  z-index: -2;
+  pointer-events: none;
+  top: 4px;
+  bottom: -5px;
+  width: 98%;
+  border-radius: 9px;
+  background:
+    linear-gradient(160deg, #51290244, transparent 20%, #fff8cc88 34%, transparent 40% 74%, #fff0ae88),
+    repeating-linear-gradient(90deg, #996020 0 .6px, #f3cf77 .8px 1.7px, #b57a2f 2px);
+  box-shadow: 1px 2px 3px #371a0788;
+}
+.edge[data-block='right'] { right: calc(-1 * var(--right-depth)); }
+.edge[data-block='left'] { left: calc(-1 * var(--left-depth)); }
+.edge[data-block='left'] + .edge, .edge[data-block='left'] { width: calc(50% - 24px); }
+.edge::after {
+  content: '';
+  position: absolute;
+  inset: auto 5px 0;
+  height: 6px;
+  background: linear-gradient(105deg, #75401855, #fff5b890 28%, transparent 41%, #ffeda172 84%, transparent),
+    repeating-linear-gradient(#edc56b 0 1px, #935919 1px 1.7px);
+}
+.ribbon {
+  position: absolute;
+  bottom: -36px;
+  right: 17%;
+  width: 44px;
+  height: 50px;
+  z-index: 4;
+  transform-origin: 50% 0;
+  transform: rotate(-4deg);
+  transition: transform 230ms ease-out;
+  padding: 0;
+}
+.ribbon:active { transform: rotate(3deg) translateY(3px); }
+.ribbon span {
+  position: absolute;
+  inset: 5px 13px 4px;
+  background: repeating-linear-gradient(12deg, #fff1 0 .6px, transparent .7px 2px),
+    linear-gradient(90deg, #410e19, #bc5862 12%, #892332 32%, #5d1326 72%, #b8444b 90%, #4f0819);
+  box-shadow: inset 0 5px 5px #23030773, 2px 3px 4px #39110b4a;
+  border-radius: 2px;
+}
+.ribbon span::after {
+  content: '';
+  position: absolute;
+  inset: auto -1px 0;
+  height: 8px;
+  border-radius: 2px 2px 4px 4px;
+  background: linear-gradient(100deg, #77471c, #ffe9aa 20%, #b07632 53%, #ffefb6 84%, #80501c);
+  box-shadow: inset 0 1px #ffedc7, inset 0 -2px #4e200676;
+  filter: var(--hardware);
+}
+:global([data-writing]) .ribbon { display: none; }

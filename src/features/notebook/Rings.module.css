@@ -17,6 +17,7 @@
 }
 
 .svg {
+  filter: var(--hardware, none);
   display: block;
   overflow: visible;
 }

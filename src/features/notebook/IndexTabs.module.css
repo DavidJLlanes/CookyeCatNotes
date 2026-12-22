@@ -155,3 +155,50 @@
 .tabs[data-side='top'] .tab:active {
   transform: translateY(-3px);
 }
+
+/* Leather dividers stay inside the existing margin, leaving the snap clear. */
+:global([data-binding]) .tabs[data-side='right'] .tab {
+  background: linear-gradient(145deg, #fff2, transparent 60%, #14050048),
+    linear-gradient(var(--leather-wash), var(--leather-wash)),
+    url('@/ui/textures/leather.webp') 0 0 / 240px, var(--leather);
+  color: #fff1c8;
+  text-shadow: 0 1px 1px #1e0802, 0 -1px 0 #200900;
+  box-shadow: inset 0 1px 1px #ffe4ba70, inset 0 -2px 3px #1e080280, 2px 3px 4px #270c0844;
+}
+:global([data-binding]) .tabs[data-side='right'] .tab::before {
+  border: 1px dashed #e2bc8299;
+}
+:global([data-binding]) .tab .ornament {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 25%, #fff6cf, #bd874a 46%, #5b330c 80%);
+  box-shadow: 0 1px 2px #180900;
+  filter: var(--hardware);
+}
+:global([data-binding]) .tab[data-active] .label { text-decoration: underline; text-underline-offset: 3px; }
+:global([data-writing]) .tabs[data-side='right'] { display: none; }
+@media (max-width: 1079px) {
+  :global([data-binding]) .tabs[data-side='right'] {
+    right: -56px;
+    top: 50%;
+    transform: translateY(-50%);
+    gap: 5px;
+  }
+  :global([data-binding]) .tabs[data-side='right'] .tab {
+    width: 42px;
+    height: min(94px, calc((var(--book-h) - 90px) / 4));
+    padding: 1px 3px 1px 9px;
+    border-radius: 0 9px 9px 0;
+    transform: none;
+    flex-direction: row;
+  }
+  :global([data-binding]) .tabs[data-side='right'] .tab::before { inset: 3px; border-radius: 0 7px 7px 0; }
+  :global([data-binding]) .tab:nth-child(2) { margin-bottom: 60px; }
+  :global([data-binding]) .tab .label { writing-mode: vertical-rl; font-size: 9px; letter-spacing: 0; }
+  :global([data-binding]) .tab .ornament { width: 5px; height: 5px; }
+}
+@media (max-width: 720px) {
+  :global([data-binding]) .tabs[data-side='right'] { right: -35px; }
+  :global([data-binding]) .tabs[data-side='right'] .tab { width: 30px; padding-left: 4px; }
+}

@@ -232,3 +232,14 @@
 :global(:root[data-theme='dark']) .paper {
   filter: brightness(0.8) saturate(1.05);
 }
+
+/* A sliver of leaf gold travels with the actual folded edge. */
+:global([data-binding]) .flapShade::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 2px;
+  background: linear-gradient(#75451a, #ffeab0 18%, #af7231 42%, #fff1b7 78%, #b58033);
+  box-shadow: -1px 0 2px #67401866;
+}
+:global([data-binding]) .paper[data-back] { box-shadow: inset 2px 0 #d9aa54, inset -2px 0 #f4d184; }

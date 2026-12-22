@@ -137,7 +137,7 @@
   width: var(--guard);
   height: var(--guard);
   /* A centred seam stays in contact even when the corner is mirrored. */
-  filter: drop-shadow(0 0 0.65px #1c0901dd) drop-shadow(0 1px 1.5px #1c09017a);
+  filter: var(--hardware, brightness(1)) drop-shadow(0 0 0.65px #1c0901dd) drop-shadow(0 1px 1.5px #1c09017a);
 }
 .guard[data-corner='0'] { top: 0; left: 0; }
 .guard[data-corner='1'] { top: 0; right: 0; transform: scaleX(-1); }
@@ -198,7 +198,7 @@
  */
 .flap {
   position: absolute;
-  inset: -4px -6px -6px 0;
+  inset: 0;
   z-index: 6;
   border-radius: 6px 18px 18px 6px;
   background:
@@ -214,12 +214,14 @@
   transform-origin: 0 50%;
   backface-visibility: hidden;
   pointer-events: none;
-  animation: cover-open 1.15s 0.45s cubic-bezier(0.55, 0.05, 0.25, 1) both;
+  animation: cover-open 620ms cubic-bezier(.4,.05,.22,1) both;
 }
 
-.book[data-spread] .flap {
-  left: calc(50% + var(--gutter) / 2 - 10px);
-}
+.book[data-binding='closed'] .flap { animation: none; }
+.book[data-binding='closing'] .flap { animation-direction: reverse; }
+.book[data-binding='closed'] .inner { visibility: hidden; }
+.book[data-binding] .flap { border-radius: inherit; }
+.book[data-binding] .cover { perspective: 2400px; }
 
 
 
@@ -232,13 +234,13 @@
     transform: rotateY(-6deg);
   }
   100% {
-    transform: rotateY(-178deg);
+    transform: rotateY(-103deg);
   }
 }
 
 /* The snap pops open just before the cover swings. */
 .book[data-opening] .strap {
-  animation: strap-release 0.5s 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: strap-release 0.38s 0s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 @keyframes strap-release {
@@ -518,3 +520,52 @@
   --frame-in: 8px;
   border-radius: 9px;
 }
+
+/* Wear is fixed to the leather, independently of page and ring movement. */
+.book[data-binding] .work::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background:
+    linear-gradient(109deg, transparent 44%, #f7cb915e 48%, #270b067a 52%, transparent 57%) 3% 18% / 6px 19px no-repeat,
+    linear-gradient(143deg, transparent 44%, #e8af765c 48%, #38150b7d 53%, transparent 57%) 97% 95% / 13px 10px no-repeat,
+    linear-gradient(96deg, transparent 44%, #ffdeae46 49%, transparent 56%) 2% 72% / 7px 34px no-repeat,
+    radial-gradient(48px 45px at 98% 98%, #ffc18a4d, transparent),
+    radial-gradient(46px 39px at 2% 2%, #ffdcad3d, transparent),
+    linear-gradient(90deg, transparent, #ffdbad21 2%, #25090140 3%, transparent 5%);
+}
+.book[data-binding] .strap {
+  z-index: 7;
+  pointer-events: auto;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: translate 260ms ease-out;
+}
+.book[data-binding='closed'] .strap { translate: -70% 0; }
+.book[data-binding] .strap::after {
+  content: '';
+  position: absolute;
+  inset: -1px -5px;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 79% 27%, #ffdcab35, transparent 45%);
+  pointer-events: auto;
+}
+.book[data-binding] .snap { filter: var(--hardware); }
+.book[data-binding] .strap:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.book[data-binding] .leaf { box-shadow: inset 0 0 0 .7px #805a3099, 0 1px 2px #56331366; }
+.monogram {
+  display: block;
+  margin-top: 1em;
+  font: 600 clamp(28px, 6vw, 48px)/1.2 var(--font-display);
+  letter-spacing: .13em;
+  text-indent: .13em;
+  background: linear-gradient(154deg, #b67729 10%, #fff5c3 38%, #e0a249 53%, #fff3bd 70%, #b67522);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 1px 0 #230e05);
+}
+:global([data-writing]) .book[data-binding] .strap { visibility: hidden; }

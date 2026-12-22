@@ -148,7 +148,7 @@ function Plate({ x, w, h, ys, id }: { x: number; w: number; h: number; ys: numbe
           <stop offset="0.73" stopColor="#6b3919" />
           <stop offset="0.82" stopColor="#cb9148" />
           <stop offset="0.86" stopColor="#f4ce81" />
-          <stop offset="0.92" stopColor="var(--leather)" />
+          <stop offset="0.92" stopColor="#673826" />
           <stop offset="1" stopColor="#3e2705" />
         </linearGradient>
         <linearGradient id={cap} gradientUnits="userSpaceOnUse" x1={left - 4} y1="0" x2={left + w + 4} y2="0">

@@ -376,3 +376,13 @@
   }
   .stage[data-writing='activity'] { padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right), (100% - 1120px) / 2); }
 }
+
+@media (max-width: 540px) {
+  .bar, .actions { gap: 4px; }
+  .actions .pillLabel { display: none; }
+  .actions .pill { padding-inline: 8px; }
+}
+@media (max-width: 380px) {
+  .actions .pill { padding-inline: 6px; }
+  .bar { flex-wrap: wrap; }
+}
