@@ -18,7 +18,7 @@ export function normalizeMonthDay(day: unknown): number | undefined {
  * monthly reminder on the 31st falls on the 28th/29th/30th in shorter months
  * and goes back to the 31st when the month has one (same for 29 Feb yearly).
  */
-export function nextOccurrence(at: number, repeat: RepeatRule, every: number = 1, monthDay?: number): number | null {
+export function nextOccurrence(at: number, repeat: RepeatRule, every: number = 1, monthDay?: number, minute?: number): number | null {
   if (repeat === 'none') return null;
   const n = normalizeEvery(every);
   const d = new Date(at);
@@ -48,7 +48,28 @@ export function nextOccurrence(at: number, repeat: RepeatRule, every: number = 1
       break;
     }
   }
+  // Back to the time it was set for (a missing hour on a DST night moved it).
+  const m = normalizeMinute(minute);
+  if (m !== undefined) d.setHours(Math.floor(m / 60), m % 60, 0, 0);
   return d.getTime();
+}
+
+/** A time of day in minutes (0–1439), or undefined. */
+export function normalizeMinute(minute: unknown): number | undefined {
+  const n = Number(minute);
+  return minute !== undefined && minute !== null && Number.isInteger(n) && n >= 0 && n < 1440 ? n : undefined;
+}
+
+/**
+ * The time of day a repeating reminder belongs to: the one it remembers, or
+ * (reminders from before 1.52) the time of its series' current date.
+ */
+export function anchorMinute(reminder: Pick<Reminder, 'at' | 'repeat' | 'minute' | 'series'>): number | undefined {
+  if (reminder.repeat === 'none') return undefined;
+  const known = normalizeMinute(reminder.minute);
+  if (known !== undefined) return known;
+  const d = new Date(reminder.series ?? reminder.at);
+  return d.getHours() * 60 + d.getMinutes();
 }
 
 /**
@@ -57,19 +78,45 @@ export function nextOccurrence(at: number, repeat: RepeatRule, every: number = 1
  */
 export function afterFired(reminder: Reminder, now: number): Reminder {
   const day = anchorDay(reminder);
-  let next = nextOccurrence(reminder.at, reminder.repeat, reminder.every, day);
-  if (next === null) return { ...reminder, firedAt: now };
-  while (next <= now) next = nextOccurrence(next, reminder.repeat, reminder.every, day)!;
-  return { ...reminder, at: next, firedAt: null, ...(day !== undefined && { monthDay: day }) };
+  const minute = anchorMinute(reminder);
+  // A postponed occurrence: the series goes on from where it was, not from the postponed time.
+  const { series, ...rest } = reminder;
+  let next = nextOccurrence(series ?? reminder.at, reminder.repeat, reminder.every, day, minute);
+  if (next === null) return { ...rest, firedAt: now };
+  while (next <= now) next = nextOccurrence(next, reminder.repeat, reminder.every, day, minute)!;
+  return { ...rest, at: next, firedAt: null, ...(day !== undefined && { monthDay: day }), ...(minute !== undefined && { minute }) };
+}
+
+/**
+ * «Posponer»: the reminder shows again `delay` ms from now. A repeating one
+ * remembers the occurrence it came from, so its later dates stay where they were.
+ */
+export function postpone(reminder: Reminder, now: number, delay: number): Reminder {
+  const day = anchorDay(reminder);
+  const minute = anchorMinute(reminder);
+  return {
+    ...reminder,
+    at: now + delay,
+    firedAt: null,
+    ...(reminder.repeat !== 'none' && { series: reminder.series ?? reminder.at }),
+    ...(day !== undefined && { monthDay: day }),
+    ...(minute !== undefined && { minute }),
+  };
+}
+
+/** For a postponed repeating reminder: when its series comes next, after the postponed time. */
+export function seriesNext(reminder: Reminder): number | null {
+  if (reminder.series === undefined || reminder.repeat === 'none') return null;
+  return afterFired(reminder, reminder.at).at;
 }
 
 /**
  * The day of the month a monthly or yearly reminder belongs to: the one it
  * remembers, or (reminders from before 1.28) the day of its current date.
  */
-export function anchorDay(reminder: Pick<Reminder, 'at' | 'repeat' | 'monthDay'>): number | undefined {
+export function anchorDay(reminder: Pick<Reminder, 'at' | 'repeat' | 'monthDay' | 'series'>): number | undefined {
   if (reminder.repeat !== 'monthly' && reminder.repeat !== 'yearly') return undefined;
-  return normalizeMonthDay(reminder.monthDay) ?? new Date(reminder.at).getDate();
+  return normalizeMonthDay(reminder.monthDay) ?? new Date(reminder.series ?? reminder.at).getDate();
 }
 
 export function isReminderPending(reminder: Reminder | null): reminder is Reminder {

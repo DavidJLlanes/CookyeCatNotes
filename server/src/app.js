@@ -162,10 +162,11 @@ export function createApp({ config, store, sync, auth, backups, publicKey, send,
           store.prune(now());
           if (store.devices.size >= MAX_DEVICES) return json(res, 507, { error: 'too many devices' });
         }
-        const reminders = sanitizeReminders(body.reminders, now());
+        const cut = {};
+        const reminders = sanitizeReminders(body.reminders, now(), cut);
         await store.upsert(sub, reminders, now());
         const next = reminders.reduce((m, r) => (r.at > now() && (m === null || r.at < m) ? r.at : m), null);
-        return json(res, 200, { ok: true, count: reminders.length, next });
+        return json(res, 200, { ok: true, count: reminders.length, next, dropped: cut.dropped ?? 0 });
       }
       if (req.method === 'POST' && path === '/push/status') {
         const body = JSON.parse(await readBody(req)) ?? {};

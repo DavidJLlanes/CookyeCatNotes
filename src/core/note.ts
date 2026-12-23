@@ -45,6 +45,18 @@ export interface Reminder {
    * reminder on the 31st returns to the 31st after a shorter month.
    */
   monthDay?: number;
+  /**
+   * Repeating: the time of day it was set for, in minutes after midnight. On
+   * the night the clocks go forward 2:30 doesn't exist and becomes 3:30; with
+   * this it goes back to 2:30 the next day instead of staying an hour late.
+   */
+  minute?: number;
+  /**
+   * Repeating and postponed («Posponer 10 min»): the occurrence of the series
+   * it was postponed from. `at` is the postponed time; the series carries on
+   * from here, so postponing never moves the later occurrences.
+   */
+  series?: number;
   /** Epoch ms when the occurrence at `at` was delivered; null while pending. */
   firedAt: number | null;
 }

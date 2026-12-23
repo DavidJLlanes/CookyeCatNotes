@@ -146,10 +146,13 @@ self.addEventListener('push', (event) => {
         !data.test && id !== 'reminder' && !(data.title && data.body) ? await readNote(id).catch(() => null) : null;
       // A private note never shows its title or text (lock screen), nor does
       // any note while the app has a password.
-      const title = data.title || (note?.locked || hide ? '' : note?.title) || 'Recordatorio';
+      // What IndexedDB holds is read as is here: a damaged note must not stop the notification.
+      const noteTitle = typeof note?.title === 'string' ? note.title : '';
+      const noteText = typeof note?.text === 'string' ? note.text : '';
+      const title = data.title || (note?.locked || hide ? '' : noteTitle) || 'Recordatorio';
       const body =
         data.body ||
-        (note ? (note.locked ? 'Nota privada' : hide ? '' : (note.text ?? '').slice(0, 180)) : '') ||
+        (note ? (note.locked ? 'Nota privada' : hide ? '' : noteText.slice(0, 180)) : '') ||
         (data.test ? 'Notificación de prueba: los avisos llegan bien.' : 'Tienes un recordatorio');
       await self.registration.showNotification(title, {
         body,

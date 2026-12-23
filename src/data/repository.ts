@@ -3,6 +3,7 @@ import Dexie, { liveQuery } from 'dexie';
 import { createNote, type Label, type Note } from '@/core/note';
 import { newId } from '@/core/id';
 import { deepEqual, mergeNote } from '@/core/noteMerge';
+import { normalizeNote } from '@/core/normalize';
 import { NotesDatabase, type NoteVersion, type SyncKey } from './db';
 
 export type { NoteVersion } from './db';
@@ -248,7 +249,10 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
       const next = new Map<string, Note>();
       const source = complete ? ids : [...fresh.keys()];
       for (const id of source) {
-        const note = fresh.get(id as string) ?? known.get(id as string);
+        // Notes stored damaged before this check existed are shown repaired
+        // (normalizeNote hands back the same object when nothing is wrong).
+        const read = fresh.get(id as string);
+        const note = read ? normalizeNote(read) : known.get(id as string);
         if (!note) continue;
         notes.push(note);
         next.set(note.id, note);
@@ -479,7 +483,15 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
     return key.startsWith('n:') ? this.db.notes : this.db.labels;
   }
 
-  async applyRemote(changes: SyncChange[]): Promise<boolean> {
+  async applyRemote(incoming: SyncChange[]): Promise<boolean> {
+    // A note from another device (another version, or a damaged backup it
+    // imported) is put into shape before it is stored: one bad field would
+    // otherwise break the app here too. One that isn't a note at all is left out.
+    const changes = incoming.flatMap((c): SyncChange[] => {
+      if (!c.key.startsWith('n:') || !c.data) return [c];
+      const note = normalizeNote({ ...(c.data as Note), id: c.key.slice(2) });
+      return note ? [{ ...c, data: note }] : [];
+    });
     if (!changes.length) return false;
     return this.db.transaction('rw', this.tables, async () => {
       const keys = changes.map((c) => c.key);
@@ -551,7 +563,8 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
           // label offline must not jam sync for good (a ConstraintError would
           // abort every pull). The remote id wins; local notes follow it.
           const label = { ...(c.data as Label), id };
-          const twin = await this.db.labels.where('name').equals(label.name).first();
+          // Names are unique regardless of case here («Casa» and «casa» are one label).
+          const twin = await this.db.labels.where('name').equalsIgnoreCase(label.name).first();
           if (twin && twin.id !== id) {
             const touched: SyncKey[] = [];
             await this.db.notes
@@ -692,29 +705,35 @@ export class DexieNotesRepository implements NotesRepository, SyncAdapter {
       throw new Error('invalid-backup');
     return this.tx(async () => {
       // Photos and voice: only the pieces this device lacks (no re-upload of the rest).
-      const incoming = backup.mediaParts ?? [];
+      const incoming = (Array.isArray(backup.mediaParts) ? backup.mediaParts : []).filter(
+        (p) => typeof p?.id === 'string' && typeof p.assetId === 'string' && typeof p.data === 'string' && Number.isInteger(p.index),
+      );
       const haveParts = await this.db.mediaParts.bulkGet(incoming.map((p) => p.id));
       const parts = incoming.filter((_, i) => !haveParts[i]);
       if (parts.length) await this.db.mediaParts.bulkPut(parts);
       // Labels: names are unique, so a label recreated since keeps its new id.
       const existing = await this.db.labels.toArray();
-      const byName = new Map(existing.map((l) => [l.name, l.id]));
+      // Matched regardless of case, as when labels are created («Casa» = «casa»).
+      const byName = new Map(existing.map((l) => [l.name.toLowerCase(), l.id]));
       const byId = new Set(existing.map((l) => l.id));
       const relabel = new Map<string, string>();
-      const labels = (backup.labels ?? []).filter((l) => {
+      const labels = (Array.isArray(backup.labels) ? backup.labels : []).filter((l) => {
+        if (typeof l?.name !== 'string' || typeof l.id !== 'string' || !l.name.trim()) return false;
         if (byId.has(l.id)) return false;
-        const other = byName.get(l.name);
+        const other = byName.get(l.name.toLowerCase());
         if (other) return void relabel.set(l.id, other), false;
-        byName.set(l.name, l.id);
+        byName.set(l.name.toLowerCase(), l.id);
         return true;
       });
       if (labels.length) await this.db.labels.bulkPut(labels);
       // Restoring an old backup must never roll back notes edited since.
-      const current = await this.db.notes.bulkGet(backup.notes.map((n) => n?.id ?? ''));
+      const current = await this.db.notes.bulkGet(backup.notes.map((n) => (typeof n?.id === 'string' ? n.id : '')));
       const notes = backup.notes
         .filter((n, i) => isNoteLike(n) && (!current[i] || current[i]!.updatedAt < n.updatedAt))
-        // Fields an old or hand-edited file lacks get their defaults, so no card fails to draw.
-        .map((n) => ({ ...createNote(n.id, n.createdAt ?? n.updatedAt), ...n }))
+        // Fields an old or hand-edited file lacks get their defaults, and fields of
+        // the wrong kind are put back into shape, so no card fails to draw.
+        .map((n) => normalizeNote({ ...createNote(n.id, n.createdAt ?? n.updatedAt), ...n }))
+        .filter((n): n is Note => n !== null)
         .map((n) => (relabel.size ? { ...n, labels: n.labels.map((id) => relabel.get(id) ?? id) } : n));
       const stored = new Map(current.flatMap((n) => (n ? [[n.id, n] as const] : [])));
       await this.keepVersions(notes.flatMap((n) => (stored.has(n.id) ? [{ before: stored.get(n.id)!, after: n }] : [])));

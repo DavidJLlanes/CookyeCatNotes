@@ -6,7 +6,7 @@ import { useNotes } from '@/features/notes/notesStore';
 import { startPushSync } from '@/features/reminders/pushSync';
 import { markDoneById } from '@/features/agenda/agendaActions';
 import { isDayKey } from '@/core/agenda';
-import { afterFired, anchorDay, isReminderPending } from '@/core/reminder';
+import { afterFired, isReminderPending, postpone } from '@/core/reminder';
 import { openAgendaDay, startAgendaAlerts } from '@/features/reminders/agendaAlerts';
 import { acknowledgeReminder, startReminderScheduler } from '@/features/reminders/scheduler';
 import { animateIcons } from '@/ui/icons/animateIcons';
@@ -37,15 +37,9 @@ function handleDeepLink(params: URLSearchParams): void {
     const note = useNotes.getState().notes[noteId];
     if (!note) return;
     if (action === 'snooze') {
-      useNotes.getState().update(noteId, {
-        reminder: {
-          at: Date.now() + SNOOZE_MS,
-          repeat: note.reminder?.repeat ?? 'none',
-          ...(note.reminder?.every ? { every: note.reminder.every } : {}),
-          ...(note.reminder && anchorDay(note.reminder) !== undefined && { monthDay: anchorDay(note.reminder) }),
-          firedAt: null,
-        },
-      });
+      // A repeating reminder keeps its series: only this occurrence moves.
+      const reminder = note.reminder ?? { at: Date.now(), repeat: 'none' as const, firedAt: null };
+      useNotes.getState().update(noteId, { reminder: postpone(reminder, Date.now(), SNOOZE_MS) });
     } else if (action === 'done') {
       // «Hecho»: this occurrence is over (a repeating reminder moves on to its next date).
       const reminder = note.reminder;

@@ -30,7 +30,8 @@ describe('reminders', () => {
     const now = at('2026-12-10T10:00:00');
     expect(afterFired({ at: at('2026-12-10T09:00:00'), repeat: 'none', firedAt: null }, now).firedAt).toBe(now);
     const daily = afterFired({ at: at('2026-12-07T09:00:00'), repeat: 'daily', firedAt: null }, now);
-    expect(daily).toEqual({ at: at('2026-12-11T09:00:00'), repeat: 'daily', firedAt: null });
+    // It now remembers its time of day (9:00 = 540 minutes), see reminderSeries.test.ts.
+    expect(daily).toEqual({ at: at('2026-12-11T09:00:00'), repeat: 'daily', firedAt: null, minute: 540 });
   });
 
   it('finds due and next reminders, ignoring trashed notes', () => {
@@ -63,6 +64,6 @@ describe('reminders', () => {
   it('rolls an every-N reminder forward past now and keeps its interval', () => {
     const now = at('2026-12-10T10:00:00');
     const r = afterFired({ at: at('2026-12-01T09:00:00'), repeat: 'daily', every: 4, firedAt: null }, now);
-    expect(r).toEqual({ at: at('2026-12-13T09:00:00'), repeat: 'daily', every: 4, firedAt: null });
+    expect(r).toEqual({ at: at('2026-12-13T09:00:00'), repeat: 'daily', every: 4, firedAt: null, minute: 540 });
   });
 });

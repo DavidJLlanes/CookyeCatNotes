@@ -38,3 +38,39 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     );
   }
 }
+
+/**
+ * Keeps one note that can't be drawn from taking the whole app down with it:
+ * its card (or its editor) shows a short notice instead, and every other note
+ * keeps working. `onClose` adds a button to leave (the editor).
+ */
+export class NoteBoundary extends Component<{ children: ReactNode; noteId: string; onClose?: () => void }, State> {
+  state: State = { failed: false };
+
+  static getDerivedStateFromError(): State {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown, info: ErrorInfo): void {
+    console.error('[note]', this.props.noteId, error, info.componentStack);
+  }
+
+  componentDidUpdate(prev: { noteId: string }): void {
+    // Another note in the same place gets its own chance to draw.
+    if (prev.noteId !== this.props.noteId && this.state.failed) this.setState({ failed: false });
+  }
+
+  render(): ReactNode {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className={styles.note} role="alert">
+        <p>Esta nota no se puede mostrar.</p>
+        {this.props.onClose && (
+          <button type="button" onClick={this.props.onClose}>
+            Cerrar
+          </button>
+        )}
+      </div>
+    );
+  }
+}

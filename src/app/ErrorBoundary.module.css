@@ -21,3 +21,24 @@
   background: var(--brand-grad);
   cursor: pointer;
 }
+.note {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 16px;
+  border-radius: 16px;
+  color: var(--text-2);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.note p { margin: 0; }
+.note button {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--brand-grad);
+  cursor: pointer;
+}

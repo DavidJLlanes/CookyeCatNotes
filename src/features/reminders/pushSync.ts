@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { anchorDay, isReminderPending, normalizeEvery } from '@/core/reminder';
+import { anchorDay, anchorMinute, isReminderPending, normalizeEvery, seriesNext } from '@/core/reminder';
 import { useNotes } from '@/features/notes/notesStore';
 import { reminderRelevantChange } from '@/features/notes/reminderDiff';
 import { sessionKeys } from '@/features/lock/serverAuth';
@@ -130,22 +130,30 @@ export function pendingReminders(): {
   repeat: string;
   every: number;
   monthDay?: number;
+  minute?: number;
   title: string;
   body: string;
 }[] {
   return Object.values(useNotes.getState().notes)
     .filter((n) => n.trashedAt === null && isReminderPending(n.reminder))
-    .map((n) => {
-      const day = anchorDay(n.reminder!);
-      return {
+    .flatMap((n) => {
+      const r = n.reminder!;
+      const day = anchorDay(r);
+      const minute = anchorMinute(r);
+      const repeating = {
         id: n.id,
-        at: n.reminder!.at,
-        repeat: n.reminder!.repeat,
-        every: normalizeEvery(n.reminder!.every),
+        repeat: r.repeat,
+        every: normalizeEvery(r.every),
         ...(day !== undefined && { monthDay: day }),
+        ...(minute !== undefined && { minute }),
         title: '',
         body: '',
       };
+      // Postponed occurrence of a repeating reminder: the server sends the
+      // postponed one once, and the series goes on at its usual time.
+      const next = seriesNext(r);
+      if (next !== null) return [{ ...repeating, at: r.at, repeat: 'none', every: 1 }, { ...repeating, at: next }];
+      return [{ ...repeating, at: r.at }];
     })
     .concat(upcomingAlerts().map((a) => ({ id: a.id, at: a.at, repeat: 'none', every: 1, title: '', body: '' })))
     // The server refuses the WHOLE list if one id is longer than it accepts
@@ -181,8 +189,13 @@ export async function syncReminders({ keepalive = false } = {}): Promise<void> {
       res = await put(sub, keepalive);
     }
     if (!res.ok) throw new Error(`servidor de avisos: HTTP ${res.status}`);
-    const { count } = (await res.json()) as { count?: number };
-    record({ lastSyncAt: Date.now(), lastError: null, count: count ?? null });
+    const { count, dropped } = (await res.json()) as { count?: number; dropped?: number };
+    record({
+      lastSyncAt: Date.now(),
+      // The server keeps the soonest ones; the rest go up later, as their turn comes.
+      lastError: dropped ? `El servidor guarda los ${count ?? ''} avisos más próximos; ${dropped} más lejanos se enviarán más adelante.` : null,
+      count: count ?? null,
+    });
   } catch (e) {
     record({ lastError: e instanceof Error ? e.message : String(e) });
     console.warn('[push]', e);
@@ -269,7 +282,7 @@ export function startPushSync(): () => void {
     if (prev.hydrated && !reminderRelevantChange(prev, s)) return;
     const sig = Object.values(s.notes)
       .filter((n) => n.trashedAt === null && isReminderPending(n.reminder))
-      .map((n) => `${n.id}:${n.reminder!.at}:${n.reminder!.repeat}:${normalizeEvery(n.reminder!.every)}:${anchorDay(n.reminder!) ?? ''}`)
+      .map((n) => `${n.id}:${n.reminder!.at}:${n.reminder!.repeat}:${normalizeEvery(n.reminder!.every)}:${anchorDay(n.reminder!) ?? ''}:${anchorMinute(n.reminder!) ?? ''}:${n.reminder!.series ?? ''}`)
       .concat(upcomingAlerts().map((a) => `${a.id}:${a.at}`))
       .join('|');
     if (sig === last) return;

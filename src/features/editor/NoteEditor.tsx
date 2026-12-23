@@ -3,6 +3,7 @@ import { Inscription, manuscript, styledBody } from '@/features/writing/Manuscri
 import { Handwriting } from '@/features/writing/PenPad';
 import { Details, Fold, Folio, sheetAttributes } from '@/features/personality/Details';
 import '@/ui/stationery.css';
+import { NoteBoundary } from '@/app/ErrorBoundary';
 import { documentSnapshot, snapshotText } from './documentSnapshot';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -73,7 +74,11 @@ export function NoteEditorHost() {
   }, [needsUnlock, state?.noteId]);
 
   if (!state || needsUnlock) return null;
-  return <NoteEditor unveil={locked && requested.current === state.noteId} key={state.noteId} noteId={state.noteId} origin={state.origin} isNew={state.isNew} />;
+  return (
+    <NoteBoundary key={state.noteId} noteId={state.noteId} onClose={() => useUi.getState().closeEditor()}>
+      <NoteEditor unveil={locked && requested.current === state.noteId} noteId={state.noteId} origin={state.origin} isNew={state.isNew} />
+    </NoteBoundary>
+  );
 }
 
 function cardFace(noteId: string): HTMLElement | null {

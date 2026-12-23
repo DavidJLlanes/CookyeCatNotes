@@ -107,7 +107,11 @@ export function mergeNote(
   }
   // Routines removed from that one day, on either side.
   if (merged.agenda && (local.agenda?.skipped || remote.agenda?.skipped)) {
-    merged.agenda.skipped = mergeSet(base?.agenda?.skipped, local.agenda?.skipped, remote.agenda?.skipped, (v) => v);
+    // A new object: merged.agenda may still be one of the two notes given (never change those).
+    merged.agenda = {
+      ...merged.agenda,
+      skipped: mergeSet(base?.agenda?.skipped, local.agenda?.skipped, remote.agenda?.skipped, (v) => v),
+    };
   }
   merged.labels = mergeSet(base?.labels, local.labels, remote.labels, (v) => v);
   const media = mergeSet<Attachment>(base?.media, local.media, remote.media, (m) => m.id, { remoteNewer });

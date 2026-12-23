@@ -27,6 +27,7 @@ import { cardShape } from './cardShape';
 import { Composer } from './Composer';
 import { Greeting } from './Greeting';
 import { NoteCard } from './NoteCard';
+import { NoteBoundary } from '@/app/ErrorBoundary';
 import { noteActions } from './noteActions';
 import { useNotes } from './notesStore';
 import { useWallNotes } from './useWallNotes';
@@ -222,7 +223,9 @@ export function NotesView() {
                 <span>{members.length}</span>
               </div>
               <div className={wall.cover}>
-                <NoteCard note={note} mode={m} labels={labels} selecting />
+                <NoteBoundary noteId={note.id}>
+                  <NoteCard note={note} mode={m} labels={labels} selecting />
+                </NoteBoundary>
               </div>
               <div className={wall.actions} data-card-control>
                 <button type="button" onClick={() => toggleStack(note.stack!.id)}>
@@ -244,14 +247,16 @@ export function NotesView() {
               </div>
             </div>
           ) : (
-            <NoteCard
-              note={note}
-              mode={m}
-              labels={labels}
-              highlight={query}
-              showTime={view === 'list' || view === 'timeline'}
-              selecting={selecting}
-            />
+            <NoteBoundary noteId={note.id}>
+              <NoteCard
+                note={note}
+                mode={m}
+                labels={labels}
+                highlight={query}
+                showTime={view === 'list' || view === 'timeline'}
+                selecting={selecting}
+              />
+            </NoteBoundary>
           )}
           <button
             type="button"

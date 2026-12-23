@@ -22,7 +22,7 @@ export function normalizeMonthDay(day) {
  * The occurrence after `at`, every `every` days / weeks / months / years.
  * `monthDay` is the day the reminder was set for (31 stays 31 after February).
  */
-export function nextOccurrence(at, repeat, every = 1, monthDay) {
+export function nextOccurrence(at, repeat, every = 1, monthDay, minute) {
   if (repeat === 'none') return null;
   const n = normalizeEvery(every);
   const d = new Date(at);
@@ -54,7 +54,16 @@ export function nextOccurrence(at, repeat, every = 1, monthDay) {
     default:
       return null;
   }
+  // Back to the time it was set for (a missing hour on a DST night moved it).
+  const m = normalizeMinute(minute);
+  if (m !== undefined) d.setHours(Math.floor(m / 60), m % 60, 0, 0);
   return d.getTime();
+}
+
+/** A time of day in minutes (0–1439), or undefined. */
+export function normalizeMinute(minute) {
+  const n = Number(minute);
+  return minute !== undefined && minute !== null && Number.isInteger(n) && n >= 0 && n < 1440 ? n : undefined;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -99,9 +108,15 @@ const bad = (message) => Object.assign(new Error(message), { status: 400 });
  * are dropped (1.21): the server keeps only which note is due and when, and
  * the device's service worker fills in the words from its own copy.
  */
-export function sanitizeReminders(input, now = Date.now()) {
+/** Reminders kept per device; the soonest ones when a device sends more. */
+export const MAX_REMINDERS = 2000;
+
+export function sanitizeReminders(input, now = Date.now(), out = {}) {
   if (!Array.isArray(input)) throw bad('reminders must be an array');
-  return input.slice(0, 2000).map((r) => {
+  // The list is read whole (the body limit already bounds it) and the soonest
+  // are kept: cutting it in the order it came used to drop near reminders
+  // (agenda alerts come last) without a word. `out.dropped` says how many went.
+  const all = input.slice(0, 20_000).map((r) => {
     if (typeof r?.id !== 'string' || !r.id || r.id.length > 64) throw bad('invalid id');
     const at = Number(r.at);
     // Outside what a Date can hold (±8.64e15 ms) nothing would ever be scheduled right.
@@ -109,16 +124,21 @@ export function sanitizeReminders(input, now = Date.now()) {
     const repeat = REPEATS.includes(r.repeat) ? r.repeat : 'none';
     const every = repeat === 'none' ? 1 : normalizeEvery(r.every);
     const monthDay = repeat === 'monthly' || repeat === 'yearly' ? normalizeMonthDay(r.monthDay) : undefined;
+    const minute = repeat === 'none' ? undefined : normalizeMinute(r.minute);
     return {
       id: r.id,
       at: fastForward(at, repeat, now, every, monthDay),
       repeat,
       every,
       ...(monthDay !== undefined && { monthDay }),
+      ...(minute !== undefined && { minute }),
       title: '',
       body: '',
     };
   });
+  if (all.length <= MAX_REMINDERS) return all;
+  out.dropped = all.length - MAX_REMINDERS;
+  return all.sort((a, b) => a.at - b.at).slice(0, MAX_REMINDERS);
 }
 
 const STALE_MS = 12 * 60 * 60 * 1000;
@@ -141,10 +161,12 @@ export function collectDue(reminders, sent, now) {
     else if (!sent.has(key)) sent.add(key);
     // The day it was set for: the device's, or (older apps) the day of the first date seen here.
     const day = r.repeat === 'monthly' || r.repeat === 'yearly' ? (normalizeMonthDay(r.monthDay) ?? new Date(r.at).getDate()) : undefined;
-    let at = nextOccurrence(fastForward(r.at, r.repeat, now, r.every, day), r.repeat, r.every, day);
+    // The time of day it belongs to: the device's, or (older apps) the time first seen here.
+    const minute = r.repeat === 'none' ? undefined : (normalizeMinute(r.minute) ?? new Date(r.at).getHours() * 60 + new Date(r.at).getMinutes());
+    let at = nextOccurrence(fastForward(r.at, r.repeat, now, r.every, day), r.repeat, r.every, day, minute);
     if (at === null || Number.isNaN(at)) continue;
-    while (at <= now) at = nextOccurrence(at, r.repeat, r.every, day);
-    next.push({ ...r, at, ...(day !== undefined && { monthDay: day }) });
+    while (at <= now) at = nextOccurrence(at, r.repeat, r.every, day, minute);
+    next.push({ ...r, at, ...(day !== undefined && { monthDay: day }), ...(minute !== undefined && { minute }) });
   }
   return { toSend, next };
 }
