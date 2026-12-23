@@ -6,10 +6,6 @@
 </p>
 
 <p align="center">
-  <a href="https://djl.com.es/notas/"><img src="https://img.shields.io/badge/ABRIR_LA_APP-CookyeCat_Notes-7b432a?style=for-the-badge" alt="Abrir CookyeCat Notes"></a>
-</p>
-
-<p align="center">
   <img src="https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white" alt="React 19">
   <img src="https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white" alt="Vite">
