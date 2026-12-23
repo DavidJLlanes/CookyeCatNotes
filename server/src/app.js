@@ -63,13 +63,23 @@ function parseSubscription(sub, hosts) {
 
 /**
  * The service only listens on 127.0.0.1 behind nginx, which sets X-Real-IP.
- * The header is trusted only from a loopback peer, so nobody can fake it.
+ * The headers are trusted only from a loopback peer, so nobody can fake them.
+ * A proxy set up by hand may send only X-Forwarded-For: its LAST address is
+ * the one nginx added ($proxy_add_x_forwarded_for), the earlier ones come from
+ * the client and can be forged. Without either, every visitor would look like
+ * 127.0.0.1 and five wrong passwords from anyone would lock everyone out.
  */
 export function clientIp(req) {
   const peer = req.socket?.remoteAddress ?? '';
   const loopback = peer === '127.0.0.1' || peer === '::1' || peer === '::ffff:127.0.0.1';
-  const real = req.headers['x-real-ip'];
-  return loopback && typeof real === 'string' && real.length <= 64 ? real : peer || 'local';
+  if (loopback) {
+    const real = req.headers['x-real-ip'];
+    if (typeof real === 'string' && real && real.length <= 64) return real.trim();
+    const fwd = req.headers['x-forwarded-for'];
+    const last = typeof fwd === 'string' ? fwd.split(',').at(-1)?.trim() : undefined;
+    if (last && last.length <= 64) return last;
+  }
+  return peer || 'local';
 }
 
 /** Most devices (push subscriptions) kept, so an anonymous caller can't fill the disk. */

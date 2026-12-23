@@ -198,8 +198,15 @@ export class SyncStore {
     out.held = [];
     out.invalid = [];
     if (!clean.length && !this.cache.has(id)) return (await this.space(id, false)).seq;
-    const s = await this.space(id);
     const maxRev = this.now() + LIMITS.maxRevAheadMs;
+    // Nothing here can be stored (every revision too far ahead): don't open a
+    // new space for it, or empty spaces left in memory would use up
+    // LIMITS.maxSpaces until the service restarts.
+    if (clean.every((i) => i.rev > maxRev) && !(await this.has(id))) {
+      out.invalid = clean.map((i) => i.key);
+      return (await this.space(id, false)).seq;
+    }
+    const s = await this.space(id);
     // Read before the loop: nothing may wait between looking at a record and replacing it.
     let total = await this.#totalChars();
     const st = this.#state(id);

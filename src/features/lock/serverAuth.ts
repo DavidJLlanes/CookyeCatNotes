@@ -20,7 +20,7 @@ export interface Keys {
   vaultRaw: string;
 }
 
-export type AuthError = 'wrong' | 'conflict' | 'offline' | { wait: number };
+export type AuthError = 'wrong' | 'conflict' | 'offline' | 'needs-server' | { wait: number };
 
 export class AuthFailure extends Error {
   constructor(readonly reason: AuthError) {
@@ -184,22 +184,48 @@ interface StoredSession {
 /** The public salt is also kept apart from the session so the password can be checked offline after a manual lock. */
 const SALT_KEY = 'ccn.authSalt';
 
+/**
+ * A locked browser that unlocks with Face ID / fingerprint instead of the
+ * password: its session waits here while locked, so the biometric unlock
+ * brings it back. Without it the browser stayed signed out of the server for
+ * good (a renewed push subscription was then refused and reminders stopped).
+ */
+const PARKED_KEY = 'ccn.auth.parked';
+
 export function rememberSession(keys: Keys, salt?: string): void {
   try {
     const prev = readSession();
     const next: StoredSession = { authKey: keys.authKey, vaultRaw: keys.vaultRaw, salt: salt ?? (prev?.authKey === keys.authKey ? prev.salt : undefined) };
     localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+    localStorage.removeItem(PARKED_KEY);
     if (next.salt) localStorage.setItem(SALT_KEY, next.salt);
   } catch {
     /* ignore */
   }
 }
 
-export function forgetSession(): void {
+/** Signs out. `park` keeps the session aside for a biometric unlock (see PARKED_KEY). */
+export function forgetSession({ park = false } = {}): void {
   try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (park && raw) localStorage.setItem(PARKED_KEY, raw);
+    else if (!park) localStorage.removeItem(PARKED_KEY);
     localStorage.removeItem(SESSION_KEY);
   } catch {
     /* ignore */
+  }
+}
+
+/** After a biometric unlock: puts back the session parked when the app was locked. */
+export function resumeSession(): boolean {
+  try {
+    const raw = localStorage.getItem(PARKED_KEY);
+    if (!raw) return false;
+    localStorage.setItem(SESSION_KEY, raw);
+    localStorage.removeItem(PARKED_KEY);
+    return readSession() !== null;
+  } catch {
+    return false;
   }
 }
 

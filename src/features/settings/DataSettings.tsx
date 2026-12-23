@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { todayKey } from '@/core/agenda';
 import { repository, syncAdapter, type BackupFile } from '@/data';
 import { isIos, isStandalone } from '@/features/reminders/notifications';
 import { useUi } from '@/features/shell/uiStore';
@@ -76,7 +77,8 @@ export function DataSettings() {
     const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `cookyecat-notas-${new Date().toISOString().slice(0, 10)}.json`;
+    // The local day (toISOString is UTC: just after midnight it said yesterday).
+    a.download = `cookyecat-notas-${todayKey()}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     const now = Date.now();

@@ -87,7 +87,8 @@ export class AuthStore {
         const data = JSON.parse(await readFile(file, 'utf8'));
         if (data && typeof data.salt === 'string' && typeof data.hash === 'string') {
           this.data = data;
-          if (file !== this.file) await this.save();
+          // Restored from the copy: the damaged main file must not replace it.
+          if (file !== this.file) await this.save({ keepBackup: true });
           return;
         }
       } catch (e) {
@@ -108,7 +109,7 @@ export class AuthStore {
   }
 
   /** Atomic and flushed to disk, so a power cut or a restart mid-update can't leave it empty. */
-  async save() {
+  async save({ keepBackup = false } = {}) {
     const tmp = `${this.file}.tmp`;
     const fh = await open(tmp, 'w', 0o600);
     try {
@@ -117,7 +118,7 @@ export class AuthStore {
     } finally {
       await fh.close();
     }
-    await copyFile(this.file, `${this.file}.bak`).catch(() => {});
+    if (!keepBackup) await copyFile(this.file, `${this.file}.bak`).catch(() => {});
     await rename(tmp, this.file);
   }
 
@@ -152,11 +153,9 @@ export class AuthStore {
     const globalLocked = t < this.global.lockedUntil;
     const until = Math.max(mine ? this.global.lockedUntil : 0, mine?.lockedUntil ?? 0);
     if (t < until) throw httpError(429, `retry in ${Math.ceil((until - t) / 1000)}s`);
-    if (await this.#matches(authKey)) {
-      this.byIp.delete(ip);
-      if (!globalLocked) this.global = new Backoff(GLOBAL_FREE_TRIES);
-      return;
-    }
+    // The attempt counts as a miss BEFORE scrypt runs: checking the lock and
+    // recording the miss with an await in between let any number of guesses
+    // sent at once slip past the lock. A right password takes it back.
     let entry = mine;
     if (!entry) {
       if (this.byIp.size >= MAX_TRACKED_IPS) this.byIp.delete(this.byIp.keys().next().value);
@@ -166,6 +165,11 @@ export class AuthStore {
     entry.miss(t);
     if (globalLocked) entry.lockedUntil = Math.max(entry.lockedUntil, this.global.lockedUntil);
     else this.global.miss(t);
+    if (await this.#matches(authKey)) {
+      if (this.byIp.get(ip) === entry) this.byIp.delete(ip);
+      if (!globalLocked) this.global = new Backoff(GLOBAL_FREE_TRIES);
+      return;
+    }
     throw httpError(401, 'wrong password');
   }
 
@@ -232,6 +236,8 @@ export class AuthStore {
 
   async login({ authKey }, ip) {
     await this.verify(authKey, ip);
+    // The password may have been removed while scrypt was checking this one.
+    if (!this.data) throw httpError(401, 'wrong password');
     return { vault: this.data.vault };
   }
 

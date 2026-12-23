@@ -102,6 +102,19 @@ function readNote(id: string): Promise<StoredNote | null> {
   });
 }
 
+/**
+ * With an app password the page asks (notificationPrivacy.ts, through Cache
+ * Storage) that notifications never show what a note or activity says.
+ */
+async function hideContent(): Promise<boolean> {
+  try {
+    const res = await (await caches.open('ccn-prefs')).match('notification-privacy');
+    return Boolean(res && ((await res.json()) as { hide?: unknown }).hide === true);
+  } catch {
+    return false;
+  }
+}
+
 self.addEventListener('push', (event) => {
   let data: PushPayload = {};
   try {
@@ -115,9 +128,10 @@ self.addEventListener('push', (event) => {
   const url = data.test || id === 'reminder' ? scope : `${scope}?note=${encodeURIComponent(id)}`;
   event.waitUntil(
     (async () => {
+      const hide = await hideContent();
       if (id.startsWith('ag:')) {
         const a = await readAgendaAlert(id).catch(() => null);
-        await self.registration.showNotification(a?.title ?? 'Agenda', {
+        await self.registration.showNotification((hide ? null : a?.title) ?? 'Agenda', {
           body: a?.body ?? 'Tienes una actividad',
           tag: `reminder-${id}`,
           icon: `${scope}icons/icon-192.png`,
@@ -130,11 +144,12 @@ self.addEventListener('push', (event) => {
       }
       const note =
         !data.test && id !== 'reminder' && !(data.title && data.body) ? await readNote(id).catch(() => null) : null;
-      // A private note never shows its title or text (lock screen).
-      const title = data.title || (note?.locked ? '' : note?.title) || 'Recordatorio';
+      // A private note never shows its title or text (lock screen), nor does
+      // any note while the app has a password.
+      const title = data.title || (note?.locked || hide ? '' : note?.title) || 'Recordatorio';
       const body =
         data.body ||
-        (note ? (note.locked ? 'Nota privada' : (note.text ?? '').slice(0, 180)) : '') ||
+        (note ? (note.locked ? 'Nota privada' : hide ? '' : (note.text ?? '').slice(0, 180)) : '') ||
         (data.test ? 'Notificación de prueba: los avisos llegan bien.' : 'Tienes un recordatorio');
       await self.registration.showNotification(title, {
         body,

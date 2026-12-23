@@ -103,6 +103,21 @@ if [ -f "$SNIPPET" ] && ! grep -q 'access_log off' "$SNIPPET" && command -v ngin
   fi
 fi
 
+# Sin X-Real-IP el servicio ve a todos los visitantes como 127.0.0.1 y el
+# límite de intentos de contraseña es común a todos (un extraño bloquea tus
+# dispositivos). Un bloque escrito a mano puede no tenerlo: se añade.
+if [ -f "$SNIPPET" ] && ! grep -qi 'X-Real-IP' "$SNIPPET" && command -v nginx >/dev/null; then
+  cp -a "$SNIPPET" "$SNIPPET.bak-cookyecat"
+  sed -i 's|^\(\s*\)proxy_set_header Host \$host;|&\n\1proxy_set_header X-Real-IP $remote_addr;|' "$SNIPPET"
+  if grep -qi 'X-Real-IP' "$SNIPPET" && nginx -t >/dev/null 2>&1; then
+    { systemctl reload nginx 2>/dev/null || nginx -s reload; } && echo "✓ nginx pasa la IP real de cada visitante"
+    rm -f "$SNIPPET.bak-cookyecat"
+  else
+    mv "$SNIPPET.bak-cookyecat" "$SNIPPET"
+    echo "! No pude añadir X-Real-IP en $SNIPPET; añádelo a mano (ver server/README.md)."
+  fi
+fi
+
 # Hasta 1.21 nginx guardaba en sus registros las URLs de /notas-api/, que
 # llevan el id del espacio de sincronización. Se borran esas líneas (una vez).
 SCRUBBED="/var/lib/cookyecatnotes/nginx-logs-scrubbed"

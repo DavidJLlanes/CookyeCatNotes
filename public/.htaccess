@@ -1,12 +1,14 @@
 # Apache: caching rules for the PWA (ignored by nginx).
 <IfModule mod_headers.c>
-  <FilesMatch "\.(js|css|woff2|png|svg)$">
+  # Only assets/ carries a content hash in every file name: those never change.
+  # Icons, screenshots, theme-init.js and ort/ keep their names between
+  # versions, so they are revalidated (a year of "immutable" froze old icons).
+  <If "%{REQUEST_URI} =~ m#/assets/[^/]+$#">
     Header set Cache-Control "public, max-age=31536000, immutable"
-  </FilesMatch>
-  # Must come last: overrides the rule above for the service worker.
-  <FilesMatch "^(sw\.js|index\.html|manifest\.webmanifest)$">
+  </If>
+  <Else>
     Header set Cache-Control "no-cache"
-  </FilesMatch>
+  </Else>
 </IfModule>
 # Seguridad (solo Apache; en nginx ver server/README.md).
 <IfModule mod_headers.c>

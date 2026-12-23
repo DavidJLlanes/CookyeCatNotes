@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { usePrivacy } from '@/features/privacy/privacyStore';
+import { setNotificationPrivacy } from '@/features/reminders/notificationPrivacy';
 import { useSettings } from '@/features/settings/settingsStore';
 import { isServerConfigured, reconcile, startState, type Reconcile } from './authFlow';
 import { passwordState } from './password';
@@ -95,11 +97,16 @@ export const useLock = create<LockState>()((set) => ({
       } catch {
         /* storage blocked */
       }
-      forgetSession();
+      // With Face ID / fingerprint on this device the session waits aside, so
+      // unlocking that way signs the browser back in (see resumeSession).
+      forgetSession({ park: usePrivacy.getState().credentialId !== null });
     }
     set({ mode, cancellable, notice: mode === 'open' ? null : useLock.getState().notice });
+    // Every password change (created, removed, found on the server) ends here.
+    setNotificationPrivacy(lockEnabled());
   },
 }));
+setNotificationPrivacy(lockEnabled());
 
 function ask(notice: LockState['notice']): void {
   useLock.getState().go('locked');
@@ -117,6 +124,7 @@ function catchUp(): void {
   lastReconcile = Date.now();
   void reconcile()
     .then((r) => {
+      setNotificationPrivacy(lockEnabled());
       if (r !== 'ok' && useLock.getState().mode === 'open') ask(NOTICE[r]);
     })
     .finally(() => {

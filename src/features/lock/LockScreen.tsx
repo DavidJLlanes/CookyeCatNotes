@@ -9,7 +9,7 @@ import { CookieCat } from '@/ui/brand/CookieCat';
 import { Icon } from '@/ui/icons/Icon';
 import { spring } from '@/ui/motion';
 import { resolveStart, useLock } from './lockStore';
-import { AuthFailure, probeDetail, probeProblem, type AuthError } from './serverAuth';
+import { AuthFailure, probeDetail, probeProblem, resumeSession, type AuthError } from './serverAuth';
 import { cancelChange, change, create, isChanging, isServerConfigured, remove, unlock, verifyCurrent } from './authFlow';
 import { syncAdapter } from '@/data';
 import { eraseDevice } from './password';
@@ -123,6 +123,7 @@ export function LockScreen() {
       return fail(t.lock.wrong);
     }
     if (reason === 'offline') return fail(t.lock.offline);
+    if (reason === 'needs-server') return fail(t.lock.needsServer);
     if (reason === 'conflict') {
       fail(t.lock.conflict);
       return useLock.getState().go('locked');
@@ -182,8 +183,11 @@ export function LockScreen() {
 
   const useBiometric = async (): Promise<void> => {
     if (!credentialId) return;
-    if (await verifyPasskey(credentialId)) succeed(() => useLock.getState().go('open'));
-    else fail(t.privacy.failed);
+    if (await verifyPasskey(credentialId)) {
+      // Signed back in to the server with the session kept when it was locked.
+      resumeSession();
+      succeed(() => useLock.getState().go('open'));
+    } else fail(t.privacy.failed);
   };
 
   if (mode === 'checking') {

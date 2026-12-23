@@ -184,9 +184,20 @@ export async function create(password: string): Promise<void> {
 
 let verifiedOld: string | null = null;
 
+/**
+ * Changing or removing the password only on this device while the server
+ * keeps the old one would leave them out of step: the screen would say
+ * "saved", and the next unlock would want the old password again. Without an
+ * answer from a server that has (or may have) the password, stop instead.
+ */
+function requireServer(remote: Awaited<ReturnType<typeof probe>>): void {
+  if (remote === null && serverAuthAvailable && serverConfigured !== false) throw new AuthFailure('needs-server');
+}
+
 /** Step 1 of "change": checks the current password and keeps it in memory. */
 export async function verifyCurrent(password: string): Promise<void> {
   const remote = await probe();
+  requireServer(remote);
   if (remote?.configured && remote.salt) {
     await api.login(await deriveKeys(password, remote.salt));
   } else if (!(await checkPassword(password))) throw new AuthFailure('wrong');
@@ -196,8 +207,10 @@ export async function verifyCurrent(password: string): Promise<void> {
 /** Step 2 of "change". */
 export async function change(next: string): Promise<void> {
   const old = verifiedOld;
-  verifiedOld = null;
   const remote = await probe();
+  // Kept for a retry once the connection is back.
+  requireServer(remote);
+  verifiedOld = null;
   if (remote?.configured && remote.salt && old) {
     const oldKeys = await deriveKeys(old, remote.salt);
     const salt = newSalt();
@@ -216,6 +229,7 @@ export async function change(next: string): Promise<void> {
 
 export async function remove(password: string): Promise<void> {
   const remote = await probe();
+  requireServer(remote);
   if (remote?.configured && remote.salt) {
     await api.remove(await deriveKeys(password, remote.salt));
     serverConfigured = false;

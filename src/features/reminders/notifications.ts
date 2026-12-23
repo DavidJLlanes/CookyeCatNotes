@@ -1,5 +1,6 @@
 import type { Note } from '@/core/note';
 import { t } from '@/i18n';
+import { hideNotificationContent } from './notificationPrivacy';
 
 /** True when a push backend is configured: it owns system notifications, so local ones replace silently. */
 const pushConfigured = Boolean(import.meta.env.VITE_PUSH_API);
@@ -70,6 +71,8 @@ export async function showSystemNotification(title: string, options: RichOptions
 /** What a notification about this note may show: a private note shows neither its title nor its text. */
 export function reminderWords(note: Pick<Note, 'title' | 'text' | 'locked'>): { title: string; body: string } {
   if (note.locked) return { title: t.reminder.title, body: t.privacy.locked };
+  // App password on: nothing of the note on the lock screen.
+  if (hideNotificationContent()) return { title: t.reminder.title, body: t.reminder.notificationFallbackBody };
   return {
     title: note.title.trim() || t.reminder.title,
     body: note.text.trim().slice(0, 180) || t.reminder.notificationFallbackBody,

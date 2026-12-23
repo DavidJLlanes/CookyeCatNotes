@@ -7,6 +7,7 @@ import { reminderRelevantChange } from '@/features/notes/reminderDiff';
 import { useUi } from '@/features/shell/uiStore';
 import { feedback } from '@/features/sound/feedback';
 import { notificationStatus, requestNotificationPermission, showSystemNotification } from './notifications';
+import { hideNotificationContent } from './notificationPrivacy';
 
 /**
  * Notifications of agenda activities ("avísame 15 min antes"). The in-page
@@ -44,7 +45,8 @@ export function upcomingAlerts(now = Date.now()): AgendaAlert[] {
 async function show(alert: AgendaAlert): Promise<void> {
   if (notificationStatus() !== 'granted') return;
   await showSystemNotification(
-    alert.text,
+    // App password on: the activity's words stay off the lock screen (the time is shown).
+    hideNotificationContent() ? t.agenda.alertTitle : alert.text,
     {
       body: alertBody(alert),
       // Same tag as the push the server sends: whichever comes second replaces the first.

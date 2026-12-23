@@ -148,6 +148,7 @@ export const es = {
     alertBlocked: 'Las notificaciones están bloqueadas: actívalas en los ajustes del navegador para recibir el aviso.',
     alertIos: 'Para recibir avisos en iPhone, instala la app en la pantalla de inicio.',
     /** Notification text. */
+    alertTitle: 'Agenda',
     alertAtTime: 'Ahora · {time}',
     alertBefore: 'A las {time} (en {lead})',
     alertDayBefore: 'Mañana a las {time}',
@@ -449,6 +450,7 @@ export const es = {
     saved: 'Contraseña guardada 🔒',
     syncing: 'Trayendo tus notas… ☁️',
     offline: 'No hay conexión con el servidor',
+    needsServer: 'Para cambiar o quitar la contraseña hace falta conexión con el servidor',
     conflict: 'Ya hay una contraseña creada: introdúcela',
     checking: 'Un momento…',
     offlineTitle: 'No llego al servidor',

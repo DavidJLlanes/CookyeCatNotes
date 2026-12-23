@@ -32,11 +32,17 @@ location /notas-api/ {
   proxy_pass http://127.0.0.1:8787;
   proxy_http_version 1.1;
   proxy_set_header Host $host;
+  # Imprescindible: sin la IP real, todos los visitantes parecen 127.0.0.1 y
+  # cinco contraseñas erróneas de cualquiera bloquean a todos tus dispositivos.
+  proxy_set_header X-Real-IP $remote_addr;
   proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
   proxy_set_header X-Forwarded-Proto $scheme;
   client_max_body_size 25m;
   proxy_read_timeout 120s;
   proxy_request_buffering off;
+  add_header Cache-Control "no-store" always;
+  # Sin registro: cada URL lleva el id del espacio de sincronización.
+  access_log off;
 }
 ```
 
@@ -45,6 +51,8 @@ location /notas-api/ {
 ```apache
 ProxyPass        /notas-api http://127.0.0.1:8787/notas-api
 ProxyPassReverse /notas-api http://127.0.0.1:8787/notas-api
+# IP real del visitante (necesita mod_headers); sin ella el límite de intentos de contraseña es común a todos.
+RequestHeader set X-Real-IP "%{REMOTE_ADDR}s"
 ```
 
 Comprobación: `curl https://djl.com.es/notas-api/health` debe responder `ok`.
