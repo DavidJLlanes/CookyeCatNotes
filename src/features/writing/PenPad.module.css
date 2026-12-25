@@ -10,8 +10,15 @@
 }
 .pad { min-width: 0; }
 .sample { pointer-events: none; }
-.actions { display: flex; gap: 12px; }
-.actions button { min-height: 42px; color: var(--text); font-size: 14px; }
+.canvas[data-erasing] { cursor: cell; }
+.tools { display: flex; gap: 6px; margin-bottom: 10px; }
+.tools button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px;
+  border: 1px solid var(--line); border-radius: 14px; color: var(--text); font-size: 13px; }
+.tools button[aria-pressed='true'] { border-color: currentColor; background: var(--enamel); font-weight: 650; }
+.hint { margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
+.actions { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
+.actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; color: var(--text); font-size: 14px; }
+.actions button[data-danger] { color: var(--danger); }
 .actions button:disabled { opacity: .46; }
 @media (prefers-reduced-motion: no-preference) {
   .wet { animation: dry 760ms ease-out; }

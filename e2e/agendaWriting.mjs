@@ -107,6 +107,13 @@ export async function testDayPen(page, check) {
   await page.keyboard.press('Escape');
   await panel.waitFor({ state: 'hidden', timeout: 4000 });
   check(await page.getByRole('img', { name: 'Escritura a mano' }).first().isVisible(), 'el dibujo queda en su día');
+  await page.getByRole('button', { name: 'Editar o borrar el dibujo' }).first().tap({ timeout: 4000 });
+  const sheet = page.getByRole('dialog', { name: 'Escritura a mano' });
+  await sheet.getByRole('button', { name: 'Borrar todo', exact: true }).tap({ timeout: 4000 });
+  await page.keyboard.press('Escape');
+  await sheet.waitFor({ state: 'hidden', timeout: 4000 });
+  check(await days() === before && await page.getByRole('img', { name: 'Escritura a mano' }).count() === 0,
+    'el dibujo se borra desde su día');
 }
 
 /** Text written on the same day elsewhere must show up in a diary that has the cursor, not be overwritten by it. */

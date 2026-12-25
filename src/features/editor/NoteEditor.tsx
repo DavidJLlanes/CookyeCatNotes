@@ -1,6 +1,6 @@
 import { Envelope, Pigment } from '@/features/physical/PaperEffects';
 import { Inscription, manuscript, styledBody } from '@/features/writing/Manuscript';
-import { Handwriting } from '@/features/writing/PenPad';
+import { Drawing } from '@/features/writing/WritingPicker';
 import { Details, Fold, Folio, sheetAttributes } from '@/features/personality/Details';
 import '@/ui/stationery.css';
 import { NoteBoundary } from '@/app/ErrorBoundary';
@@ -582,7 +582,8 @@ function NoteEditor({ noteId, origin, isNew, unveil }: NoteEditorProps) {
               </div>
             ))}
             <EditorContent editor={editor} className={styles.body} {...manuscript(note)} />
-            {!!note.handwriting?.length && <Handwriting strokes={note.handwriting} />}
+            <Drawing note={note} tint={sheetTint} beforeOpen={blurText}
+              save={trashed ? undefined : (patch) => store.update(noteId, patch)} />
 
             <AnimatePresence initial={false}>
               {(reminder || noteLabels.length > 0) && (

@@ -1,8 +1,13 @@
 import { useState } from 'react';
-import { faces, inks, rulings, type Writing, type InkName } from '@/core/writing';
-import { PenPad } from './PenPad';
+import { faces, inks, rulings, type InkName, type PenStroke, type Writing } from '@/core/writing';
+import { Icon } from '@/ui/icons/Icon';
+import { Sheet } from '@/ui/Sheet';
+import { Handwriting, PenPad } from './PenPad';
 import styles from './WritingPicker.module.css';
 import './stationery.css';
+
+/** One shared empty drawing: the pen's undo steps recognise a drawing by identity. */
+const NO_STROKES: PenStroke[] = [];
 
 function Choices<K extends string>({ label, items, value, choose, reset, ink }: {
   label: string;
@@ -26,18 +31,47 @@ function Choices<K extends string>({ label, items, value, choose, reset, ink }: 
   </fieldset>;
 }
 
+/** The pen, its eraser and its inks. */
+function PenDesk({ note, save, erase }: { note: Writing; save(change: Writing): void; erase?: boolean }) {
+  const [nib, setNib] = useState<InkName>(note.writingInk ?? 'royal');
+  return <>
+    <PenPad ink={nib} strokes={note.handwriting ?? NO_STROKES} erase={erase} save={handwriting => save({ handwriting })} />
+    <Choices label="Tinta de la pluma" value={nib} items={inks} choose={key => setNib(key ?? 'royal')} ink />
+  </>;
+}
+
+/** A page's drawing. Pressing it opens the pen with the eraser ready, so what was drawn can be removed there and then. */
+export function Drawing({ note, save, beforeOpen, tint }: {
+  note?: Writing;
+  /** Without it the drawing is only shown. */
+  save?(change: Writing): void;
+  beforeOpen?(): void;
+  tint?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const strokes = note?.handwriting;
+  return <>
+    {!!strokes?.length && (save
+      ? <button type="button" className={styles.drawing} aria-label="Editar o borrar el dibujo" title="Editar o borrar el dibujo"
+          onClick={() => { beforeOpen?.(); setOpen(true); }}>
+          <Handwriting strokes={strokes} />
+          <span className={styles.badge} aria-hidden="true"><Icon name="eraser" size={18} /></span>
+        </button>
+      : <Handwriting strokes={strokes} />)}
+    {save && <Sheet open={open} onClose={() => setOpen(false)} title="Escritura a mano" tint={tint}>
+      <div className={styles.picker}><PenDesk note={note ?? {}} save={save} erase /></div>
+    </Sheet>}
+  </>;
+}
+
 export function WritingPicker({ note, save }: { note: Writing; save(change: Writing): void }) {
   const [pen, toggle] = useState(false);
-  const [nib, setNib] = useState<InkName>(note.writingInk ?? 'royal');
   return <div className={styles.picker}>
     <div className={styles.row}>
       <button type="button" aria-pressed={!pen} onClick={() => toggle(false)}>Texto y papel</button>
       <button type="button" aria-pressed={pen} onClick={() => toggle(true)}>Pluma estilográfica</button>
     </div>
-    {pen ? <>
-      <PenPad ink={nib} strokes={note.handwriting ?? []} save={handwriting => save({ handwriting })} />
-      <Choices label="Tinta de la pluma" value={nib} items={inks} choose={key => setNib(key ?? 'royal')} ink />
-    </> : <>
+    {pen ? <PenDesk note={note} save={save} /> : <>
       <div className={styles.sample} data-face={note.typeface} data-writing-ink={note.writingInk} data-ruling={note.ruling}
         data-watermark={note.watermark} data-cap={note.dropCap || undefined} aria-hidden="true">
         <p>Una tarde de diciembre</p>

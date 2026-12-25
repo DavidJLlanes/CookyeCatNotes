@@ -1,5 +1,5 @@
 import { Inscription, manuscript } from '@/features/writing/Manuscript';
-import { Handwriting } from '@/features/writing/PenPad';
+import { Drawing } from '@/features/writing/WritingPicker';
 import type { Note } from '@/core/note';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect, useRef, useState } from 'react';
@@ -97,7 +97,8 @@ export function DayBody({ day, note }: { day: DayKey; note?: Note }) {
       <div className={styles.scroll} data-writing-scroll="">
         <Inscription note={note} />
         <EditorContent editor={editor} className={styles.body} {...manuscript(note)} />
-        {!!note?.handwriting?.length && <Handwriting strokes={note.handwriting} />}
+        <Drawing note={note} beforeOpen={() => editor.commands.blur()}
+          save={(patch) => useNotes.getState().update(ensureDay(day).id, patch)} />
       </div>
     </div>
   );
