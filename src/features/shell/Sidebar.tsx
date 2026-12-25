@@ -5,6 +5,7 @@ import { useNotes } from '@/features/notes/notesStore';
 import { sectionKey, type Section } from '@/features/notes/selectors';
 import { useSettings } from '@/features/settings/settingsStore';
 import { feedback } from '@/features/sound/feedback';
+import { useFont } from '@/features/theme/fonts';
 import { t } from '@/i18n';
 import { Icon3D } from '@/ui/icons/Icon3D';
 import { spring } from '@/ui/motion';
@@ -94,12 +95,13 @@ function NavList({ collapsed, animated = false }: { collapsed: boolean; animated
 }
 
 export function Sidebar() {
+  const font = useFont('menu');
   const mobile = useIsMobile();
   const collapsed = useSettings((s) => s.sidebarCollapsed);
   if (!mobile) {
     return (
       // Width snaps (no per-frame reflow); the cards then glide to their new slots on springs.
-      <aside className={styles.rail} data-collapsed={collapsed || undefined} style={{ width: collapsed ? 84 : 264 }}>
+      <aside className={styles.rail} data-font={font} data-collapsed={collapsed || undefined} style={{ width: collapsed ? 84 : 264 }}>
         <NavList collapsed={collapsed} />
       </aside>
     );
@@ -113,6 +115,7 @@ export function Sidebar() {
  * dragging with the finger are the same continuous, interruptible motion.
  */
 function Drawer() {
+  const font = useFont('menu');
   const open = useUi((s) => s.drawerOpen);
   const setDrawer = useUi((s) => s.setDrawer);
   const [mounted, setMounted] = useState(open);
@@ -165,7 +168,7 @@ function Drawer() {
   if (!mounted) return null;
   // Portalled out of the page so the page can recede in depth behind it.
   return createPortal(
-    <div className={styles.drawerRoot} data-open={open || undefined}>
+    <div className={styles.drawerRoot} data-font={font} data-open={open || undefined}>
       <motion.div className={styles.scrim} style={{ opacity: scrimOpacity }} onClick={closeFromScrim} />
       <motion.aside
         ref={panelRef}

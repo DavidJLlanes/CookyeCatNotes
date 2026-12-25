@@ -14,6 +14,8 @@ import { InstallApp } from './InstallApp';
 import { DataSettings } from './DataSettings';
 import { PhotoSettings } from '@/features/media/PhotoSettings';
 import { FeedbackSettings } from './FeedbackSettings';
+import { FontSettings } from './FontSettings';
+import { useFont } from '@/features/theme/fonts';
 import { WeatherSettings } from '@/features/weather/WeatherSettings';
 import { ACCENTS, useSettings, type ThemePreference } from './settingsStore';
 import styles from './SettingsDialog.module.css';
@@ -31,11 +33,12 @@ function Row({ icon, tone, label, children }: { icon: GlyphName; tone: IconTone;
 export function SettingsDialog() {
   const open = useUi((s) => s.dialog === 'settings');
   const s = useSettings();
+  const font = useFont('settings');
   const close = (): void => useUi.getState().openDialog(null);
   const lockOn = open && lockEnabled();
 
   return (
-    <Sheet open={open} onClose={close} title={t.settings.title} width={480} paper>
+    <Sheet open={open} onClose={close} title={t.settings.title} width={480} paper font={font}>
       {open && <InstallApp />}
       <section className={styles.group}>
         <h3>{t.settings.profile}</h3>
@@ -94,6 +97,11 @@ export function SettingsDialog() {
             options={(['full', 'reduced'] as const).map((v) => ({ value: v, label: t.settings.motions[v] }))}
           />
         </Row>
+      </section>
+
+      <section className={styles.group}>
+        <h3>Tipografía</h3>
+        {open && <FontSettings />}
       </section>
 
       <section className={styles.group}>

@@ -1,7 +1,7 @@
 {
   "name": "cookyecatnotes",
   "private": true,
-  "version": "1.51.3",
+  "version": "1.52.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,9 +14,25 @@
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource-variable/caveat": "^5.3.1",
+    "@fontsource-variable/dancing-script": "^5.3.1",
+    "@fontsource-variable/eb-garamond": "^5.3.1",
     "@fontsource-variable/fraunces": "^5.3.1",
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource-variable/lora": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource-variable/playfair-display": "^5.3.1",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource-variable/quicksand": "^5.3.1",
+    "@fontsource/caveat": "^5.2.5",
+    "@fontsource/courier-prime": "^5.3.1",
+    "@fontsource/patrick-hand": "^5.3.1",
     "@fontsource/pinyon-script": "^5.3.1",
+    "@fontsource/special-elite": "^5.2.5",
     "@huggingface/transformers": "^3.8.1",
     "@jsquash/webp": "^1.5.0",
     "@tiptap/extension-highlight": "^3.35.2",
@@ -36,9 +52,7 @@
     "workbox-precaching": "^7.4.1",
     "workbox-routing": "^7.4.1",
     "workbox-strategies": "^7.4.1",
-    "zustand": "^5.1.0",
-    "@fontsource/caveat": "^5.2.5",
-    "@fontsource/special-elite": "^5.2.5"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
@@ -50,11 +64,11 @@
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.0.1",
     "playwright-core": "^1.63.0",
+    "sharp": "^0.35.6",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.2",
-    "sharp": "^0.35.6"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "tar": "^8.1.6",

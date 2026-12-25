@@ -5,6 +5,7 @@ import { Capture, type CaptureRequest } from '@/features/media/Capture';
 import { createAndOpen } from '@/features/notes/Composer';
 import { sectionKey, type Section } from '@/features/notes/selectors';
 import { feedback } from '@/features/sound/feedback';
+import { useFont } from '@/features/theme/fonts';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
 import type { GlyphName } from '@/ui/icons/glyphs';
@@ -79,6 +80,7 @@ const QUICK: { id: 'list' | 'photo' | 'audio'; icon: GlyphName; label: string; x
  * Tap + for a note; hold it to fan out list, photo and voice.
  */
 export function TabBar() {
+  const font = useFont('menu');
   const mobile = useIsMobile();
   const createRef = useRef<HTMLButtonElement>(null);
   // Hidden only while a note is open; it returns the moment the editor starts closing.
@@ -148,6 +150,7 @@ export function TabBar() {
       />
       <motion.nav
         className={styles.bar}
+        data-font={font}
         aria-label={t.nav.menu}
         style={{ opacity, visibility }}
         // Never unmounted while editing: it just slides under the editor and

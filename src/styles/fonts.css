@@ -1,0 +1,161 @@
+/*
+ * Typefaces for Ajustes › Tipografía (ids in features/theme/fonts.ts). Declared
+ * here instead of importing each package's CSS for two reasons: only the Latin
+ * files ship, and size-adjust evens out how big each face looks, so changing
+ * typeface doesn't change how much fits on a line.
+ */
+@font-face {
+  font-family: 'Nunito App';
+  src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+  size-adjust: 102%;
+}
+@font-face {
+  font-family: 'Inter App';
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 97%;
+}
+@font-face {
+  font-family: 'Atkinson App';
+  src: url('@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+  size-adjust: 102%;
+}
+@font-face {
+  font-family: 'Quicksand App';
+  src: url('@fontsource-variable/quicksand/files/quicksand-latin-wght-normal.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+  size-adjust: 102%;
+}
+@font-face {
+  font-family: 'Fredoka App';
+  src: url('@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+  size-adjust: 102%;
+}
+@font-face {
+  font-family: 'Lora App';
+  src: url('@fontsource-variable/lora/files/lora-latin-wght-normal.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  size-adjust: 102%;
+}
+@font-face {
+  font-family: 'Literata App';
+  src: url('@fontsource-variable/literata/files/literata-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+  size-adjust: 100%;
+}
+@font-face {
+  font-family: 'Garamond App';
+  src: url('@fontsource-variable/eb-garamond/files/eb-garamond-latin-wght-normal.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+  size-adjust: 114%;
+}
+@font-face {
+  font-family: 'Playfair App';
+  src: url('@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2') format('woff2');
+  font-weight: 400 900;
+  font-display: swap;
+  size-adjust: 100%;
+}
+@font-face {
+  font-family: 'Caveat App';
+  src: url('@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  size-adjust: 126%;
+}
+@font-face {
+  font-family: 'Patrick App';
+  src: url('@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 110%;
+}
+@font-face {
+  font-family: 'Dancing App';
+  src: url('@fontsource-variable/dancing-script/files/dancing-script-latin-wght-normal.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  size-adjust: 118%;
+}
+@font-face {
+  font-family: 'Elite App';
+  src: url('@fontsource/special-elite/files/special-elite-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 96%;
+}
+@font-face {
+  font-family: 'Courier App';
+  src: url('@fontsource/courier-prime/files/courier-prime-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 96%;
+}
+@font-face {
+  font-family: 'Courier App';
+  src: url('@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 96%;
+}
+@font-face {
+  font-family: 'JetBrains App';
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+  size-adjust: 90%;
+}
+
+/*
+ * [data-font] marks a part of the app with its own typeface: <html> carries the
+ * open section's (so whatever that section portals to <body> follows it), and
+ * the menus, Ajustes and the lock screen carry theirs. 'original' is the base
+ * design, restated in tokens.css for every scope.
+ */
+[data-font] {
+  font-family: var(--font-ui);
+}
+
+[data-font]:not([data-font='original']) {
+  --font-ui: var(--font-choice);
+  --font-display: var(--font-choice);
+  --font-script: var(--font-choice);
+  --font-digits: var(--font-choice);
+  /* The original script is drawn much smaller than its size says. */
+  --script-size: 18px;
+}
+
+/* Fixed-width faces are already loose and script capitals are wide: at full tracking titles would wrap. */
+:is([data-font='caveat'], [data-font='dancing'], [data-font='elite'], [data-font='courier'], [data-font='jetbrains']) {
+  --track-title: 0.04em;
+  --track-kicker: 0.08em;
+}
+
+[data-font='jakarta'] { --font-choice: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif; }
+[data-font='inter'] { --font-choice: 'Inter App', ui-sans-serif, system-ui, sans-serif; }
+[data-font='atkinson'] { --font-choice: 'Atkinson App', ui-sans-serif, system-ui, sans-serif; }
+[data-font='nunito'] { --font-choice: 'Nunito App', ui-sans-serif, system-ui, sans-serif; }
+[data-font='quicksand'] { --font-choice: 'Quicksand App', ui-sans-serif, system-ui, sans-serif; }
+[data-font='fredoka'] { --font-choice: 'Fredoka App', ui-sans-serif, system-ui, sans-serif; }
+[data-font='fraunces'] { --font-choice: 'Fraunces Variable', Georgia, serif; }
+[data-font='lora'] { --font-choice: 'Lora App', Georgia, serif; }
+[data-font='literata'] { --font-choice: 'Literata App', Georgia, serif; }
+[data-font='garamond'] { --font-choice: 'Garamond App', Georgia, serif; }
+[data-font='playfair'] { --font-choice: 'Playfair App', Georgia, serif; }
+[data-font='caveat'] { --font-choice: 'Caveat App', cursive; }
+[data-font='patrick'] { --font-choice: 'Patrick App', cursive; }
+[data-font='dancing'] { --font-choice: 'Dancing App', cursive; }
+[data-font='elite'] { --font-choice: 'Elite App', ui-monospace, Menlo, monospace; }
+[data-font='courier'] { --font-choice: 'Courier App', ui-monospace, Menlo, monospace; }
+[data-font='jetbrains'] { --font-choice: 'JetBrains App', ui-monospace, Menlo, monospace; }

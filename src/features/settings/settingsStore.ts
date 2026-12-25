@@ -1,6 +1,7 @@
 import { standardBinding, type Binding } from '@/features/notebook/binding/binding';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { FontChoices } from '@/features/theme/fonts';
 import type { WeatherPlace } from '@/features/weather/weather';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -15,6 +16,8 @@ interface SettingsState {
   theme: ThemePreference;
   /** Brand colour the whole app is tinted with. */
   accent: Accent;
+  /** Typeface of each part of the app; a missing one keeps the original design. */
+  fonts: FontChoices;
   view: ViewMode;
   sounds: boolean;
   soundVolume: number;
@@ -48,6 +51,7 @@ export const useSettings = create<SettingsState & SettingsActions>()(
       binding: standardBinding,
       theme: 'system',
       accent: 'orange',
+      fonts: {},
       view: 'masonry',
       sounds: true,
       soundVolume: 65,

@@ -46,6 +46,7 @@ Vista de mes y día dentro del cuaderno de anillas.
 - **Planificar en la agenda**: consultar el mes o el día, anotar directamente en cada fecha y gestionar actividades con hora, estado, repetición y recordatorios. Las notas pueden pasar entre la agenda y el muro.
 - **Comprar con una lista práctica**: separar pendientes de productos habituales, indicar cantidades y volver a añadir un producto con un toque.
 - **Recibir recordatorios**: programarlos por fecha y hora o repetirlos cada ciertos días, semanas, meses o años. Las notificaciones compatibles permiten posponer o marcar la tarea como hecha.
+- **Elegir la tipografía de cada sección**: Notas, Agenda, Compra, menús y el resto de partes de la app pueden usar cada una la suya, entre 17 tipografías disponibles sin conexión. Se elige en Ajustes › Tipografía, donde cada nombre se ve escrito con su propia letra.
 - **Trabajar sin conexión**: seguir usando la app y sincronizar los cambios pendientes cuando vuelve la red.
 - **Instalarla como aplicación**: disponible como PWA en escritorio y dispositivos móviles compatibles.
 
@@ -59,8 +60,9 @@ Las transiciones acompañan la acción: abrir y cerrar notas, pasar hojas con cu
 
 ## Novedades
 
-**Versión actual: 1.51.0** · [Consultar versiones y cambios](https://github.com/DavidJLlanes/CookyeCatNotes/releases)
+**Versión actual: 1.52.0** · [Consultar versiones y cambios](https://github.com/DavidJLlanes/CookyeCatNotes/releases)
 
+- **1.52.0 — Tipografía por secciones**: cada parte de la app puede usar su propia tipografía, o toda la web la misma.
 - **1.51.0 — Iluminación global coherente**: una única fuente de luz desde arriba a la izquierda unifica superficies, relieves, reflejos y sombras.
 - **1.50.0 — Animaciones físicas**: movimientos coordinados para papel, tinta, encuadernación y objetos del escritorio; el gesto mantiene su continuidad al archivar o arrugar una nota.
 - **1.49.0 — Detalles de época**: reloj de bolsillo, calendario perpetuo, índice alfabético, archivador, ficha bibliográfica y escritura de diario.

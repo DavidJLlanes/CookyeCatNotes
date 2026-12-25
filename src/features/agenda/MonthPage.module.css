@@ -17,7 +17,7 @@
   font-family: var(--font-display);
   font-weight: 500;
   font-size: clamp(17px, 4.4vw, 21px);
-  letter-spacing: 0.2em;
+  letter-spacing: calc(var(--track-title) + 0.04em);
   text-transform: uppercase;
   font-variation-settings: 'opsz' 72, 'SOFT' 50;
   color: var(--text);

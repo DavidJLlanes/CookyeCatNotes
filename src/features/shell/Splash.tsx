@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { useNotes } from '@/features/notes/notesStore';
+import { useSettings } from '@/features/settings/settingsStore';
+import { loadChosenFonts } from '@/features/theme/fonts';
 import { t } from '@/i18n';
 import { CookieCat } from '@/ui/brand/CookieCat';
 import styles from './Splash.module.css';
@@ -23,6 +25,7 @@ export function Splash() {
           document.fonts.load('600 1em "Fraunces Variable"', 'Ab'),
           document.fonts.load('400 1em "Plus Jakarta Sans Variable"', 'Ab'),
           document.fonts.load('600 1em "Plus Jakarta Sans Variable"', 'Ab'),
+          loadChosenFonts(useSettings.getState().fonts),
         ]).then(() => document.fonts.ready)
       : Promise.resolve();
     void Promise.all([
@@ -40,6 +43,7 @@ export function Splash() {
       {visible && (
         <motion.div
           className={styles.splash}
+          data-font="original"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 1.06, filter: 'blur(8px)' }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { useSettings, VIEW_MODES, type ViewMode } from '@/features/settings/settingsStore';
 import { feedback } from '@/features/sound/feedback';
 import { SyncBadge } from '@/features/sync/SyncBadge';
+import { useFont } from '@/features/theme/fonts';
 import { ThemeToggle } from '@/features/theme/ThemeToggle';
 import { t } from '@/i18n';
 import { Segmented } from '@/ui/Controls';
@@ -107,6 +108,7 @@ function ViewCycleButton() {
 }
 
 export function TopBar() {
+  const font = useFont('menu');
   const mobile = useIsMobile();
   const view = useSettings((s) => s.view);
   const board = useUi((s) => notesLike(s.section.kind));
@@ -126,6 +128,7 @@ export function TopBar() {
     return (
       <motion.header
         className={styles.mobileBar}
+        data-font={font}
         data-scrolled={scrolled || undefined}
         animate={{ y: hidden ? -96 : 0 }}
         transition={spring.smooth}
@@ -144,7 +147,7 @@ export function TopBar() {
   }
 
   return (
-    <header className={styles.bar} data-scrolled={scrolled || undefined}>
+    <header className={styles.bar} data-font={font} data-scrolled={scrolled || undefined}>
       <div className={styles.left}>
         <RailToggle />
         <div className={styles.brandWrap}>

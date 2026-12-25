@@ -24,8 +24,8 @@
 [data-writing-ink][data-writing-ink], [data-manuscript][data-writing-ink] > div { color: var(--pigment); }
 
 [data-face='hand'] { --writing-font: 'Caveat', cursive; --writing-size: 1.36em; }
-[data-face='script'] { --writing-font: var(--font-script); --writing-size: 1.48em; }
-[data-face='editorial'] { --writing-font: var(--font-display); --writing-size: 1.05em; }
+[data-face='script'] { --writing-font: var(--face-script); --writing-size: 1.48em; }
+[data-face='editorial'] { --writing-font: var(--face-editorial); --writing-size: 1.05em; }
 [data-face='typewriter'] { --writing-font: 'Special Elite', var(--font-mono); --writing-size: 1em; }
 [data-face] > p, [data-manuscript][data-face] > div {
   font-family: var(--writing-font);

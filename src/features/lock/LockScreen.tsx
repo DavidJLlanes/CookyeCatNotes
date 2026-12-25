@@ -4,6 +4,7 @@ import { verifyPasskey, platformAuthAvailable } from '@/features/privacy/passkey
 import { usePrivacy } from '@/features/privacy/privacyStore';
 import { useUi } from '@/features/shell/uiStore';
 import { feedback } from '@/features/sound/feedback';
+import { useFont } from '@/features/theme/fonts';
 import { fmt, t } from '@/i18n';
 import { CookieCat } from '@/ui/brand/CookieCat';
 import { Icon } from '@/ui/icons/Icon';
@@ -33,6 +34,7 @@ const SERVER_FIX = {
 
 /** Full-screen password gate in the app's own style: glass card, the cat, springy feedback. */
 export function LockScreen() {
+  const font = useFont('lock');
   const mode = useLock((s) => s.mode);
   const cancellable = useLock((s) => s.cancellable);
   const notice = useLock((s) => s.notice);
@@ -192,7 +194,7 @@ export function LockScreen() {
 
   if (mode === 'checking') {
     return (
-      <motion.div className={styles.screen} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.25 } }}>
+      <motion.div className={styles.screen} data-font={font} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.25 } }}>
         <div className={styles.checking} aria-live="polite">
           <CookieCat size={92} interactive={false} />
           <span>{t.lock.checking}</span>
@@ -204,7 +206,7 @@ export function LockScreen() {
   if (mode === 'offline' || mode === 'lost') {
     const lost = mode === 'lost';
     return (
-      <motion.div className={styles.screen} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.25 } }}>
+      <motion.div className={styles.screen} data-font={font} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.25 } }}>
         <motion.div
           className={styles.card}
           initial={{ y: 30, scale: 0.94, opacity: 0 }}
@@ -250,6 +252,7 @@ export function LockScreen() {
   return (
     <motion.div
       className={styles.screen}
+      data-font={font}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 1.04, filter: 'blur(10px)', transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] } }}
