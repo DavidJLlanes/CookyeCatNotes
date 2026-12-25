@@ -60,8 +60,9 @@ Las transiciones acompañan la acción: abrir y cerrar notas, pasar hojas con cu
 
 ## Novedades
 
-**Versión actual: 1.52.0** · [Consultar versiones y cambios](https://github.com/DavidJLlanes/CookyeCatNotes/releases)
+**Versión actual: 1.53.0** · [Consultar versiones y cambios](https://github.com/DavidJLlanes/CookyeCatNotes/releases)
 
+- **1.53.0 — Goma para la pluma**: toca un dibujo en la nota o en la agenda para borrar un trazo o todo el dibujo.
 - **1.52.0 — Tipografía por secciones**: cada parte de la app puede usar su propia tipografía, o toda la web la misma.
 - **1.51.0 — Iluminación global coherente**: una única fuente de luz desde arriba a la izquierda unifica superficies, relieves, reflejos y sombras.
 - **1.50.0 — Animaciones físicas**: movimientos coordinados para papel, tinta, encuadernación y objetos del escritorio; el gesto mantiene su continuidad al archivar o arrugar una nota.

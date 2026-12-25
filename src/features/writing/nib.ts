@@ -1,4 +1,4 @@
-import type { PenPoint } from '@/core/writing';
+import type { PenPoint, PenStroke } from '@/core/writing';
 
 export const PEN_WIDTH = 640;
 export const PEN_HEIGHT = 300;
@@ -46,4 +46,20 @@ export function nibPath(points: PenPoint[]): string {
     right.push([round(cx + nx), round(cy - ny)]);
   }
   return 'M' + left[0] + curve(left) + curve(right.reverse()) + 'Z';
+}
+
+/** The topmost stroke within `reach` of a point (document units), or -1: what the eraser touches. */
+export function strokeAt(strokes: readonly PenStroke[], x: number, y: number, reach: number): number {
+  for (let i = strokes.length - 1; i >= 0; i--) {
+    const { points } = strokes[i]!;
+    for (let j = 0; j < points.length; j++) {
+      const [bx, by, radius] = points[j]!;
+      // A quick line has few points far apart, so measure to the segment between them.
+      const [ax, ay] = points[Math.max(0, j - 1)]!;
+      const dx = bx - ax, dy = by - ay;
+      const along = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+      if (Math.hypot(x - ax - along * dx, y - ay - along * dy) <= reach + radius) return i;
+    }
+  }
+  return -1;
 }

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { displayTitle } from '@/core/content';
 import { CONTENT_FIELDS, createNote, isNoteEmpty } from '@/core/note';
 import { copyWriting, isInk } from '@/core/writing';
-import { nibPath, nibPoint } from './nib';
+import { nibPath, nibPoint, strokeAt } from './nib';
 
 it('responds to pressure, speed, and the angle of the nib', () => {
   const start = nibPoint(0, 0, 0, null);
@@ -34,4 +34,13 @@ it('accepts only named ink colours', () => {
   expect(isInk('bottle')).toBe(true);
   expect(isInk('inherit')).toBe(false);
   expect(isInk('constructor')).toBe(false);
+});
+
+it('erases the topmost stroke under the finger, also between two distant points', () => {
+  const across = { ink: 'royal' as const, points: [[0, 50, 1], [200, 50, 1]] as [number, number, number][] };
+  const down = { ink: 'sepia' as const, points: [[100, 0, 1], [100, 200, 1]] as [number, number, number][] };
+  expect(strokeAt([across, down], 40, 58, 12)).toBe(0);
+  expect(strokeAt([across, down], 100, 50, 12)).toBe(1);
+  expect(strokeAt([across, down], 40, 90, 12)).toBe(-1);
+  expect(strokeAt([{ ink: 'royal', points: [[5, 5, 2]] }], 8, 8, 12)).toBe(0);
 });
