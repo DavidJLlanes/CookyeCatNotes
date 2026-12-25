@@ -18,6 +18,8 @@ interface SheetProps {
   width?: number;
   /** Printed on the planner's aged paper (in both themes), with its frame and type. */
   paper?: boolean;
+  /** Typeface of its own instead of the open section's (see features/theme/fonts.ts). */
+  font?: string;
 }
 
 const FOCUSABLE =
@@ -50,7 +52,7 @@ function trapFocus(e: KeyboardEvent, panel: HTMLElement | null): void {
  * Responsive modal surface: a physical bottom sheet on phones (drag down to
  * dismiss, with velocity-aware release) and a springy dialog on larger screens.
  */
-export function Sheet({ open, onClose, title, children, tint, width = 420, paper = false }: SheetProps) {
+export function Sheet({ open, onClose, title, children, tint, width = 420, paper = false, font }: SheetProps) {
   const mobile = useIsMobile();
   const titleId = useId();
   const drag = useDragControls();
@@ -90,7 +92,7 @@ export function Sheet({ open, onClose, title, children, tint, width = 420, paper
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className={styles.root} data-mobile={mobile || undefined} data-sheet>
+        <div className={styles.root} data-mobile={mobile || undefined} data-sheet data-font={font}>
           <motion.div
             className={styles.scrim}
             initial={{ opacity: 0 }}

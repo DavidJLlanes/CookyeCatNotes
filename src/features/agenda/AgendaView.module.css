@@ -257,7 +257,7 @@
 }
 
 .peekTime {
-  font-family: var(--font-mono);
+  font-family: var(--font-digits);
   font-size: 12.5px;
   font-weight: 650;
   color: var(--brand-3);

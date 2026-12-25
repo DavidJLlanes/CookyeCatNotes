@@ -21,20 +21,10 @@
   /* "only": the light theme is final; Safari's adaptive dark mode must not recolour it. */
   color-scheme: light only;
 
-  --font-ui: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
-  /* Handwriting for the shopping list. */
-  --font-script: 'Pinyon Script', 'Snell Roundhand', 'Apple Chancery', var(--font-display);
-  /*
-   * Type scale (printer's hierarchy): a title in spaced capitals, a kicker
-   * above or beside content, body text, and notes in the margin (italic serif).
-   */
-  --type-title: 500 clamp(17px, 1.6vw, 22px) / 1.2 var(--font-display);
-  --type-kicker: 600 11.5px / 1.3 var(--font-display);
-  --type-margin: italic 400 15px / 1.45 var(--font-display);
-  --track-title: 0.16em;
-  --track-kicker: 0.18em;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
+  /* Typefaces chosen for one note (stationery.css): they don't follow the section's. */
+  --face-script: 'Pinyon Script', 'Snell Roundhand', 'Apple Chancery', cursive;
+  --face-editorial: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
 
   --radius-xs: 8px;
   --radius-sm: 12px;
@@ -207,6 +197,31 @@
   --paper-ink-2: #523e2a;
   --paper-ink-3: #574330;
   --paper-sepia: #5c4322;
+}
+
+/*
+ * Typefaces. Restated in every [data-font] scope (see fonts.css): a variable
+ * built from another one is resolved where it is declared, so the type scale
+ * has to be declared wherever the families can change.
+ */
+:root,
+[data-font] {
+  --font-ui: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  /* Handwriting for the shopping list. */
+  --font-script: 'Pinyon Script', 'Snell Roundhand', 'Apple Chancery', var(--font-display);
+  --script-size: 25px;
+  /* Times in the agenda. */
+  --font-digits: var(--font-mono);
+  /*
+   * Type scale (printer's hierarchy): a title in spaced capitals, a kicker
+   * above or beside content, body text, and notes in the margin (italic serif).
+   */
+  --type-title: 500 clamp(17px, 1.6vw, 22px) / 1.2 var(--font-display);
+  --type-kicker: 600 11.5px / 1.3 var(--font-display);
+  --type-margin: italic 400 15px / 1.45 var(--font-display);
+  --track-title: 0.16em;
+  --track-kicker: 0.18em;
 }
 
 /* Spring-like CSS easings for the few things not animated in JS. */

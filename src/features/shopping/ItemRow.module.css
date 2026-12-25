@@ -97,7 +97,7 @@
   white-space: nowrap;
   padding: 2px 6px 4px 0;
   font-family: var(--font-script);
-  font-size: 25px;
+  font-size: var(--script-size);
   line-height: 1.15;
   /* The pen stroke that crosses a bought product out. */
   background: var(--strike) no-repeat 0 62% / 0% 0.7em;

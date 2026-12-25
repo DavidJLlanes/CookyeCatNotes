@@ -313,6 +313,31 @@ async function desktop(browser) {
     await page.waitForSelector('html:not([data-liquid])');
     check(await finish() === original, 'recupera el acabado clásico');
   });
+  await step(page, 'tipografía por secciones', async () => {
+    await page.goto(BASE);
+    const family = (sel) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).fontFamily, sel);
+    await page.getByRole('button', { name: 'Ajustes', exact: true }).first().click();
+    const areas = page.getByRole('group', { name: 'Sección', exact: true });
+    const pick = async (area, font) => {
+      await areas.getByRole('button', { name: area, exact: true }).click();
+      await page.getByRole('radio', { name: font, exact: true }).click();
+    };
+    const names = await page.getByRole('radiogroup', { name: /^Tipografía de/ }).getByRole('radio').evaluateAll((all) =>
+      all.map((el) => getComputedStyle(el).fontFamily.split(',')[0]));
+    check(names.length === 18 && new Set(names).size >= 17, 'cada nombre se escribe con su tipografía');
+    await pick('Notas', 'Lora');
+    await pick('Agenda', 'Courier Prime');
+    await page.keyboard.press('Escape');
+    check((await family('main')).includes('Lora'), 'las notas cambian de tipografía');
+    check((await family('aside')).includes('Jakarta'), 'el menú conserva la suya');
+    await page.goto(BASE + '?section=agenda');
+    await page.waitForSelector('html[data-font="courier"]', { timeout: 8000 });
+    check((await family('main')).includes('Courier'), 'la agenda usa la suya tras recargar');
+    await page.getByRole('button', { name: 'Ajustes', exact: true }).first().click();
+    await pick('Toda la web', 'Original');
+    await page.waitForSelector('html[data-font="original"]');
+    await page.keyboard.press('Escape');
+  });
   await ctx.close();
 }
 

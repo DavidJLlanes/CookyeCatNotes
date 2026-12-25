@@ -1,7 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { useSettings, type ThemePreference } from '@/features/settings/settingsStore';
+import { useUi } from '@/features/shell/uiStore';
 import { useMediaQuery } from '@/ui/useMediaQuery';
+import { loadChosenFonts, useFont } from './fonts';
 
 export type ResolvedTheme = 'light' | 'dark';
 
@@ -56,6 +58,15 @@ export function useApplyTheme(): void {
   const theme = useResolvedTheme();
   const accent = useSettings((s) => s.accent);
   const reduced = useSettings((s) => s.reducedMotion);
+  const fonts = useSettings((s) => s.fonts);
+  const font = useFont(useUi((s) => s.section.kind));
+  // Before painting: the new section never appears in the previous one's typeface.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.font = font;
+  }, [font]);
+  useEffect(() => {
+    void loadChosenFonts(fonts).catch(() => undefined);
+  }, [fonts]);
   useEffect(() => {
     document.documentElement.dataset.accent = accent;
   }, [accent]);
