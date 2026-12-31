@@ -78,7 +78,7 @@ export function DataSettings() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     // The local day (toISOString is UTC: just after midnight it said yesterday).
-    a.download = `cookyecat-notas-${todayKey()}.json`;
+    a.download = `kookyecat-notas-${todayKey()}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     const now = Date.now();

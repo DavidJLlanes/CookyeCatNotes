@@ -105,7 +105,7 @@ export function SettingsDialog() {
       </section>
 
       <section className={styles.group}>
-        <h3>CookyeCat</h3>
+        <h3>KookyeCat</h3>
         {open && <PetSettings />}
       </section>
 

@@ -198,7 +198,7 @@ export function createApp({ config, store, sync, auth, backups, publicKey, send,
         if (now() - (lastTest.get(sub.endpoint) ?? 0) < 3000) return json(res, 429, { error: 'too many tests' });
         for (const [k, t] of lastTest) if (now() - t >= 3000) lastTest.delete(k);
         lastTest.set(sub.endpoint, now());
-        const payload = JSON.stringify({ id: 'test', test: true, title: 'CookyeCat Notes', body: String(body.body ?? '').slice(0, 120) });
+        const payload = JSON.stringify({ id: 'test', test: true, title: 'KookyeCat Notes', body: String(body.body ?? '').slice(0, 120) });
         const delay = Math.min(Math.max(Number(body.delayMs) || 0, 0), 5 * 60_000);
         if (delay > 0) {
           if (pendingTests >= MAX_PENDING_TESTS) return json(res, 429, { error: 'too many tests' });

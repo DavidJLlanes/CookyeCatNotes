@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { finished, seasonal, moodFor } from './petStore';
 
-describe('CookyeCat', () => {
+describe('KookyeCat', () => {
   it('celebrates only the last completion on the same local day', () => {
     const before = { day: '2026-12-21', done: 1, total: 2 };
     const after = { ...before, done: 2 };

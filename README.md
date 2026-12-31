@@ -1,4 +1,4 @@
-# CookyeCat Notes
+# KookyeCat Notes
 
 <p align="center">
   <strong>Tu espacio de notas, agenda y listas, con el tacto de un cuaderno de época.</strong><br>
@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/Versi%C3%B3n-1.51.0-b78248" alt="Versión 1.51.0">
 </p>
 
-CookyeCat Notes reúne notas, agenda, recordatorios y lista de la compra en un único cuaderno digital. Combina una estética de papelería vintage con herramientas actuales: editor enriquecido, funcionamiento sin conexión, sincronización cifrada y una interfaz adaptada a cada pantalla.
+KookyeCat Notes reúne notas, agenda, recordatorios y lista de la compra en un único cuaderno digital. Combina una estética de papelería vintage con herramientas actuales: editor enriquecido, funcionamiento sin conexión, sincronización cifrada y una interfaz adaptada a cada pantalla.
 
 ## La app por dentro
 
@@ -21,7 +21,7 @@ CookyeCat Notes reúne notas, agenda, recordatorios y lista de la compra en un �
 
 Vista de mes y día dentro del cuaderno de anillas.
 
-![CookyeCat Notes: agenda abierta en escritorio](docs/capturas/agenda-escritorio.png)
+![KookyeCat Notes: agenda abierta en escritorio](docs/capturas/agenda-escritorio.png)
 
 ### Notas y lista de la compra
 
@@ -60,8 +60,9 @@ Las transiciones acompañan la acción: abrir y cerrar notas, pasar hojas con cu
 
 ## Novedades
 
-**Versión actual: 1.53.0** · [Consultar versiones y cambios](https://github.com/DavidJLlanes/CookyeCatNotes/releases)
+**Versión actual: 1.53.1** · [Consultar versiones y cambios](https://github.com/DavidJLlanes/CookyeCatNotes/releases)
 
+- **1.53.1 — Nuevo nombre**: la aplicación pasa a llamarse KookyeCat Notes.
 - **1.53.0 — Goma para la pluma**: toca un dibujo en la nota o en la agenda para borrar un trazo o todo el dibujo.
 - **1.52.0 — Tipografía por secciones**: cada parte de la app puede usar su propia tipografía, o toda la web la misma.
 - **1.51.0 — Iluminación global coherente**: una única fuente de luz desde arriba a la izquierda unifica superficies, relieves, reflejos y sombras.

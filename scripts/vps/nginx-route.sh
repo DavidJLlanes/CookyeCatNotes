@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Enruta https://djl.com.es/notas-api/ al servicio de CookyeCat Notes (nginx).
+# Enruta https://djl.com.es/notas-api/ al servicio de KookyeCat Notes (nginx).
 # Sin esto, la contraseña única, la sincronización y los avisos no funcionan:
 # nginx responde 404 y la app nunca llega al servicio.
 #
@@ -40,7 +40,7 @@ command -v nginx >/dev/null || { echo "✗ nginx no está instalado (con Apache,
 
 mkdir -p "$(dirname "$SNIPPET")"
 cat > "$SNIPPET" <<CONF
-# CookyeCat Notes: contraseña, sincronización y avisos (generado por nginx-route.sh)
+# KookyeCat Notes: contraseña, sincronización y avisos (generado por nginx-route.sh)
 location /notas-api/ {
   proxy_pass http://127.0.0.1:$PORT;
   proxy_http_version 1.1;

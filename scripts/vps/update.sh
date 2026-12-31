@@ -155,7 +155,7 @@ install_health() {
   install -o root -g root -m 755 "$APP_DIR/scripts/vps/cookyecat-health" /usr/local/sbin/cookyecat-health || return 1
   cat > "${units[0]}" <<'UNIT'
 [Unit]
-Description=CookyeCat Notes - comprobar que todo funciona (y avisar si no)
+Description=KookyeCat Notes - comprobar que todo funciona (y avisar si no)
 After=network-online.target
 
 [Service]
@@ -165,7 +165,7 @@ Nice=10
 UNIT
   cat > "${units[1]}" <<'UNIT'
 [Unit]
-Description=CookyeCat Notes - vigilante cada 15 minutos
+Description=KookyeCat Notes - vigilante cada 15 minutos
 
 [Timer]
 OnBootSec=5min
@@ -228,4 +228,4 @@ else
   cp -a "$TMP/dist/." "$WEB_DIR/"
 fi
 
-echo "✓ CookyeCat Notes ${TAG#v} instalada (web y servidor)"
+echo "✓ KookyeCat Notes ${TAG#v} instalada (web y servidor)"

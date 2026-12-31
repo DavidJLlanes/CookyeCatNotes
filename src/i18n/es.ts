@@ -3,7 +3,7 @@
  * same shape (typed by `Messages`) and switch it in `i18n/index.ts`.
  */
 export const es = {
-  app: { name: 'CookyeCat Notes', short: 'Notas' },
+  app: { name: 'KookyeCat Notes', short: 'Notas' },
   nav: {
     notes: 'Notas',
     reminders: 'Recordatorios',
@@ -387,7 +387,7 @@ export const es = {
     done: 'Notas unidas',
   },
   onboarding: {
-    title: '¡Hola! Soy CookyeCat',
+    title: '¡Hola! Soy KookyeCat',
     next: 'Siguiente',
     start: 'Empezar',
     skip: 'Saltar',

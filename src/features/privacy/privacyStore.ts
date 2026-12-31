@@ -38,7 +38,7 @@ export const usePrivacy = create<PrivacyState & PrivacyActions>()(
         if (id) ok = await verifyPasskey(id);
         else {
           try {
-            set({ credentialId: await registerPasskey(useSettings.getState().name || 'CookyeCat') });
+            set({ credentialId: await registerPasskey(useSettings.getState().name || 'KookyeCat') });
             ok = true;
           } catch {
             ok = false;
