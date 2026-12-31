@@ -60,8 +60,9 @@ Las transiciones acompañan la acción: abrir y cerrar notas, pasar hojas con cu
 
 ## Novedades
 
-**Versión actual: 1.53.1** · [Consultar versiones y cambios](https://github.com/DavidJLlanes/CookyeCatNotes/releases)
+**Versión actual: 1.54.0** · [Consultar versiones y cambios](https://github.com/DavidJLlanes/CookyeCatNotes/releases)
 
+- **1.54.0 — El gato maúlla**: toca la cabeza del gato en la barra superior y KookyeCat pasea por la pantalla, se estira y maúlla. El icono desaparece con el «Modo discreto».
 - **1.53.1 — Nuevo nombre**: la aplicación pasa a llamarse KookyeCat Notes.
 - **1.53.0 — Goma para la pluma**: toca un dibujo en la nota o en la agenda para borrar un trazo o todo el dibujo.
 - **1.52.0 — Tipografía por secciones**: cada parte de la app puede usar su propia tipografía, o toda la web la misma.

@@ -1,3 +1,4 @@
+import { CatShow } from '@/features/pet/CatShow';
 import { Companion } from '@/features/pet/Companion';
 import { NoteEditorHost } from '@/features/editor/NoteEditor';
 import { LabelsEditor } from '@/features/labels/LabelsEditor';
@@ -31,6 +32,7 @@ export default function OpenApp() {
       </Stage>
       <TabBar />
       <Companion />
+      <CatShow />
       <NoteEditorHost />
       <SettingsDialog />
       <LabelsEditor />

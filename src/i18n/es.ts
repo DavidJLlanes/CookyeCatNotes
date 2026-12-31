@@ -4,6 +4,7 @@
  */
 export const es = {
   app: { name: 'KookyeCat Notes', short: 'Notas' },
+  pet: { meow: 'Ver maullar a KookyeCat' },
   nav: {
     notes: 'Notas',
     reminders: 'Recordatorios',
