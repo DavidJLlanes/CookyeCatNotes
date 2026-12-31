@@ -40,7 +40,7 @@ function Cat({ pose }: { pose: number }) {
   };
   const frame = happy ? 4 : pose;
   return (
-    <button type="button" className={css.cat} aria-label="Acariciar a CookyeCat"
+    <button type="button" className={css.cat} aria-label="Acariciar a KookyeCat"
       data-still={reduced || undefined} onClick={pet} onPointerUp={pet}
       onPointerMove={(e) => { if (e.buttons === 1) pet(); }}>
       <span key={frame} className={css.pose} data-frame={frame} aria-hidden="true"

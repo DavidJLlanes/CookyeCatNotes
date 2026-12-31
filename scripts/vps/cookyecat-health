@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vigilante de CookyeCat Notes. Lo ejecuta systemd cada 15 minutos
+# Vigilante de KookyeCat Notes. Lo ejecuta systemd cada 15 minutos
 # (cookyecat-health.timer, que instala scripts/vps/update.sh) y termina en
 # menos de un segundo: no deja ningún proceso en marcha.
 #
@@ -48,7 +48,7 @@ notify() {
 
 if [ "${1:-}" = "--test" ]; then
   [ -n "$HEALTH_NOTIFY" ] || { echo "✗ Falta HEALTH_NOTIFY en $CONF" >&2; exit 1; }
-  notify "CookyeCat Notes" "Aviso de prueba: el vigilante del VPS puede avisarte." && exit 0
+  notify "KookyeCat Notes" "Aviso de prueba: el vigilante del VPS puede avisarte." && exit 0
 fi
 
 env_of() { systemctl show -p Environment "$SERVICE" 2>/dev/null | sed 's/^Environment=//' | tr ' ' '\n' | sed -n "s/^$1=//p" | head -1; }
@@ -129,7 +129,7 @@ last_status=ok; last_at=0; last_sig=""
 
 if [ ${#problems[@]} -eq 0 ]; then
   echo "✓ Todo en orden"
-  [ "$last_status" = "fail" ] && notify "CookyeCat Notes: arreglado" "Todo vuelve a funcionar." low
+  [ "$last_status" = "fail" ] && notify "KookyeCat Notes: arreglado" "Todo vuelve a funcionar." low
   echo "ok $now -" > "$STATE"
   exit 0
 fi
@@ -138,7 +138,7 @@ body="$(printf '• %s\n' "${problems[@]}")"
 sig="$(printf '%s' "$body" | sha256sum | cut -c1-16)"
 echo "$body"
 if [ "$last_status" != "fail" ] || [ "$sig" != "$last_sig" ] || [ $((now - last_at)) -ge "$REPEAT_S" ]; then
-  notify "CookyeCat Notes: algo falla" "$body
+  notify "KookyeCat Notes: algo falla" "$body
 Detalles: sudo cookyecat-health y journalctl -u $SERVICE -n 50" high
   echo "fail $now $sig" > "$STATE"
 fi

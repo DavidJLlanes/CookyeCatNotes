@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala o actualiza el servidor de avisos (Web Push) de CookyeCat Notes como servicio systemd.
+# Instala o actualiza el servidor de avisos (Web Push) de KookyeCat Notes como servicio systemd.
 # Uso (en el VPS):
 #   curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/server/install.sh | sudo bash
 # Variables opcionales: PORT=8787 VAPID_SUBJECT=mailto:tu@correo BRANCH=main
@@ -42,7 +42,7 @@ chmod 700 /var/backups/cookyecat-push
 NODE_BIN="$(command -v node)"
 cat > "/etc/systemd/system/$SERVICE.service" <<UNIT
 [Unit]
-Description=CookyeCat Notes - Web Push reminders
+Description=KookyeCat Notes - Web Push reminders
 After=network-online.target
 Wants=network-online.target
 

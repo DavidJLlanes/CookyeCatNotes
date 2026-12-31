@@ -23,7 +23,7 @@ try {
 }
 
 if (framed) {
-  document.getElementById('root')!.textContent = 'CookyeCat Notes solo se abre en su propia pestaña.';
+  document.getElementById('root')!.textContent = 'KookyeCat Notes solo se abre en su propia pestaña.';
 } else {
   // Safari can still start a native page pinch despite the viewport and touch-action rules.
   // The note board handles its own two-finger view switch through touch events.

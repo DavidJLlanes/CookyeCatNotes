@@ -69,7 +69,7 @@ export default defineConfig({
       },
       manifest: {
         id: base,
-        name: 'CookyeCat Notes',
+        name: 'KookyeCat Notes',
         short_name: 'Notas',
         description: 'Tus notas, recordatorios y listas con un diseño delicioso.',
         lang: 'es',

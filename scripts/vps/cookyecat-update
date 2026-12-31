@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Actualizador de CookyeCat Notes (web + servidor de sincronización).
+# Actualizador de KookyeCat Notes (web + servidor de sincronización).
 # install-autoupdate.sh lo instala en /usr/local/sbin/cookyecat-update; se
 # ejecuta con --auto solo cuando la app lo pide (ver cookyecat-update.path).
 #

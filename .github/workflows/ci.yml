@@ -99,6 +99,6 @@ jobs:
         run: |
           gh release create "$TAG" cookyecatnotes-dist.tar.gz \
             --target "$GITHUB_SHA" \
-            --title "CookyeCat Notes ${TAG#v}" \
+            --title "KookyeCat Notes ${TAG#v}" \
             --generate-notes
 

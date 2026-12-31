@@ -552,7 +552,7 @@ function NoteEditor({ noteId, origin, isNew, unveil }: NoteEditorProps) {
           </div>
 
           {machine && <div className={styles.carriage}>
-            <span aria-hidden="true">CookyeCat · Nº 56</span>
+            <span aria-hidden="true">KookyeCat · Nº 56</span>
             <button type="button" onClick={() => setMachine(false)}>Salir de la máquina</button>
           </div>}
           <div className={styles.scroll} data-lead={lead || undefined}>

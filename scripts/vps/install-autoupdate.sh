@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Activa, UNA SOLA VEZ, la actualización automática de CookyeCat Notes.
+# Activa, UNA SOLA VEZ, la actualización automática de KookyeCat Notes.
 # Sin cron, sin sondeos y sin ningún proceso nuevo en marcha: la app, al
 # abrirla (como mucho cada 10 min), pide al servidor de sincronización que
 # compruebe si hay versión nueva. Ese servicio no tiene permisos, así que solo
@@ -37,7 +37,7 @@ rm -f /etc/cron.d/cookyecatnotes
 echo "→ Enlazando la app con el actualizador (systemd, sin procesos nuevos)"
 cat > /etc/systemd/system/cookyecat-update.service <<UNIT
 [Unit]
-Description=CookyeCat Notes - instalar la versión nueva (una vez, cuando la app lo pide)
+Description=KookyeCat Notes - instalar la versión nueva (una vez, cuando la app lo pide)
 
 [Service]
 Type=oneshot
@@ -45,7 +45,7 @@ ExecStart=$ENTRY --auto
 UNIT
 cat > /etc/systemd/system/cookyecat-update.path <<UNIT
 [Unit]
-Description=CookyeCat Notes - esperar a que la app pida actualizar
+Description=KookyeCat Notes - esperar a que la app pida actualizar
 
 [Path]
 PathModified=$DATA_DIR/update-request

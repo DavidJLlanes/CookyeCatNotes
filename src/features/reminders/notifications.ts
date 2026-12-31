@@ -112,6 +112,6 @@ export async function showLocalTestNotification(body: string): Promise<void> {
   if (notificationStatus() !== 'granted') throw new Error('permiso no concedido');
   const options: NotificationOptions = { body, tag: 'local-test', icon: `${base}icons/icon-192.png`, badge: `${base}icons/badge-96.png` };
   const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
-  if (reg) await reg.showNotification('CookyeCat Notes', options);
-  else new Notification('CookyeCat Notes', options);
+  if (reg) await reg.showNotification('KookyeCat Notes', options);
+  else new Notification('KookyeCat Notes', options);
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala o actualiza CookyeCat Notes en el servidor: la web y, si está
+# Instala o actualiza KookyeCat Notes en el servidor: la web y, si está
 # instalado, el servidor de sincronización (con copia y vuelta atrás).
 # Uso (en el servidor):
 #   curl -fSL -o /tmp/deploy.sh https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/deploy.sh && sudo bash /tmp/deploy.sh
@@ -79,4 +79,4 @@ chown -R "$OWNER" "$TARGET" 2>/dev/null || true
 find "$TARGET" -type d -exec chmod 755 {} +
 find "$TARGET" -type f -exec chmod 644 {} +
 
-echo "✓ CookyeCat Notes instalada en $TARGET (solo la web: instala git para actualizar también el servidor)"
+echo "✓ KookyeCat Notes instalada en $TARGET (solo la web: instala git para actualizar también el servidor)"

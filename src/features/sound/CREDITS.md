@@ -1,4 +1,4 @@
-# CookyeCat
+# KookyeCat
 
 The two purr recordings are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 

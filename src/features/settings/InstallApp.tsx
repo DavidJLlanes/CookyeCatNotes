@@ -36,12 +36,12 @@ export function InstallApp() {
           {quiet ? <Icon name="note" size={26} /> : <img src={cat} width="42" height="42" alt="" />}
           <span><Icon name={installed ? 'check' : 'download'} size={15} strokeWidth={2.5} /></span>
         </span>
-        <span className={styles.installTitle}>{installed ? 'Web app instalada' : 'Instalar CookyeCat Notes'}</span>
+        <span className={styles.installTitle}>{installed ? 'Web app instalada' : 'Instalar KookyeCat Notes'}</span>
         <Icon name="arrowRight" size={18} />
       </button>
       <div id={instructions} hidden={!help} className={styles.installHelp}>
         {installed ? (
-          <p>CookyeCat Notes ya está instalada. Puedes abrirla desde el icono de la aplicación en tu dispositivo.</p>
+          <p>KookyeCat Notes ya está instalada. Puedes abrirla desde el icono de la aplicación en tu dispositivo.</p>
         ) : isIos() ? (
           <ol>
             <li>Abre esta página en Safari y toca <b>Compartir</b>. Si no aparece, toca primero los tres puntos.</li>

@@ -57,7 +57,7 @@ export function BindingPicker({ day, className }: { day: DayKey; className?: str
       <div className={styles.options}>
         <div className={styles.swatch} aria-hidden="true" style={{ backgroundColor: leathers[binding.leather][1] }}>
           <i style={{ backgroundColor: metals[binding.metal][1] }} />
-          {letters || 'CookyeCat'}
+          {letters || 'KookyeCat'}
         </div>
         <Samples label="Cuero" items={leathers} selected={binding.leather} choose={leather => patch({ leather })} />
         <Samples label="Herrajes" items={metals} selected={binding.metal} choose={metal => patch({ metal })} />

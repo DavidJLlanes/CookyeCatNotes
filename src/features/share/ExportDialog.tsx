@@ -65,7 +65,7 @@ export function ExportDialog({ ids, close }: { ids: string[]; close(): void }) {
         if (i) doc.addPage();
         doc.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, 210, 297);
       });
-      download(doc.output('blob'), 'CookyeCat-notas.pdf');
+      download(doc.output('blob'), 'KookyeCat-notas.pdf');
     } catch {
       setError('No se pudo crear el PDF. Inténtalo otra vez.');
     }
@@ -108,7 +108,7 @@ export function ExportDialog({ ids, close }: { ids: string[]; close(): void }) {
                 disabled={!pages.length || busy}
                 onClick={() =>
                   pages[page]?.toBlob((blob) => {
-                    if (blob) download(blob, 'CookyeCat-notas-' + (page + 1) + '.png');
+                    if (blob) download(blob, 'KookyeCat-notas-' + (page + 1) + '.png');
                   })
                 }
               >

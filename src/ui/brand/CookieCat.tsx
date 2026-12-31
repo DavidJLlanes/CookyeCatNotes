@@ -101,7 +101,7 @@ function Portrait({ size = 120, scene = 'idle', interactive = true, float = true
 
   return (
     <motion.div ref={root} role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : undefined}
-      aria-label={interactive ? 'Acariciar a CookyeCat' : undefined}
+      aria-label={interactive ? 'Acariciar a KookyeCat' : undefined}
       data-cat-scene={scene} data-cat-happy={happy || undefined}
       onKeyDown={(e) => { if (interactive && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); void onTap(); } }}
       onClick={() => void onTap()}

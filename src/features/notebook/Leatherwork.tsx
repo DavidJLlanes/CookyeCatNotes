@@ -21,7 +21,7 @@ export function Leatherwork({ front = false, initials }: { front?: boolean; init
           <path d="M18 45Q18 38 22 34L21 19 34 28Q40 26 46 28L59 19 58 34Q62 38 62 45C62 66 18 66 18 45Z" />
           <path d="M26 41Q30 36 34 41M46 41Q50 36 54 41M37 45H43L40 48ZM40 48Q37 54 33 50M40 48Q43 54 47 50M29 46L13 43M29 49L14 52M51 46L67 43M51 49L66 52" />
         </svg>}
-        CookyeCat Notes
+        KookyeCat Notes
         {front && initials && <strong className={styles.monogram}>{initials}</strong>}
       </span>
       {(front ? [1, 3] : [0, 1, 2, 3]).map((i) => (
