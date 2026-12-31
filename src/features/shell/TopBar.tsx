@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/
 import { useRef, useState } from 'react';
 import { useSettings, VIEW_MODES, type ViewMode } from '@/features/settings/settingsStore';
 import { feedback } from '@/features/sound/feedback';
+import { CatButton } from '@/features/pet/CatShow';
 import { SyncBadge } from '@/features/sync/SyncBadge';
 import { useFont } from '@/features/theme/fonts';
 import { ThemeToggle } from '@/features/theme/ThemeToggle';
@@ -140,6 +141,7 @@ export function TopBar() {
           <span className={styles.cycleSlot} data-off={!board || undefined} aria-hidden={!board || undefined} inert={!board}>
             <ViewCycleButton />
           </span>
+          <CatButton />
           <ThemeToggle />
         </div>
       </motion.header>
@@ -178,6 +180,7 @@ export function TopBar() {
             </motion.div>
           )}
         </AnimatePresence>
+        <CatButton />
         <SyncBadge onClick={() => useUi.getState().openDialog('settings')} />
         <ThemeToggle />
         <IconButton icon="settings" label={t.nav.settings} onClick={() => useUi.getState().openDialog('settings')} />

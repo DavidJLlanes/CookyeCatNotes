@@ -1,3 +1,4 @@
+import { testCatShow } from './cat.mjs';
 import { testWriting } from './writing.mjs';
 import { testEventBands } from './eventBands.mjs';
 import { testBinding, testClosedCover } from './binding.mjs';
@@ -338,6 +339,10 @@ async function desktop(browser) {
     await page.waitForSelector('html[data-font="original"]');
     await page.keyboard.press('Escape');
   });
+  await step(page, 'gato que maúlla', async () => {
+    await page.goto(BASE);
+    await testCatShow(page, check, BASE);
+  });
   await ctx.close();
 }
 
@@ -533,6 +538,10 @@ async function phone(browser) {
     await step(page, 'pluma en la agenda', () => testDayPen(page, check));
   });
   await step(page, 'portada permanente', () => testClosedCover(page, check));
+  await step(page, 'gato que maúlla en móvil', async () => {
+    await page.goto(BASE);
+    await testCatShow(page, check, BASE);
+  });
   await ctx.close();
 }
 

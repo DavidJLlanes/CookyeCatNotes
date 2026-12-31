@@ -7,6 +7,7 @@ import { useUi } from '@/features/shell/uiStore';
 import { feedback } from '@/features/sound/feedback';
 import { Switch } from '@/ui/Controls';
 import { useReducedEffects } from '@/ui/useReducedEffects';
+import { useCatShow } from './catShowStore';
 import { finished, moodFor, costumes, rewards, seasonal, usePet } from './petStore';
 import css from './Companion.module.css';
 
@@ -124,7 +125,8 @@ function Visits() {
   const done = items.filter((item) => item.state === 'done').length;
   const total = items.length;
   const previous = useRef({ day, done, total });
-  const blocked = useUi((s) => Boolean(s.dialog || s.drawerOpen || s.editor || s.query));
+  const onShow = useCatShow((s) => s.playing);
+  const blocked = useUi((s) => Boolean(s.dialog || s.drawerOpen || s.editor || s.query)) || onShow;
   const reduced = useReducedEffects();
   const [hidden, setHidden] = useState(document.hidden);
   const [visit, setVisit] = useState(0);
