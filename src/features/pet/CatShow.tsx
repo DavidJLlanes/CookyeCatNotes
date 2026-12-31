@@ -114,7 +114,7 @@ function Clip() {
   const { stop } = useCatShow.getState();
   return (
     <div className={css.show} aria-hidden="true" data-cat-show>
-      <canvas ref={canvas} width={720} height={936} className={css.canvas} />
+      <canvas ref={canvas} width={1080} height={352} className={css.canvas} />
       <video ref={video} className={css.video} playsInline preload="auto" disableRemotePlayback tabIndex={-1}
         onEnded={stop} onError={(e) => { if (e.currentTarget.hasAttribute('src')) stop(); }} />
     </div>
