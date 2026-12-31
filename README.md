@@ -60,8 +60,9 @@ Las transiciones acompañan la acción: abrir y cerrar notas, pasar hojas con cu
 
 ## Novedades
 
-**Versión actual: 1.55.0** · [Consultar versiones y cambios](https://github.com/DavidJLlanes/CookyeCatNotes/releases)
+**Versión actual: 1.55.1** · [Consultar versiones y cambios](https://github.com/DavidJLlanes/CookyeCatNotes/releases)
 
+- **1.55.1 — Patas del gato**: las cuatro patas del gato que maúlla se articulan y pisan mejor, y al estirarse para jugar las delanteras quedan rectas y apoyadas.
 - **1.55.0 — El gato de la ilustración**: el gato que maúlla es ahora una animación 2D hecha con la propia ilustración de KookyeCat, más pequeña y cruzando la pantalla de lado a lado.
 - **1.54.0 — El gato maúlla**: toca la cabeza del gato en la barra superior y KookyeCat pasea por la pantalla, se estira y maúlla. El icono desaparece con el «Modo discreto».
 - **1.53.1 — Nuevo nombre**: la aplicación pasa a llamarse KookyeCat Notes.
