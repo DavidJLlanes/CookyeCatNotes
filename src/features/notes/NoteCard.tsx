@@ -1,11 +1,11 @@
-import { Inscription, manuscript, styledBody } from '@/features/writing/Manuscript';
+import { Inscription, manuscript } from '@/features/writing/Manuscript';
 import { Handwriting } from '@/features/writing/PenPad';
 import { canBleedPhoto, Details, Fold, Folio, sheetAttributes } from '@/features/personality/Details';
 import '@/ui/stationery.css';
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { Label, Note } from '@/core/note';
-import { displayTitle, firstLine, toggleTask } from '@/core/content';
-import { docToText, editedAt } from '@/core/note';
+import { toggleTask } from '@/core/content';
+import { editedAt } from '@/core/note';
 import { MediaView, PhotoThumb } from '@/features/media/MediaView';
 import type { Photo } from '@/core/media';
 import { Stitch, validSeal, WaxSeal } from '@/features/seals/WaxSeal';
@@ -48,16 +48,8 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
   const hidden = Boolean(note.locked) && !unlocked;
   const overflow = useOverflow(hasBody && !hidden);
 
-  const first = note.doc.content?.[0];
-  const autoHeading =
-    !hidden &&
-    !note.title &&
-    !styledBody(note) &&
-    first?.type === 'paragraph' &&
-    first.content?.every((n) => n.type === 'text' && !n.marks?.length) &&
-    firstLine(note) === docToText({ type: 'doc', content: [first] });
-  const title = note.title || (autoHeading ? displayTitle(note, unlocked) : '');
-  const phrase = !!autoHeading && note.doc.content?.length === 1 && note.text.length <= 110 && !note.media?.length;
+  // Only a title the person wrote: a note without one is just its text.
+  const title = note.title.trim();
   const hasList = Boolean(
     note.doc.content?.some((n) => n.type === 'taskList' || n.type === 'bulletList' || n.type === 'orderedList'),
   );
@@ -65,17 +57,15 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
    * What the card mostly is, so each kind gets its own rhythm: a two-line
    * note stays compact, a list or a photo gets room to breathe.
    */
-  const kind: 'phrase' | 'short' | 'text' | 'list' | 'photo' = hidden
+  const kind: 'short' | 'text' | 'list' | 'photo' = hidden
     ? 'short'
     : photos.length
       ? 'photo'
       : hasList
         ? 'list'
-        : phrase
-          ? 'phrase'
-          : !audios.length && (note.doc.content?.length ?? 0) <= 2 && note.text.length <= 120
-            ? 'short'
-            : 'text';
+        : !audios.length && (note.doc.content?.length ?? 0) <= 2 && note.text.length <= 120
+          ? 'short'
+          : 'text';
   const toggle = (path: number[]) => {
     const store = useNotes.getState(),
       current = store.notes[note.id];
@@ -95,7 +85,6 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
       {...(hidden ? {} : sheetAttributes(note))}
       data-sealed={(!hidden && validSeal(note.seal)) || undefined}
       data-mode={mode}
-      data-phrase={phrase || undefined}
       data-kind={kind}
       data-pinned={note.pinned || undefined}
       data-bare-photo={
@@ -131,7 +120,6 @@ export const NoteCard = memo(function NoteCard({ note, mode, labels, highlight, 
         <div className={styles.body} {...manuscript(note)} ref={overflow.ref} data-overflow={overflow.value || undefined}>
           <RichPreview
             doc={note.doc}
-            omitFirst={!!autoHeading}
             maxBlocks={16}
             highlight={highlight}
             onTask={trashed || selecting ? undefined : toggle}

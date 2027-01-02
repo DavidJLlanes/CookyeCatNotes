@@ -1,6 +1,6 @@
 import type { Note, RichNode } from '@/core/note';
 import type { Photo } from '@/core/media';
-import { displayTitle } from '@/core/content';
+import { alignOf, type Align } from '@/core/align';
 import { repository } from '@/data';
 import type { InkName, PenStroke } from '@/core/writing';
 import { nibPath, PEN_HEIGHT, PEN_WIDTH } from '@/features/writing/nib';
@@ -20,16 +20,17 @@ interface TextBlock {
   text: string;
   heading: boolean;
   indent: number;
+  align: Align;
 }
 
 function blocks(node: RichNode, indent = 0): TextBlock[] {
   const inline = (n: RichNode): string =>
     n.type === 'hardBreak' ? '\n' : (n.text ?? n.content?.map(inline).join('') ?? '');
   if (node.type === 'taskItem')
-    return [{ text: (node.attrs?.checked ? '☑ ' : '☐ ') + inline(node), heading: false, indent }];
-  if (node.type === 'listItem') return [{ text: '• ' + inline(node), heading: false, indent }];
+    return [{ text: (node.attrs?.checked ? '☑ ' : '☐ ') + inline(node), heading: false, indent, align: alignOf(node.content?.[0]) }];
+  if (node.type === 'listItem') return [{ text: '• ' + inline(node), heading: false, indent, align: alignOf(node.content?.[0]) }];
   if (['paragraph', 'heading', 'blockquote', 'codeBlock'].includes(node.type))
-    return [{ text: inline(node), heading: node.type === 'heading', indent }];
+    return [{ text: inline(node), heading: node.type === 'heading', indent, align: alignOf(node.type === 'blockquote' ? node.content?.[0] : node) }];
   return (
     node.content?.flatMap((n) =>
       blocks(n, indent + (node.type === 'bulletList' || node.type === 'orderedList' ? 12 : 0)),
@@ -115,7 +116,7 @@ export async function renderComposition(notes: Note[], title: string): Promise<H
       y = bottoms[other]!;
     } else newPage();
   }
-  function text(value: string, size = 25, weight = 400, color = '#283244', indent = 0) {
+  function text(value: string, size = 25, weight = 400, color = '#283244', indent = 0, align: Align = 'left') {
     ctx.font = weight + ' ' + size + 'px ' + family;
     const lines = wrap(ctx, value, COLUMN - indent),
       lineHeight = size * 1.48;
@@ -123,7 +124,8 @@ export async function renderComposition(notes: Note[], title: string): Promise<H
       space(lineHeight);
       ctx.font = weight + ' ' + size + 'px ' + family;
       ctx.fillStyle = color;
-      ctx.fillText(line, x() + indent, y + size);
+      const free = COLUMN - indent - ctx.measureText(line).width;
+      ctx.fillText(line, x() + indent + (align === 'center' ? free / 2 : align === 'right' ? free : 0), y + size);
       y += lineHeight;
     }
     y += 10;
@@ -187,10 +189,9 @@ export async function renderComposition(notes: Note[], title: string): Promise<H
   }
   for (const [index, note] of notes.entries()) {
     space(110);
-    text(displayTitle(note, true), 34, 600, '#172032');
+    if (note.title.trim()) text(note.title.trim(), 34, 600, '#172032');
     const body = blocks(note.doc);
-    if (!note.title && body[0]?.text.trim() === displayTitle(note, true)) body.shift();
-    for (const b of body) text(b.text, b.heading ? 29 : 25, b.heading ? 600 : 400, '#283244', b.indent);
+    for (const b of body) text(b.text, b.heading ? 29 : 25, b.heading ? 600 : 400, '#283244', b.indent, b.align);
     for (const media of note.media ?? []) {
       if (media.kind === 'photo') {
         if (index !== 0 || media.id !== firstPhoto?.id) await photo(media, false);

@@ -326,6 +326,8 @@ async function editorFlow(page, { mobile, tag }) {
   return id;
 }
 
+const dialogTasks = (page) => editorPanel(page).getByRole('button', { name: 'Casillas' }).first().click();
+
 /** The title is its own field: writing the text never fills or changes it. */
 async function titleFlow(page, { mobile, tag }) {
   if (mobile) await page.getByRole('button', { name: 'Nueva nota' }).first().click();
@@ -338,10 +340,21 @@ async function titleFlow(page, { mobile, tag }) {
   check(
     s.notes.find((n) => n.text === 'Solo texto ' + tag)?.title === '' &&
       (await titleBox.inputValue()) === '' &&
-      (await titleBox.getAttribute('placeholder')) === 'Título',
+      (await titleBox.getAttribute('placeholder')) === 'Título (opcional)',
     'escribir el texto no rellena el título',
   );
+  // The first line is plain text in every moment: it never dresses as the title.
+  const look = () =>
+    page.evaluate(() => {
+      const first = document.querySelector('[role=dialog] .ProseMirror > p');
+      const box = document.querySelector('textarea[aria-label="Título"]');
+      return { size: getComputedStyle(first).fontSize, title: box.getBoundingClientRect().height };
+    });
+  const untitled = await look();
+  check(untitled.title > 20 && parseFloat(untitled.size) < 20, 'sin título, el texto se ve como texto y el campo sigue a la vista');
   await titleBox.fill('Título propio ' + tag);
+  const titled = await look();
+  check(titled.size === untitled.size, 'poner título no cambia el aspecto del texto');
   await page.locator('.ProseMirror').first().click();
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.type(' y más');
@@ -350,11 +363,29 @@ async function titleFlow(page, { mobile, tag }) {
     byTitle(s, 'Título propio ' + tag) && (await titleBox.inputValue()) === 'Título propio ' + tag,
     'editar el texto no cambia el título',
   );
+  // Alignment: one button opens the three choices, and the keyboard stays up.
+  for (const [name, value] of [['Alinear a la derecha', 'right'], ['Alinear a la izquierda', undefined], ['Centrar', 'center']]) {
+    await page.getByRole('button', { name: 'Alinear texto' }).click();
+    const box = await page.getByRole('button', { name }).boundingBox();
+    const width = page.viewportSize().width;
+    check(box && box.x >= 0 && box.x + box.width <= width, name + ': el botón se ve sin desplazar');
+    await page.getByRole('button', { name }).click();
+    s = await waitFor(page, (s) => byTitle(s, 'Título propio ' + tag)?.doc.content[0].attrs?.textAlign === value, name);
+    check(await page.evaluate(() => !!document.activeElement?.closest('.ProseMirror')), name + ' sin perder el cursor');
+  }
+  await page.keyboard.press('Enter');
+  await dialogTasks(page);
+  await page.keyboard.type('Tarea centrada');
+  await settle(page, 400);
+  await page.screenshot({ path: OUT + tag + '-5-alinear.png' });
   // One tap on the orange OK button saves the note and returns to the main page,
   // even while the text still has focus.
   await editorPanel(page).getByRole('button', { name: 'Guardar y volver a notas' }).click();
   await settle(page, 900);
   check((await editorPanel(page).count()) === 0, 'un toque en OK guarda y cierra el editor');
+  const centred = page.locator('[data-note-card]').filter({ hasText: 'Título propio ' + tag }).first();
+  check((await centred.locator('p[style*="center"]').count()) === 2, 'la tarjeta respeta el texto centrado');
+  await page.screenshot({ path: OUT + tag + '-6-tarjeta.png' });
 }
 
 async function wallFlow(page, { mobile, tag, id }) {

@@ -7,7 +7,7 @@ set -euo pipefail
 trap 'echo "✗ update.sh se paró en la línea $LINENO: $BASH_COMMAND" >&2' ERR
 
 TAG="$1"
-REPO="DavidJLlanes/CookyeCatNotes"
+REPO="DavidJLlanes/KookyeCatNotes"
 APP_DIR="/opt/cookyecatnotes"
 # La ruta de la web la define el VPS en /etc/cookyecatnotes.conf (WEB_DIR=...), no el repositorio.
 CONF=/etc/cookyecatnotes.conf

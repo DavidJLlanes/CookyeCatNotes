@@ -2,11 +2,11 @@
 # Instala o actualiza KookyeCat Notes en el servidor: la web y, si está
 # instalado, el servidor de sincronización (con copia y vuelta atrás).
 # Uso (en el servidor):
-#   curl -fSL -o /tmp/deploy.sh https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/deploy.sh && sudo bash /tmp/deploy.sh
+#   curl -fSL -o /tmp/deploy.sh https://raw.githubusercontent.com/DavidJLlanes/KookyeCatNotes/main/deploy.sh && sudo bash /tmp/deploy.sh
 # Opcional: VERSION=v1.0.0 para una versión concreta, TARGET=/otra/ruta.
 set -euo pipefail
 
-REPO="DavidJLlanes/CookyeCatNotes"
+REPO="DavidJLlanes/KookyeCatNotes"
 # La ruta de la web no va en el repositorio: se pasa con TARGET= o se guarda en
 # el VPS en /etc/cookyecatnotes.conf (WEB_DIR=...), igual que usa la actualización automática.
 CONF=/etc/cookyecatnotes.conf

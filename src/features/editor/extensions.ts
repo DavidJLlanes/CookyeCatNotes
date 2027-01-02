@@ -5,6 +5,7 @@ import { Placeholder } from '@tiptap/extensions';
 import StarterKit from '@tiptap/starter-kit';
 import Typography from '@tiptap/extension-typography';
 import type { Extensions } from '@tiptap/react';
+import { TextAlign } from './alignExtension';
 import { Ink } from './inkExtension';
 
 export function createExtensions(placeholder: string): Extensions {
@@ -24,6 +25,7 @@ export function createExtensions(placeholder: string): Extensions {
       openSingleQuote: '“',
       closeSingleQuote: '”',
     }),
+    TextAlign,
     Ink,
     InkMark,
   ];

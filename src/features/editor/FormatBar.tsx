@@ -1,6 +1,7 @@
 import { InkTools } from '@/features/writing/InkTools';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { motion } from 'motion/react';
+import { AlignTools } from './AlignTools';
 import { feedback } from '@/features/sound/feedback';
 import { t } from '@/i18n';
 import { Icon } from '@/ui/icons/Icon';
@@ -144,7 +145,9 @@ export function WritingBar({ editor }: { editor: Editor }) {
     <div className={styles.writing} role="toolbar" aria-label={t.format.toolbar}>
       <div className={styles.scroller}>
         <InkTools editor={editor} />
-        <Tools editor={editor} tools={WRITE} />
+        <Tools editor={editor} tools={WRITE.slice(0, 1)} />
+        <AlignTools editor={editor} />
+        <Tools editor={editor} tools={WRITE.slice(1)} />
       </div>
       <span className={styles.sep} />
       <Tools editor={editor} tools={HISTORY} />

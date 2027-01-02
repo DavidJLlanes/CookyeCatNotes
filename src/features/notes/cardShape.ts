@@ -1,4 +1,3 @@
-import { displayTitle } from '@/core/content';
 import type { Photo } from '@/core/media';
 import type { Note } from '@/core/note';
 import type { CardShape } from '@/features/board/heights';
@@ -14,7 +13,7 @@ export function cardShape(note: Note, unlocked: boolean, showTime: boolean): Car
   const blocks = note.doc.content ?? [];
   const photo = note.media?.find((m): m is Photo => m.kind === 'photo');
   const shape: CardShape = {
-    titleChars: (note.title || (blocks.length ? displayTitle(note, unlocked) : '')).length,
+    titleChars: note.title.trim().length,
     bodyChars: Math.min(note.text.length, 1200),
     blocks: Math.min(blocks.length, 16),
     photoAspect: photo ? photo.width / Math.max(1, photo.height) : undefined,

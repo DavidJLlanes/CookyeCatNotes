@@ -8,12 +8,12 @@
 # con copia y vuelta atrás) y termina.
 #
 # Uso (en el VPS):
-#   curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/install-autoupdate.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/KookyeCatNotes/main/scripts/vps/install-autoupdate.sh | sudo bash
 #
 # Para desactivarlo:  sudo systemctl disable --now cookyecat-update.path
 set -euo pipefail
 
-REPO="DavidJLlanes/CookyeCatNotes"
+REPO="DavidJLlanes/KookyeCatNotes"
 BRANCH="${BRANCH:-main}"
 ENTRY="/usr/local/sbin/cookyecat-update"
 

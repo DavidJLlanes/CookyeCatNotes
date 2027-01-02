@@ -11,7 +11,7 @@
 # de ESA versión, así las mejoras futuras del proceso llegan solas.
 set -euo pipefail
 
-REPO="DavidJLlanes/CookyeCatNotes"
+REPO="DavidJLlanes/KookyeCatNotes"
 APP_DIR="/opt/cookyecatnotes"
 STATE_DIR="/var/lib/cookyecatnotes"
 LOG="/var/log/cookyecat-update.log"

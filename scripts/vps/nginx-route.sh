@@ -4,7 +4,7 @@
 # nginx responde 404 y la app nunca llega al servicio.
 #
 # Uso (en el VPS):
-#   curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/nginx-route.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/KookyeCatNotes/main/scripts/vps/nginx-route.sh | sudo bash
 # Variables opcionales: DOMAIN=djl.com.es PORT=8787
 # Deshacer:  curl -fsSL …/nginx-route.sh | sudo bash -s -- --undo
 #
@@ -125,7 +125,7 @@ sleep 1
 OUT="$(curl -fsSk --noproxy '*' --max-time 10 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/notas-api/auth" 2>&1 || true)"
 case "$OUT" in
   *configured*) echo "✓ https://$DOMAIN/notas-api/auth responde: $OUT"
-     echo "  Para deshacerlo: curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/nginx-route.sh | sudo bash -s -- --undo" ;;
+     echo "  Para deshacerlo: curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/KookyeCatNotes/main/scripts/vps/nginx-route.sh | sudo bash -s -- --undo" ;;
   *) echo "! Comprobación: $OUT"
      echo "  ¿Está el servicio en marcha?  systemctl status cookyecat-push --no-pager" ;;
 esac

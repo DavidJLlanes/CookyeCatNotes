@@ -8,7 +8,7 @@ Pequeño servicio Node que guarda los recordatorios de cada dispositivo y envía
 ## Instalar en el VPS
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/server/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/KookyeCatNotes/main/server/install.sh | sudo bash
 ```
 
 El script clona el repo en `/opt/cookyecatnotes`, crea el usuario de sistema `cookyecat`, guarda los datos en `/var/lib/cookyecat-push` y deja el servicio `cookyecat-push` escuchando en `127.0.0.1:8787`. Para actualizar, vuelve a ejecutarlo. Con el despliegue automático configurado (ver el README principal) se actualiza solo en cada versión nueva.
@@ -22,7 +22,7 @@ Después hay que enrutar `/notas-api/` desde el servidor web:
 **nginx**: `install.sh` lo hace solo. A mano (idempotente, con copia y vuelta atrás si `nginx -t` falla):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/nginx-route.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/KookyeCatNotes/main/scripts/vps/nginx-route.sh | sudo bash
 ```
 
 Deja este bloque en `/etc/nginx/snippets/cookyecat-notas-api.conf` y lo incluye en el `server { }` de djl.com.es:

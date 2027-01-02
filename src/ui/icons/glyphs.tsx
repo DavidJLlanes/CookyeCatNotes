@@ -197,6 +197,9 @@ export const glyphs = {
       <path d="M16 10a2.3 2.3 0 0 1 4.3 1c0 2-4.3 4.2-4.3 8h4.5" />
     </>
   ),
+  alignLeft: <path d="M4 6h16M4 10h10M4 14h16M4 18h8" />,
+  alignCenter: <path d="M4 6h16M7 10h10M4 14h16M8 18h8" />,
+  alignRight: <path d="M4 6h16M10 10h10M4 14h16M12 18h8" />,
   bulletList: (
     <>
       <circle cx="5" cy="6.5" r="1.3" fill="currentColor" stroke="none" />

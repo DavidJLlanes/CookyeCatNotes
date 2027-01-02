@@ -1,3 +1,4 @@
+import { alignOf } from '@/core/align';
 import { isInk } from '@/core/writing';
 import { completeAt } from '@/ui/burst';
 import { previewDoc } from '@/core/preview';
@@ -15,20 +16,18 @@ export function RichPreview({
   maxBlocks = 16,
   highlight,
   onTask,
-  omitFirst,
 }: {
   doc: RichDoc;
   maxBlocks?: number;
   highlight?: string;
   onTask?: Toggle;
-  omitFirst?: boolean;
 }) {
   const preview = useMemo(() => previewDoc(doc, maxBlocks), [doc, maxBlocks]);
   const blocks = preview.doc.content ?? [];
   const words = useMemo(() => searchWords(highlight), [highlight]);
   return (
     <div className={styles.preview}>
-      {blocks.map((n, i) => (omitFirst && i === 0 ? null : renderNode(n, i, words, [i], onTask)))}
+      {blocks.map((n, i) => renderNode(n, i, words, [i], onTask))}
       {preview.truncated && <span className={styles.more}>Abrir nota completa…</span>}
     </div>
   );
@@ -114,6 +113,11 @@ function renderMarks(node: RichNode, key: number, words: string[]): ReactNode {
   return <Fragment key={key}>{el}</Fragment>;
 }
 
+function alignStyle(node: RichNode): { textAlign: 'center' | 'right' } | undefined {
+  const align = alignOf(node);
+  return align === 'left' ? undefined : { textAlign: align };
+}
+
 function renderNode(node: RichNode, key: number, words: string[], path: number[], onTask?: Toggle): ReactNode {
   const children = () => (node.content ?? []).map((c, i) => renderNode(c, i, words, [...path, i], onTask));
   switch (node.type) {
@@ -122,10 +126,10 @@ function renderNode(node: RichNode, key: number, words: string[], path: number[]
     case 'hardBreak':
       return <br key={key} />;
     case 'paragraph':
-      return node.content?.length ? <p key={key}>{children()}</p> : <p key={key} className={styles.empty} />;
+      return node.content?.length ? <p key={key} style={alignStyle(node)}>{children()}</p> : <p key={key} className={styles.empty} />;
     case 'heading': {
       const level = Number(node.attrs?.level ?? 1);
-      return level === 1 ? <h3 key={key}>{children()}</h3> : <h4 key={key}>{children()}</h4>;
+      return level === 1 ? <h3 key={key} style={alignStyle(node)}>{children()}</h3> : <h4 key={key} style={alignStyle(node)}>{children()}</h4>;
     }
     case 'bulletList':
       return <ul key={key}>{children()}</ul>;
