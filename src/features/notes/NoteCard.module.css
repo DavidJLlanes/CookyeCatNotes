@@ -59,8 +59,7 @@
  * Rhythm by kind: short notes stay tight, lists and photos get air.
  * Heights always follow the content (no stretched cards, no empty holes).
  */
-.card[data-kind='short'],
-.card[data-kind='phrase'] {
+.card[data-kind='short'] {
   gap: 4px;
   padding: 14px 16px 13px;
 }
@@ -239,27 +238,13 @@
   background: color-mix(in oklab, var(--surface) 60%, transparent);
 }
 
-.card[data-phrase] .title {
-  /* A one-line thought reads like a headline, but never a billboard. */
-  font-size: clamp(19px, 1.6vw, 23px);
-  letter-spacing: -0.025em;
-  line-height: 1.16;
-}
-.card[data-mode='list'][data-phrase] .title {
-  font-size: 22px;
-}
-.card[data-phrase] .body:empty,
-.card[data-phrase] .body {
-  display: none;
-}
 .card figure {
   margin: -10px -12px 4px;
 }
 .card figure > div {
   border-radius: 14px;
 }
-.card[data-kind='short'] figure,
-.card[data-kind='phrase'] figure {
+.card[data-kind='short'] figure {
   margin: -8px -10px 4px;
 }
 .card figure figcaption {
@@ -278,8 +263,7 @@
   .card {
     padding: 14px 15px 13px;
   }
-  .card[data-kind='short'],
-  .card[data-kind='phrase'] {
+  .card[data-kind='short'] {
     padding: 12px 14px 11px;
   }
   .title {
@@ -291,17 +275,13 @@
   .card[data-mode='masonry'] .body {
     max-height: 15em;
   }
-  .card[data-phrase] .title {
-    font-size: 18px;
-  }
   .card figure {
     margin: -8px -9px 4px;
   }
   .card figure > div {
     border-radius: 13px;
   }
-  .card[data-kind='short'] figure,
-  .card[data-kind='phrase'] figure {
+  .card[data-kind='short'] figure {
     margin: -6px -8px 4px;
   }
 
@@ -309,8 +289,7 @@
     padding: 10px 10px 9px;
     gap: 3px;
   }
-  .card[data-mode='grid'] .title,
-  .card[data-mode='grid'][data-phrase] .title {
+  .card[data-mode='grid'] .title {
     font-size: 14px;
     letter-spacing: -0.01em;
   }

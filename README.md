@@ -8,7 +8,7 @@ Un cuaderno digital con alma de papelería de época. Organiza ideas, proyectos,
 
 [**Abrir KookyeCat Notes**](https://djl.com.es/notas/) · [Versiones y descargas](https://github.com/DavidJLlanes/KookyeCatNotes/releases)
 
-<img src="https://img.shields.io/badge/Versi%C3%B3n-1.55.2-b78248" alt="Versión 1.55.2">
+<img src="https://img.shields.io/badge/Versi%C3%B3n-1.56.0-b78248" alt="Versión 1.56.0">
 <img src="https://img.shields.io/badge/PWA-instalable-5a8b61?logo=pwa&logoColor=white" alt="PWA instalable">
 <img src="https://img.shields.io/badge/Offline-first-73523b" alt="Funciona sin conexión">
 <img src="https://img.shields.io/badge/Sincronizaci%C3%B3n-cifrada-784638" alt="Sincronización cifrada">
@@ -107,7 +107,7 @@ El pequeño compañero te acompaña con sus expresiones y animaciones. Toca su c
 
 ## Mucho más que notas bonitas
 
-- **Editor completo:** títulos, negrita, cursiva, subrayado, listas numeradas y de tareas, citas, código, resaltados, separadores ornamentales y deshacer/rehacer. Guarda mientras escribes.
+- **Editor completo:** título opcional, encabezados, texto alineado a izquierda, centro o derecha, negrita, cursiva, subrayado, listas numeradas y de tareas, citas, código, resaltados, separadores ornamentales y deshacer/rehacer. Guarda mientras escribes.
 - **Fotos y audio:** añade imágenes y grabaciones, anota sobre una fotografía y transcribe audio en español en el dispositivo (la primera descarga del modelo necesita conexión).
 - **Pluma y diario:** dibujo a mano con tintas clásicas; borra trazos individuales o el dibujo completo tanto en notas como en la agenda.
 - **Organización visual:** mosaico, cuadrícula, lista y cronología; índice A–Z y fichero. Etiquetas, filtros por tipo de contenido, búsqueda instantánea, notas fijadas, pilas por arrastre, selección múltiple, archivo y papelera.
@@ -133,8 +133,9 @@ Abre [KookyeCat Notes](https://djl.com.es/notas/) en tu navegador. En iPhone, ut
 
 ## Novedades
 
-**Versión actual: 1.55.2** · [Consultar versiones y cambios](https://github.com/DavidJLlanes/KookyeCatNotes/releases)
+**Versión actual: 1.56.0** · [Consultar versiones y cambios](https://github.com/DavidJLlanes/KookyeCatNotes/releases)
 
+- **1.56.0:** el título de las notas es opcional y el texto nunca se disfraza de título; nuevo botón para alinear el texto a la izquierda, al centro o a la derecha.
 - **1.55.2 y 1.55.1:** movimiento articulado de las cuatro patas de KookyeCat, apoyo de las delanteras al estirarse y vista de perfil mejorada.
 - **1.55.0 y 1.54.0:** el gato que pasea y maúlla con su propia ilustración, activado tocando su cabeza.
 - **1.53.1:** nuevo nombre KookyeCat Notes.

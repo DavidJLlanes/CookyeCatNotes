@@ -28,8 +28,8 @@ const COOLDOWN_S = 30;
 /** What to run on the VPS for each kind of server problem. */
 const SERVER_FIX = {
   down: 'sudo systemctl restart cookyecat-push',
-  old: 'curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/server/install.sh | sudo bash',
-  route: 'curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/scripts/vps/nginx-route.sh | sudo bash',
+  old: 'curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/KookyeCatNotes/main/server/install.sh | sudo bash',
+  route: 'curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/KookyeCatNotes/main/scripts/vps/nginx-route.sh | sudo bash',
 } as const;
 
 /** Full-screen password gate in the app's own style: glass card, the cat, springy feedback. */

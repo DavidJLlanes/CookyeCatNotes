@@ -211,3 +211,13 @@ li[data-checked] > .box {
   font-size: 12px;
   color: var(--text-3);
 }
+
+/* An aligned list item moves together with its bullet, number or checkbox. */
+.preview li:has(> p:first-child[style*='text-align: center'], > div > p:first-child[style*='text-align: center']) {
+  width: fit-content;
+  margin-inline: auto;
+}
+.preview li:has(> p:first-child[style*='text-align: right'], > div > p:first-child[style*='text-align: right']) {
+  width: fit-content;
+  margin-left: auto;
+}

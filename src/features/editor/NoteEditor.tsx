@@ -1,5 +1,5 @@
 import { Envelope, Pigment } from '@/features/physical/PaperEffects';
-import { Inscription, manuscript, styledBody } from '@/features/writing/Manuscript';
+import { Inscription, manuscript } from '@/features/writing/Manuscript';
 import { Drawing } from '@/features/writing/WritingPicker';
 import { Details, Fold, Folio, sheetAttributes } from '@/features/personality/Details';
 import '@/ui/stationery.css';
@@ -340,12 +340,6 @@ function NoteEditor({ noteId, origin, isNew, unveil }: NoteEditorProps) {
     };
   }, [editor]);
 
-  // No title yet but the text starts with a line: that line is what the card
-  // shows as the title, so the editor sets it the same way and the empty
-  // "Título" field steps aside (it comes back on focus, e.g. with Tab).
-  const firstBlock = note?.doc.content?.[0];
-  const lead = !!note && !styledBody(note) && !note.title.trim() && firstBlock?.type === 'paragraph' && (firstBlock.content?.length ?? 0) > 0;
-
   // Autosize the title.
   useLayoutEffect(() => {
     const el = titleRef.current;
@@ -555,17 +549,19 @@ function NoteEditor({ noteId, origin, isNew, unveil }: NoteEditorProps) {
             <span aria-hidden="true">KookyeCat · Nº 56</span>
             <button type="button" onClick={() => setMachine(false)}>Salir de la máquina</button>
           </div>}
-          <div className={styles.scroll} data-lead={lead || undefined}>
+          <div className={styles.scroll}>
             <Details note={note} />
             <Inscription note={note} />
             <textarea
               ref={titleRef}
               className={styles.title}
               rows={1}
-              // Always the plain hint: echoing the body here made editing the
-              // text look like it was rewriting the title.
-              placeholder={lead ? '' : t.note.titlePlaceholder}
-              aria-label={t.note.titlePlaceholder}
+              // The title is its own, optional field: always in sight and never
+              // borrowed from the text. Dressing the first line of the body as
+              // the title made it look compulsory, and then look lost when a
+              // real title was added.
+              placeholder={t.note.titlePlaceholder}
+              aria-label={t.note.titleLabel}
               value={note.title}
               readOnly={trashed}
               onChange={(e) => store.update(noteId, { title: e.target.value })}

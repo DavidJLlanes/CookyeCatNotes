@@ -133,6 +133,16 @@
   }
 }
 
+/* An aligned list item moves together with its bullet, number or checkbox. */
+.prose :global(li:has(> p:first-child[style*='text-align: center'], > div > p:first-child[style*='text-align: center'])) {
+  width: fit-content;
+  margin-inline: auto;
+}
+.prose :global(li:has(> p:first-child[style*='text-align: right'], > div > p:first-child[style*='text-align: right'])) {
+  width: fit-content;
+  margin-left: auto;
+}
+
 /* Live ink: each new letter soaks in. */
 .prose :global(.ink) {
   animation: ink 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;

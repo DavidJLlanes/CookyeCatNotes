@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Instala o actualiza el servidor de avisos (Web Push) de KookyeCat Notes como servicio systemd.
 # Uso (en el VPS):
-#   curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/CookyeCatNotes/main/server/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/DavidJLlanes/KookyeCatNotes/main/server/install.sh | sudo bash
 # Variables opcionales: PORT=8787 VAPID_SUBJECT=mailto:tu@correo BRANCH=main
 set -euo pipefail
 
-REPO_URL="https://github.com/DavidJLlanes/CookyeCatNotes.git"
+REPO_URL="https://github.com/DavidJLlanes/KookyeCatNotes.git"
 BRANCH="${BRANCH:-main}"
 APP_DIR="/opt/cookyecatnotes"
 DATA_DIR="/var/lib/cookyecat-push"

@@ -8,7 +8,10 @@ export function documentSnapshot(node: ProseNode): RichDoc {
     const known = snapshots.get(n);
     if (known) return known;
     const json: RichNode = { type: n.type.name };
-    if (Object.keys(n.attrs).length) json.attrs = n.attrs;
+    // Left-aligned text stores nothing, so notes written before alignment existed stay identical.
+    const { textAlign, ...rest } = n.attrs;
+    const attrs = textAlign ? n.attrs : rest;
+    if (Object.keys(attrs).length) json.attrs = attrs;
     if (n.marks.length) json.marks = n.marks.map((m) => m.toJSON());
     if (n.isText) json.text = n.text;
     if (n.content.size) {
